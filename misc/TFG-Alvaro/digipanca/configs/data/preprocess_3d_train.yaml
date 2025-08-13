@@ -1,0 +1,14 @@
+data:
+  root_dir: "data"
+  raw_dir: "raw/train"
+  is_2d: false
+  processed_dir: "processed/3d"
+  subvolume_size: 64
+  subvolume_stride: 32
+  target_orientation: ['R', 'P', 'S']
+  roi:
+    w_min: 156
+    w_max: 412
+    h_min: 124
+    h_max: 380
+  all_in_folder: true
