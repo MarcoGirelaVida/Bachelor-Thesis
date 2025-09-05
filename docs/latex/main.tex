@@ -1,0 +1,104 @@
+
+%   ╔====================╗                                
+%   ║      SETTINGS      ║                                
+%   ╚====================╝ 
+
+	\documentclass[10pt,a4paper,twoside,openright]{report}
+
+    \input{config.tex}
+    \input{include/Settings/settings}
+
+ 
+\begin{document} 
+
+    % PÁGINA COMPLETAMENTE EN BLANCO
+    % \newpage
+    % \thispagestyle{empty} % Esta línea quita el número de página y encabezados/footers
+    % \mbox{} % Un contenido vacío para forzar la página en blanco
+    % \newpage
+
+
+%   ╔====================╗                                   
+%   ║    FRONTMATTER     ║                                   
+%   ╚====================╝   
+
+    \pagestyle{plain}
+
+        \input{include/Frontmatter/Titlepage}
+
+    \pagenumbering{roman}   % Roman numbering (starting with i (one)) until first main chapter
+
+    	\newpage
+        \input{include/Frontmatter/Titleback}
+        
+        \newpage
+        \input{include/Frontmatter/Licencia}
+
+        \newpage
+        \input{include/Frontmatter/Agradecimientos}
+    
+        %\newpage        % Acknowledgements
+        %\input{include/Frontmatter/Acknowledgements}
+    
+        %\newpage	    % Acronyms
+        %\addcontentsline{toc}{chapter}{List of Acronyms}
+        %\input{include/Frontmatter/Acronyms}
+    
+        %\newpage	    % Nomenclature
+        %\addcontentsline{toc}{chapter}{Nomenclature}
+        %\input{include/Frontmatter/Nomenclature}
+    
+         % TABLE OF CONTENTS
+        \tableofcontents
+
+                        % OTHER FRONTMATTER
+        % List of figures (add to table of contents)
+            %\cleardoublepage
+            %\addcontentsline{toc}{chapter}{\listfigurename} 
+            %\listoffigures
+        % List of tables (add to table of contents)
+            %\cleardoublepage
+            %\addcontentsline{toc}{chapter}{\listtablename}  
+            %\listoftables
+    
+
+%   ╔====================╗                                
+%   ║   MAIN DOCUMMENT   ║                                
+%   ╚====================╝ 
+
+    \cleardoublepage
+    \setcounter{page}{1}
+    \pagenumbering{arabic}	% Arabic numbering starting from 1 (one)
+    \setlength{\parskip}{2mm}  % Ajusta el espacio vertical entre párrafos
+
+    \pagestyle{fancy} % HEADERS
+
+        \input{include/Chapters/Chapter01}
+        % Incluir aquí nuevos capítulos:
+        % \input{include/ChapterXX}
+
+
+%   ╔====================╗                                
+%   ║    BACK MATTER     ║                                
+%   ╚====================╝ 
+    % APPENDICES
+    \appendix
+    \setcounter{page}{1}
+    \pagenumbering{Roman}	% Capitalized roman numbering
+    
+        \input{include/Backmatter/Appendix01} 
+        % Incluir más apéndices aquí.....
+        % \input{include/Backmatter/AppendixXX}      
+    
+        %\input{include/Backmatter/Lastpage}
+    
+    
+    % BIBLIOGRAPHY    \cleardoublepage
+    \nocite{*}  % Esto incluye todas las entradas de la bibliografía
+    \addcontentsline{toc}{chapter}{Bibliografía}
+    \printbibliography[title={Bibliografía}]
+
+    
+
+
+\end{document}

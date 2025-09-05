@@ -1,0 +1,42 @@
+%   ╔====================╗                                
+%   ║     TITLE PAGE     ║                                
+%   ╚====================╝
+\begin{titlepage}
+    \newlength{\centeroffset}
+    \setlength{\centeroffset}{-0.5\oddsidemargin}
+    \addtolength{\centeroffset}{0.5\evensidemargin}
+    \thispagestyle{empty}
+    
+    \noindent\hspace*{\centeroffset}\begin{minipage}{\textwidth}
+    
+    \centering
+    \includegraphics[width=0.75\textwidth]{figure/Frontmatter/logo_ugr.jpg}\\[1.5cm]
+    
+    \textsc{ \Large \tipo\\[0.2cm]}
+    \textsc{\grado}\\[1cm]
+    % Upper part of the page
+    % 
+    % Title
+    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
+    \rule[0.5ex]{\linewidth}{1pt}\\[\baselineskip]
+        \textcolor{IntenseColor}{\textbf{\Huge \titulo}} \\ [0.5cm]
+        {\large \subtitulo} \\ [0.5cm]
+    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
+    \rule[0.5ex]{\linewidth}{1pt}\\[\baselineskip]
+    \end{minipage}
+    
+    \vspace{2.5cm}
+    \noindent\hspace*{\centeroffset}\begin{minipage}{\textwidth}
+    \centering
+    
+    \textbf{Autor}\\ {\autor}\\[2.5ex]
+    \textbf{Directores}\\
+    {\tutor}\\[2cm]
+    \includegraphics[width=0.3\textwidth]{figure/Frontmatter/etsiit_logo.png}\\[0.1cm]
+    \textsc{Escuela Técnica Superior de Ingenierías Informática y de Telecomunicación}\\
+    \textsc{---}\\
+    Granada, \fecha
+\end{minipage}
+%\addtolength{\textwidth}{\centeroffset}
+%\vspace{\stretch{2}}
+\end{titlepage}
