@@ -1,104 +1,90 @@
+% CVPR 2022 Paper Template
+% based on the CVPR template provided by Ming-Ming Cheng (https://github.com/MCG-NKU/CVPR_Template)
+% modified and extended by Stefan Roth (stefan.roth@NOSPAMtu-darmstadt.de)
 
-%   ╔====================╗                                
-%   ║      SETTINGS      ║                                
-%   ╚====================╝ 
+\documentclass[10pt,twocolumn,letterpaper]{article}
 
-	\documentclass[10pt,a4paper,twoside,openright]{report}
+%%%%%%%%% PAPER TYPE  - PLEASE UPDATE FOR FINAL VERSION
+%\usepackage[review]{cvpr}      % To produce the REVIEW version
+\usepackage{include/cvpr}              % To produce the CAMERA-READY version
+%\usepackage[pagenumbers]{cvpr} % To force page numbers, e.g. for an arXiv version
 
-    \input{config.tex}
-    \input{include/Settings/settings}
+% Include other packages here, before hyperref.
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
 
- 
-\begin{document} 
-
-    % PÁGINA COMPLETAMENTE EN BLANCO
-    % \newpage
-    % \thispagestyle{empty} % Esta línea quita el número de página y encabezados/footers
-    % \mbox{} % Un contenido vacío para forzar la página en blanco
-    % \newpage
-
-
-%   ╔====================╗                                   
-%   ║    FRONTMATTER     ║                                   
-%   ╚====================╝   
-
-    \pagestyle{plain}
-
-        \input{include/Frontmatter/Titlepage}
-
-    \pagenumbering{roman}   % Roman numbering (starting with i (one)) until first main chapter
-
-    	\newpage
-        \input{include/Frontmatter/Titleback}
-        
-        \newpage
-        \input{include/Frontmatter/Licencia}
-
-        \newpage
-        \input{include/Frontmatter/Agradecimientos}
-    
-        %\newpage        % Acknowledgements
-        %\input{include/Frontmatter/Acknowledgements}
-    
-        %\newpage	    % Acronyms
-        %\addcontentsline{toc}{chapter}{List of Acronyms}
-        %\input{include/Frontmatter/Acronyms}
-    
-        %\newpage	    % Nomenclature
-        %\addcontentsline{toc}{chapter}{Nomenclature}
-        %\input{include/Frontmatter/Nomenclature}
-    
-         % TABLE OF CONTENTS
-        \tableofcontents
-
-                        % OTHER FRONTMATTER
-        % List of figures (add to table of contents)
-            %\cleardoublepage
-            %\addcontentsline{toc}{chapter}{\listfigurename} 
-            %\listoffigures
-        % List of tables (add to table of contents)
-            %\cleardoublepage
-            %\addcontentsline{toc}{chapter}{\listtablename}  
-            %\listoftables
-    
-
-%   ╔====================╗                                
-%   ║   MAIN DOCUMMENT   ║                                
-%   ╚====================╝ 
-
-    \cleardoublepage
-    \setcounter{page}{1}
-    \pagenumbering{arabic}	% Arabic numbering starting from 1 (one)
-    \setlength{\parskip}{2mm}  % Ajusta el espacio vertical entre párrafos
-
-    \pagestyle{fancy} % HEADERS
-
-        \input{include/Chapters/Chapter01}
-        % Incluir aquí nuevos capítulos:
-        % \input{include/ChapterXX}
+\newcommand{\latex}{\LaTeX\xspace}
+\newcommand{\tex}{\TeX\xspace}
 
 
-%   ╔====================╗                                
-%   ║    BACK MATTER     ║                                
-%   ╚====================╝ 
-    % APPENDICES
-    \appendix
-    \setcounter{page}{1}
-    \pagenumbering{Roman}	% Capitalized roman numbering
-    
-        \input{include/Backmatter/Appendix01} 
-        % Incluir más apéndices aquí.....
-        % \input{include/Backmatter/AppendixXX}      
-    
-        %\input{include/Backmatter/Lastpage}
-    
-    
-    % BIBLIOGRAPHY    \cleardoublepage
-    \nocite{*}  % Esto incluye todas las entradas de la bibliografía
-    \addcontentsline{toc}{chapter}{Bibliografía}
-    \printbibliography[title={Bibliografía}]
+% It is strongly recommended to use hyperref, especially for the review version.
+% hyperref with option pagebackref eases the reviewers' job.
+% Please disable hyperref *only* if you encounter grave issues, e.g. with the
+% file validation for the camera-ready version.
+%
+% If you comment hyperref and then uncomment it, you should delete
+% ReviewTempalte.aux before re-running LaTeX.
+% (Or just hit 'q' on the first LaTeX run, let it finish, and you
+%  should be clear).
+\usepackage[pagebackref,breaklinks,colorlinks]{hyperref}
 
-    
 
+% Support for easy cross-referencing
+\usepackage[capitalize]{cleveref}
+\crefname{section}{Sec.}{Secs.}
+\Crefname{section}{Section}{Sections}
+\Crefname{table}{Table}{Tables}
+\crefname{table}{Tab.}{Tabs.}
+
+
+%%%%%%%%% PAPER ID  - PLEASE UPDATE
+\def\cvprPaperID{*****} % *** Enter the CVPR Paper ID here
+\def\confName{CVPR}
+\def\confYear{2022}
+
+
+\begin{document}
+
+%%%%%%%%% TITLE - PLEASE UPDATE
+\title{Title of the Final Project}
+
+\author{Marco Girela Vida\\
+%Institution1\\
+%Institution1 address\\
+{\tt\small marcogv@correo.ugr.es}
+% For a paper whose authors are all at the same institution,
+% omit the following lines up until the closing ``}''.
+% Additional authors and addresses can be added with ``\and'',
+% just like the second author.
+% To save space, use either the email address or home page, not both
+\and
+Natalia Nieto Muñoz\\
+%Institution2\\
+%First line of institution2 address\\
+{\tt\small natalianm@correo.ugr.es}
+\and
+Fernando Peinado Cifuentes\\
+{\tt\small fernandop@correo.ugr.es}
+\and
+Andrea Quiles Pichel\\
+{\tt\small andreap@correo.ugr.es}
+}
+\maketitle
+
+%%%%%%%%% ABSTRACT
+\begin{abstract}
+\input{abstract.tex}
+\end{abstract}
+
+%%%%%%%%% BODY TEXT
+\input{content.tex}
+
+%%%%%%%%% REFERENCES
+{\small
+\bibliographystyle{include/ieee_fullname}
+\bibliography{include/egbib}
+}
 
 \end{document}
