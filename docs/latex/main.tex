@@ -6,6 +6,8 @@
 
 %%%%%%%%% PAPER TYPE  - PLEASE UPDATE FOR FINAL VERSION
 %\usepackage[review]{cvpr}      % To produce the REVIEW version
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
 \usepackage{include/cvpr}              % To produce the CAMERA-READY version
 %\usepackage[pagenumbers]{cvpr} % To force page numbers, e.g. for an arXiv version
 
@@ -14,6 +16,7 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}
+\usepackage{xspace}
 
 \newcommand{\latex}{\LaTeX\xspace}
 \newcommand{\tex}{\TeX\xspace}
@@ -48,7 +51,7 @@
 \begin{document}
 
 %%%%%%%%% TITLE - PLEASE UPDATE
-\title{Title of the Final Project}
+\title{Segmentación 3D de Cancer de Pancreas mediante Deep Learning}
 
 \author{Marco Girela Vida\\
 %Institution1\\
@@ -79,7 +82,26 @@ Andrea Quiles Pichel\\
 \end{abstract}
 
 %%%%%%%%% BODY TEXT
-\input{content.tex}
+\section{Introduction}
+\label{sec:intro}
+\input{Introduction.tex}
+\section{Background}
+\input{Background.tex}
+\section{Trabajos Relacionados}
+\input{RelatedWorks.tex}
+\section{Métodos}
+\input{Methods.tex}
+\section{Experimentos}
+\input{Experiments.tex}
+\section{Conclusiones}
+\input{Conclusions.tex}
+
+\section{Sobre Replicabilidad}
+Si bien el dataset usado para el desarrollo de este trabajo es privado cecido por una entidad externa no puede ser compartido sin previa autorización de dicha entidad. Si se está interesado al respecto, puede contactar con cualquiera de los autores y podrá serle facilitada la información necesaria para solicitar el acceso al mismo.
+
+Por otro lado, todo el código como los pesos asociados a los modelos implementados y entrenados son accesibles a través del siguiente \href{https://github.com/MarcoGirelaVida/TFG}{repositorio de Github}.
+
+Por último, los procesos aleatorios han sido globalmente fijados a una semilla concreta para garantizar la reproducibilidad de los resultados.
 
 %%%%%%%%% REFERENCES
 {\small

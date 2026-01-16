@@ -1,0 +1,113 @@
+\subsection{Dataset}
+
+El conjunto de datos experimental utilizado en este trabajo ha sido proporcionado por el Hospital Universitario Clínico San Cecilio de Granada. El dataset consta de un total de 116 volúmenes de Tomografía Computarizada abdominal con contraste, adquiridos en fase venosa portal (estándar para la visualización del páncreas).
+
+Además, todos los datos fueron anonimizados cumpliendo con la normativa de protección de datos del paciente antes de su inclusión en este trabajo.
+
+El conjunto total se dividió en dos subconjuntos independientes. Por una parte, 88 pacientes fueron usados para el conjunto de entrenamiento y validación (más adelante se explicará la estrategia de validación utilizada). Por otra parte, el resto de pacientes, 28, se incluyeron en el conjunto de prueba, el cual se mantuvo aislado durante el desarrollo, utilizándose únicamente para la evaluación final.
+
+Los archivos se almacenan en formato NIfTI (.nii.gz), preservando la información volumétrica 3D y la orientación espacial. Cada volumen viene acompañado de su correspondiente máscara de segmentación manual (Ground Truth), dichas etiquetas fueron generadas por radiólogos expertos.
+
+Dado que el objetivo es la segmentación multiclase, distinguimos las siguientes clases: 0 -> Fondo, 1 -> Páncreas, 2 -> Tumor, 3 -> Arterias, 4 -> Venas.
+
+Cabe destacar que presenta un fuerte desbalance de clases, pues el volumen ocupado por el tumor representa una fracción mínima del volumen total, lo que plantea un desafío para el entrenamiento.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\linewidth]{figure/ejemplo-segmentacion.png}
+	\caption{Ejemplo de segmentación}
+	\label{fig:ejemplo-segmentacion.png}
+\end{figure}
+\subsection{Estrategia de Validación}
+
+Para garantizar la fiabilidad de los resultados y evitar el sobreajuste, se adoptó una estrategia de validación basada en la división del conjunto de datos y el monitoreo de métricas durante el entrenamiento. Para dicho particionamiento, de los 88 pacientes usados para entrenamiento/validación, se aplicó una validación cruzada interna (Hold-Out) donde el 20\% se reservó para validación y el 80\% para entrenamiento.
+
+Además, puesto que el entrenamiento se realiza mediante parches de 96x96x96, la validación se realizó reconstruyendo el volumen completo del paciente mediante la técnica de Ventana Deslizante con un solapamiento del 50\%, para así evaluar el rendimiento del modelo en la anatomía completa. Finalmente, se monitorizó el Dice Score promedio en el conjunto de validación al final de cada época, conservando únicamente los pesos del mejor modelo que maximizan dicha métrica.
+
+Se podría haber usado la estrategia de validación K-Fold, pues numerosos estudios indican el mayor rendimiento que alcanza en comparación a Hold-Out, sin embargo, el uso de dicha estrategia implica una mayor carga que, debido a la complejidad del problema y al tiempo provisto, era inviable aplicar, se deja para posteriores mejoras del trabajo.
+
+\subsection{Métricas}
+
+Para cuantificar el rendimiento se emplearon las siguientes métricas estándar en la literatura de segmentación médica:
+\begin{itemize}
+
+\item \textbf{Sensibilidad}: mide cuántos píxeles / vóxeles clasificados de una forma son realmente de esa categoría;
+$$Sensitivity = \frac{TP}{TP + FN}$$
+
+\item \textbf{Jaccard Index}, que cuantifica la similitud entre dos conjuntos dividiendo el tamaño de la intersección por el tamaño de la unión; 
+$$Jaccard(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
+
+\item \textbf{Dice Score}, para evaluar la superposición espacial entre la máscara predicha y la máscara real;
+$$Dice(A, B) = \frac{2|A \cap B|}{|A| + |B|}$$
+
+\item \textbf{Precisión}, con lo que se verifica la fiabilidad de las predicciones positivas del modelo.
+$$Precision = \frac{TP}{TP + FP}$$
+
+\end{itemize}
+
+\subsection{Experimentación}
+Tras realizar el entrenamiento con cada uno de los modelos comentados, estos son los resultados obtenidos para las predicciones de tumores en el conjunto de test.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Modelo/ Métrica} & \textbf{Dice} & \textbf{lou} & \textbf{Precision} & \textbf{Recall} \\
+\midrule
+Basic U-Net     & 0,203 & 0,1373 & 0,2924 & 0,2111 \\
+U-Net 2D        & 0,103 & 0,0603 & 0,1387 & 0,1318 \\
+U-Net 3D        & 0,1581 & 0,0996 & 0,2734 & 0,1328 \\
+V-Net           & 0,2030 & 0,1373 & 0.25437 & 0.2814 \\
+Attention Net   & 0,2978 & 0,2124 & 0,4313 & 0,2951 \\
+SegResNet       & 0,3758 & 0,2747 & 0,5622 & 0,3673 \\
+Ensemble UNet   & 0,2825 & 0,2073 & 0,3795 & 0,2842 \\
+\bottomrule
+\end{tabular}
+\caption{Media de los resultados obtenidos por modelo.}
+\end{table}
+
+Los resultados provistos por todos los modelos son insuficientes para considerar que se ha conseguido llegar a una solución satisfactoria. Aún así, hay una clara evolución en la que se ha mejorado el rendimiento para la categoría tumoral conforme ha ido incrementando la complejidad de la red utilizada. Attention Net es capaz de realizar predicciones el doble de buenas que su predecesor sin puertas de atención, lo que indica un perfeccionamiento de la precisión. Sin embargo, SegResNet es la arquitectura que supera a sus compañeros, llegando al mejor resultado en todas las métricas.
+
+Otro de los problemas que podría estar sucediendo es la posibilidad de que el conjunto de entrenamiento no sea suficientemente representativo de las particularidades y comportamiento del tumor. En este caso, aunque el modelo tenga suficiente capacidad de aprendizaje, el conjunto de datos no permite el aprendizaje de situaciones que se puedan dar, por ejemplo, en las pruebas contenidas en el conjunto de test.
+
+Comparando las métricas Dice e Intersection-over-Union, cuyo cálculo es parecido, observamos un detalle que nos ayuda a asegurar la integridad de los datos. Sabemos que la puntuación Dice se calcula como $2|A \cap B| / (|A| + |B|)$ y IoU se computa como $|A \cap B| / |A \cup B|$, con lo que Dice normalmente tiene un valor mayor que IoU. Si esto no ocurriera, significa que muy posiblemente se ha cometido un error en los datos o en la validación, por lo que nos sirve como medida de cohesión y de garantía de corrección en el proceso.
+
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Modelo/ Métrica} & \textbf{Dice} & \textbf{lou} & \textbf{Precision} & \textbf{Recall} \\
+\midrule
+Basic U-Net     & 0,2416 & 0,1831 & 0,316 & 0,2721 \\
+U-Net 2D        & 0,1358 & 0,0843 & 0,1784 & 0,2 \\
+U-Net 3D        & 0,1945 & 0,1312 & 0,3078 & 0,1709 \\
+V-Net           & 0,2369 & 0,2255 & 0,2830 & 0,2649 \\
+Attention Net   & 0.2831 & 0,227 & 0,3597 & 0,3047 \\
+SegResNet       & 0,2907 & 0,2452 & 0,3573 & 0,316 \\
+Ensemble UNet   & 0,2696 & 0,214 & 0,3368 & 0,2965 \\
+\bottomrule
+\end{tabular}
+\caption{Desviación típica de los resultados por modelo.}
+\end{table}
+
+Uno de los retos que presenta el problema que resolvemos es la alta variabilidad en los resultados para todos los modelos, lo que reduce considerablemente la confianza en sus predicciones. Debemos tener un modelo que genere resultados homogéneos con pocos de un paciente a otro. Además, valores de desviación típica como los que recibimos develan cierta tendencia al sobre-aprendizaje. Esto provoca la memorización de los datos de entrenamiento, resultando en fallos estrepitosos al analizar pruebas que nunca antes había visto el modelo, las de test. Uno de los motivos por los que sucede esto es el tamaño limitado del conjunto de datos. Se necesitan más pruebas para que los pesos de la red evolucionen de forma adecuada de cara a la caracterización de los tumores.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Modelo/ Métrica} & \textbf{Dice} & \textbf{lou} & \textbf{Precisión} & \textbf{Recall} \\
+\midrule
+Basic U-Net & 0,8004 & 0,6672 & 0,9149 & 0,9409 \\
+U-Net 2D    & 0,4835 & 0,3188 & 0,5636 & 0,8527 \\
+U-Net 3D    & 0,6143 & 0,4434 & 0,9234 & 0,5548 \\
+V-Net       & 0,6582 & 0,4521 & 0,9212 & 0,6589 \\
+Attention Net & 0,8413 & 0,726 & 1 & 0,8607 \\
+SegResNet   & 0,8728 & 0,7743 & 1 & 0,9449 \\
+Ensemble UNet & 0,8035 & 0,714 & 1 & 0,8475 \\
+\bottomrule
+\end{tabular}
+\caption{Valores máximos obtenidos por modelo.}
+\end{table}
+En la tabla se muestra la mejor tasa de solapamiento recibida durante el testeo para alguna de las muestras analizadas. A primera vista se podría considerar que los modelos son capaces de ofrecer resultados muy buenos, ya que se llegan a índices de similaridad por encima del 70\%, incluso del 100\% utilizando la precisión como medio de evaluación. Sin embargo, estos resultados no son fruto de un análisis exhaustivo y un aprendizaje correcto de los aspectos que definen a los tumores. Estamos ante casos que ocurren con muy poca frecuencia y que son considerados outliers para algunos modelos. Estos se deben probablemente a tumores más fáciles de detectar o parecidos a parte de los datos memorizados durante el entrenamiento, ya que para el resto de casos se alcanzan valoraciones notablemente más bajas.

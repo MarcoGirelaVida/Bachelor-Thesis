@@ -1,0 +1,17 @@
+En esta sección se introducen ciertos conceptos que irán apareciendo a lo largo del artículo.
+
+\textbf{Tomografía Computarizada}: Técnica de imagen médica que utiliza rayos X para reconstruir una representación volumétrica de la anatomía interna mediante cortes generalmente transversales.
+
+\textbf{Sistema RAS}: Estándar de coordenadas para imágenes médicas que fija la orientación de los ejes espaciales: Right (Derecha), Anterior (Frente) y Superior (Cabeza).
+
+\textbf{Unidades Hounsfield (HU)}: Escala cuantitativa de radiodensidad estandarizada donde el agua es 0 y el aire -1000. Distintos órganos tienen distintas densidades por lo que elegir unos valores máximos y mínimos de HU hará que ciertos tejidos sean más visibles que otros.
+
+\textbf{Adenocarcinoma ductal pancreático (PDAC)}: El tipo de cáncer de páncreas más común y agresivo (supone el 90\% de los tumores malignos), tiene tendencia a invadir vasos y presenta muy poco contraste respecto al tejido sano por lo que es esencial  su diagnóstico temprano. Este es el tipo de cáncer del que disponemos en el dataset.
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\linewidth]{figure/pancreatic-cancer.jpg}
+    \caption{Anatomía del páncreas con un tumor PDAC en fase 3}
+    \label{fig:pdac.png}
+\end{figure}
+
+\textbf{Segmentación semántica}: Tarea de aprendizaje profundo que consiste en clasificar cada vóxel individualmente con una etiqueta. A diferencia de la segmentación por instancias, da igual que haya dos o más tumores, arterias… ya que todas se clasifican por su misma clase independientemente de la instancia donde se encuentre el voxel.

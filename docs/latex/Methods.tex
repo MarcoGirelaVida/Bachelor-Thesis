@@ -1,0 +1,89 @@
+En esta sección se detallan las técnicas de procesamiento de datos, arquitecturas de red y estrategias de entrenamiento aplicadas a lo largo del trabajo.
+
+\subsection{Preprocesamiento}
+Dada la heterogeneidad de las pruebas TAC de los distintos pacientes, la etapa de preprocesamiento se va a centrar en estandarizarlos para el entrenamiento de la red.
+
+Pese a que normalmente se suelen redimensionar las imágenes del conjunto empleado, el reducido tamaño que suponen las regiones con tumor provocan la imposibilidad de rebajar aún más el tamaño. Esto provocaría desbalances aún mayores y también se perdería información necesaria para el aprendizaje
+
+\textbf{Orientación}: para garantizar la coherencia espacial de las imágenes, todos los volúmenes se reorientan al sistema de coordenadas estándar RAS (Right-Anterior-Superior). Así, los ejes anatómicos se alinean de igual forma:  izquierda-derecha, posterior-anterior, inferior-superior.
+
+\textbf{Resolución espacial}: Las resoluciones espaciales varían entre los pacientes, lo que afecta a la escala física de las estructuras. Siguiendo la metodología propuesta en el paper \cite{Isensee2021} en el framework nnU-Net, se aplicó un re-muestreo isotrópico de los volúmenes a una resolución de $1.0 x 1.0 x 1.0$ mm, utilizando interpolación bilineal para las imágenes y vecino más cercano para las etiquetas para así preservar los valores enteros de las clases.
+
+\textbf{Normalización de intensidad}:  Las imágenes proporcionadas operan (como muchas pruebas médicas) en Unidades Hounsfield (HU), con un rango dinámico muy amplio ([-1000, +3000]). El tejido pancreático y tumoral reside en un rango estrecho de densidad, de entre -100 y 200. Esto supone un problema para el entrenamiento debido a que genera imágenes con muy poco contraste entre elementos, ya que la diferencia entre los órganos será insignificante respecto a componentes como el aire (de aproximadamente -1000 UH.) o los huesos (+1000UH.). Por este motivo, se recortaron las intensidades al rango [-175, 250] HU, eliminando información irrelevante como aire o huesos y maximizando el contraste de los tejidos para facilitar el aprendizaje del modelo. Posteriormente, los valores resultantes se normalizaron al intervalo [0, 1]
+
+Sin embargo, un aspecto a tener en cuenta es que esta medida de normalización estándar se aplicará a todos los modelos menos al Ensemble U-Net, puesto que una de las principales razones por las que se propone la separación en distintos modelos especialistas es precisamente para que cada uno pueda segmentar haciendo uso de ventanas de densidad óptimas para el tejido objetivo. Para obtener la ventana de densidad óptima se cogió como valor mínimo el percentil 0.5\% y como valor máximo el percentil 99.5\% de la distribución de intensidades de cada etiqueta en el conjunto de entrenamiento para evitar el data-leakeage.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\linewidth]{figure/normalizacion.png}
+	\caption{Ventana óptima obtenida para pancreas según histograma de test}
+	\label{fig:normalizacion.png}
+\end{figure}
+
+\begin{table}[ht!]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Etiqueta} & \textbf{Mínimo Ventana HU} & \textbf{Máximo Ventana HU} \\
+\midrule
+Páncreas       & -69  &  235  \\
+Tumor         &  -18  &  249   \\
+Arterias      &  37 &  464  \\
+Venas         &  6  &  358  \\
+\bottomrule
+\end{tabular}
+\caption{Ventanas de densidad óptimas obtenidas para cada etiqueta}
+\end{table}
+
+\textbf{Sobre el Desbalance de Clases}: Pese a ser un paso típico dentro del  preprocesamiento, en este trabajo no se aplica ninguna transformación referente al tamaño de los datos de entrada por el desbalance de clases. Si reducimos el tamaño de las imágenes, eliminamos vóxeles, lo que empeora el desequilibrio con respecto a la clase de tumor (se hace aún más pequeña). En su ausencia, se aplicará una técnica de data augmentation para procesar trozos de las imágenes como se verá más adelante.
+
+\subsection{Data Augmentation}
+Para mitigar el sobreajuste debido a la escasez de datos y así mejorar la capacidad de generalización de los modelos, se implementaron varias técnicas de aumento de datos. Se aplican: transformaciones espaciales, entre las que encontramos operaciones de rotación, inversión y desplazamiento; y transformaciones de intensidad, principalmente para variar el brillo y el contraste de las muestras. Por otro lado, se lleva a cabo un muestreo troceado. Debido al gran tamaño de los volúmenes (512x512xCorte) y al desequilibrio entre clases, no se procesa la imagen completa. Se extraen recortes tridimensionales de tamaño fijo 96x96x96, utilizando muestreo balanceado para forzar al modelo al aprendizaje de regiones de interés.
+
+\subsection{Arquitecturas}
+Se han evaluado diversas arquitecturas del estado del arte en segmentación médica.
+
+\textbf{Basic U-Net}: Implementación canónica de la arquitectura U-Net volumétrica (3D) sin módulos adicionales (como atención o residuos).
+
+\textbf{2D/3D U-Net}\cite{ronneberger2015unetconvolutionalnetworksbiomedical}: Arquitectura base de tipo codificador-decodificador con conexiones de salto, evaluada tanto en su variante slice-a-slice (2D) como volumétrica (3D).
+
+\textbf{V-Net}\cite{milletari2016vnetfullyconvolutionalneural}: Arquitectura base de tipo codificador-decodificador (Ronneberger et al., 2015; Çiçek et al., 2016 para 3D) con conexiones de salto, evaluada tanto en su variante slice-a-slice (2D) como volumétrica (3D). Se caracteriza por su estructura simétrica en forma de “U”, compuesta por dos caminos:
+\begin{itemize}
+    \item Codificador: captura el contexto y extrae características semánticas mediante una serie de convoluciones y operaciones de reducción de resolución (pooling), sacrificando la resolución espacial.
+    \item Decodificador: Recupera la resolución espacial y localiza las estructuras de interés.
+\end{itemize}
+
+
+\textbf{Attention U-Net}\cite{oktay2018attentionunetlearninglook}: Arquitectura que mejora la U-Net (Oktay et al., 2018) modificando las conexiones de salto mediante la inserción de Puertas de Atención, por las cuales antes de concatenar las características del codificador con las del decodificador, la señal pasa por un módulo que calcula coeficientes de atención (entre 0 y 1). Así, este módulo utiliza la información de características más profundas para identificar dónde está el objeto relevante, suprimiendo el ruido de fondo en las características de bajo nivel, así eliminando la necesidad de recortar la imagen manualmente y ayudando significativamente en órganos pequeños como el páncreas.
+
+\textbf{SegResNet}: Arquitectura moderna de alto rendimiento (Myronenko, 2018) diseñada para ganar competiciones de segmentación. Presenta una estructura asimétrica, pues utiliza un codificador profundo basado en ResNet para una extracción de características robusta, combinado con un decodificador más ligero. A su vez, aplica Normalización de Grupo, sustituyendo la típica Batch Normalization, vital en 3D donde el tamaño del batch es muy pequeño debido a la memoria VRAM, pues la Normalización de Grupo es independiente del tamaño del batch. Finalmente, aplica una técnica de Regularización Variacional que intenta reconstruir la imagen de entrada original, forzando al codificador a aprender características generalizables.
+
+\textbf{Ensemble de Attention U-Net}: Arquitectura original propuesta por los autores que aplica la combinación de modelos especialistas (en este caso múltiples Attention U-Nets) para unir sus predicciones y mejorar la segmentación de las distintas clases.
+
+En vez de entrenar un único modelo generalista, se implementa un sistema de múltiples redes especialistas independientes. Primero, se entrena una instancia separada de Attention U-Net para cada clase objetivo tratándolo como un problema binario, lo que permite que cada red optimice sus pesos exclusivamente para las características específicas de su tejido, además de poder usar la ventana de densidad óptima para cada tejido. Posteriormente, durante la predicción, todas las redes procesan la imagen de entrada en paralelo, siendo los mapas de probabilidad resultantes combinados mediante una lógica de prioridad estricta para resolver la superposición de píxeles. Así, la predicción del Tumor prevalece sobre el resto, seguida por las estructuras vasculares y finalmente el páncreas.
+
+\textbf{Aprendizaje Guiado:} Dado que la finalidad de estos modelos es agilizar el trabajo de los radiólogos y no sustituirlos, se ha propuesto incorporar al modelo cierta información extra que ayude a guiar su aprendizaje. Concretamente, se ha propuesto poner un punto aleatorio dentro de la región del tumor en la imagen de entrada para que el modelo aprenda a segmentar a partir de esa pista. No obstante sospechamos que no se ha conseguido implementar de forma exitosa, ya que provee los mismos resultados que el modelo sin guiado, de ahí que no se incluya en los resultados.
+
+\subsection{Configuración del Entrenamiento}
+La optimización de los modelos se rigió por los siguientes hiperparámetros:
+
+\textbf{Función de Pérdida}: Se empleó una pérdida híbrida DiceCELoss, combinando Dice Loss (para maximizar el solapamiento volumétrico y manejar el desbalance) y Cross Entropy Loss (para estabilidad de la clasificación píxel a píxel).
+\begin{align*}
+L_{DiceCELoss} &= \alpha \cdot L_{Dice} + (1 - \alpha) \cdot L_{CrossEntropy} \\
+L_{Dice} &= 1 - \frac{2 \sum_{i}^{N} p_i g_i}{\sum_{i}^{N} p_i^2 + \sum_{i}^{N} g_i^2 + \epsilon}\\
+L_{CrossEntropy} &= - \frac{1}{N} \sum_{i}^{N} \left[ g_i \log(p_i) + (1 - g_i) \log(1 - p_i) \right]
+\end{align*}
+
+donde $\alpha$ es un hiperparámetro que equilibra la contribución de ambas componentes. En este trabajo se estableció $\alpha = 0.5$ tras una búsqueda empírica.
+
+La elección de esta métrica sobre funciones de pérdida como Dice Loss pura, Cross Entropy Loss o Focal Loss se fundamenta en el severo desbalance de clases y la estabilidad del entrenamiento, puesto que Cross Entropy Loss proporciona gradientes suaves y consistentes, lo que da lugar a una convergencia robusta mientras que la Dice loss por otro lado actúa como regularizador de la métrica de evaluación objetivo, mitigando el sesgo hacia la clase mayoritaria (fondo) que introduce la Cross Entropy.
+
+Además, mientras que la Focal Loss y otras alternativas abordan el desbalance re-ponderando ejemplos difíciles, DiceCELoss demostró ser más eficaz empíricamente.
+
+\textbf{Optimizador}: Se utilizó AdamW(variante del optimizador Adam\cite{kingma2017adammethodstochasticoptimization} que desacopla la caída de pesos de la actualización del gradiente, permitiendo mayor generalización y convergencia) con weight decay\cite{loshchilov2019decoupledweightdecayregularization} (técnica de regularización que penaliza los pesos grandes de la red durante el entrenamieneto, reduciendo la complejidad del modelo y previniendo overfitting), mejorando la regularización frente a Adam estándar. La tasa de aprendizaje (learning rate) se gestionó mediante una política de Cosine Annealing (estrategia de planificación que reduce la tasa de aprendizaje siguiendo una curva coseno, comienza con un valor alto para explorar el espacio de búsqueda y desciende suavemente hasta un mínimo, facilitando convergencia). También se ha empleado un mecanismo GradScaler (herramienta que escala los gradientes antes de la retropropagación para evitar el desbordamiento inferior numérico) para garantizar la estabilidad numérica y la magnitud de los gradientes durante el entrenamiento a la vez que se reduce el tamaño de los datos de trabajo para ahorrar memoria.
+
+\textbf{Tamaño de batch}: Para todos los modelos se ha aplicado un tamaño de Batch muy reducido, 1 o 2. Esto se debe a que al trabajar con volúmenes 3D si utilizamos tamaños de batch muy grandes la memoria VRAM se desborda. Este aspecto a su vez explica por qué es tan lento el entrenamiento de todos los modelos expuestos.
+
+\textbf{Número de épocas}: Se han aplicado un total de 600 épocas para cada modelo a excepción del ensemble donde se han usado 200 por modelo. No obstante en la mayoría de los casos no se ha completado el total debido a la técnica de Early Stopping.
+
+\textbf{Early Stopping}: Con el objetivo de prevenir el overfitting se implementó una estrategia de Early Stopping, que monitorea la función de pérdida en el conjunto de validación al final de cada época, deteniendo el entrenamiento si no se observa una mejora significativa durante un periodo de paciencia de 50 épocas. La elección de este valor de paciencia responda a la naturaleza estocástica y ruidosa del entrenamiento en volúmenes 3D con el desbalance de clases observado. 
