@@ -1,0 +1,20 @@
+[workspace]
+authors = ["MarcoGirela <marcogirelavida@gmail.com>"]
+channels = ["conda-forge"]
+name = "TFG"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+monai = ">=1.5.1,<2"
+
+[feature.bot-telegram.dependencies]
+python-telegram-bot = "*"
+python-dotenv = ">=1.2.1,<2"
+redis-py = ">=7.1.0,<8"
+
+[environments]
+default = ["default"]
+bot = ["bot-telegram"]
