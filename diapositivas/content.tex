@@ -1,0 +1,288 @@
+\section{Contexto}
+\subsection{El problema}
+\begin{frame}
+    \frametitle{El problema: Cancer de páncreas}
+    Queremos aportar a un gran problema de la salud pública: el \textbf{cáncer de páncreas}.
+    % dejo un espacio
+    \vspace{1cm}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \textbf{Impacto cuantitativo}
+            \vspace{0.5cm}
+            \begin{itemize}
+                \item Cancer es la \textbf{causa Nº1 de muerte} (España)
+                \item Pancreas 12º cáncer más común del mundo.
+                \item Y \textbf{8º en España} (~10k casos en 2024)
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \textbf{Impacto cualitativo}
+            \vspace{1.2cm}
+            \begin{itemize}
+                \item Tasa de supervivencia a los 5 años del \textbf{7.2\%} (España)
+                \item \alert{La más baja de todos los tumores}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+
+\end{frame}
+\subsection{¿Cómo queremos intervenir?}
+\begin{frame}
+    \frametitle{¿Qué queremos aportar?: Formulación del problema}
+    Queremos un sistema capaz de \textbf{identificar y marcar las estructuras anatómicas} de un TAC del páncreas \textbf{automáticamente}: \alert{segmentación semántica}
+
+    Desde un punto de vista técnico es una \textbf{clasificación a nivel de pixel}
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=4cm]
+            \node (input) [text centered, align=center] {\includegraphics[width=0.2\textwidth]{figure/ct.png} \\ TAC};
+
+            \node (model) [draw, rectangle, right of=input, minimum height=2cm, minimum width=2cm, text centered, align=center] {Este \\ Proyecto};
+
+            \node (output) [right of=model, text centered, align=center] {\includegraphics[width=0.2\textwidth]{figure/modelo3d.png} \\ Segmentación};
+
+            \draw[->, thick] (input) -- (model);
+            \draw[->, thick] (model) -- (output);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{¿Por qué es esto importante?}
+    \begin{itemize}
+        \item \textbf{Reducción de la carga de trabajo} de los radiólogos.
+        \item \textbf{Mejora en la precisión y rapidez} de la planificación de las intervenciones.
+        \item \textbf{Facilita detección temprana} del cáncer, mejorando las tasas de supervivencia.
+        \item \textbf{Personalización del tratamiento} mediante una mejor comprensión de la anatomía del paciente.
+    \end{itemize}
+
+\end{frame}
+\section{Implementación}
+\subsection{Dataset}
+\begin{frame}
+    \frametitle{Dataset: Origen}
+    Los datos son TACs reales cedidos por el \textbf{Hospital San Cecilio de Granada} y segmentados por expertos radiólogos.
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.5\textwidth]{figure/pts.jpg}    
+        \caption{Hospital San Cecilio}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Dataset: Estructura}
+    Cada muestra del dataset consta de:
+    \begin{enumerate}
+        \item Imagen de TAC (formato NIfTI). Cada voxel representa la \textbf{densidad} del tejido en ese punto.
+        \item Máscara con la segmentación del radiólogo. \textbf{Cada voxel es una etiqueta:} \textcolor{black}{Fondo} \textcolor{green}{Páncreas} \textcolor{red}{Tumor} \textcolor{blue}{Arterias} \textcolor{yellow}{Venas}
+    \end{enumerate}
+    \begin{figure}
+        \centering
+        \begin{minipage}{0.3\textwidth}
+            \includegraphics[width=\linewidth]{figure/ct.png}
+            \caption{TAC}
+        \end{minipage}
+        +
+        \begin{minipage}{0.3\textwidth}
+            \includegraphics[width=\linewidth]{figure/etiqueta.png}
+            \caption{Etiquetas}
+        \end{minipage}
+        $\Rightarrow$
+        \begin{minipage}{0.3\textwidth}
+            \includegraphics[width=\linewidth]{figure/segmentacion.png}
+            \caption{Segmentación}
+        \end{minipage}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Dataset: Estructura}
+    Un total de \textbf{116 volúmenes}:
+    \begin{itemize}
+        \item 88 train
+        \item 28 test
+    \end{itemize}
+    La clase tumor está muy desbalanceada:
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.5\textwidth]{figure/distribucion-clases.png}
+        \caption{Distribución de las clases en el dataset}
+        \label{fig:distribucion-clases.png}
+	\end{figure}
+
+\end{frame}
+
+\subsection{Preprocesado}
+\begin{frame}
+    \frametitle{Preprocesado Determinista}
+    Técnicas aplicadas:
+    \begin{enumerate}
+        \item \textbf{Orientación:} Todos los volúmenes se reorientan en la misma dirección (RAS).
+        \item \textbf{Normalización Espacial}: Dependiendo del paciente un voxel puede representar diferentes tamaños en mm. Se reescala a 1x1x1 mm con interpolación.
+        \item \textbf{Normalización Intensidad}: Se ajusta a la densidad típica del tejido pancreático y tumoral ([-175, 250] HU) y se escala a [0, 1].\footnote{A excepción del modelo ensemble como se explicará posteriormente}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Proprocesado Estocástico (Data Augmentation)}
+    Técnicas para generalización Espacial:
+    \begin{itemize}
+        \item \textbf{Recortes}: de regiones de 96x96x96 -> agiliza entrenamiento 
+        \item \textbf{Rotaciones}: de hasta 90º en las 3 dimensiones
+        \item \textbf{Flips}: Rotaciones de simetría (como un espejo) en las 3 dimensiones
+    \end{itemize}
+    Técnicas para generalización de Intensidad (Densidad):
+    \begin{itemize}
+        \item \textbf{Brillo}: Se suma o resta un valor entre [-0.1, 0.1] globalmente
+        \item \textbf{Contraste}: Se suma o resta un offset aleatorio a los límites de la ventana de densidad (HU)
+        \item \textbf{Ruido Gaussiano}: con media 0 y varianza 0.1 
+    \end{itemize}
+\end{frame}
+\subsection{Entrenamiento}
+\begin{frame}
+    \frametitle{Pipeline de Entrenamiento}
+    Recordemos el pipeline de entrenamiento supervisado:
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=3cm and 1cm, auto, >=stealth,
+                            block/.style={draw, rectangle, minimum height=1.5cm, text centered, align=center, minimum width=2cm}]
+            % Nodes
+            \node (image) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png} \\ Imagen};
+            \node (model) [block, right=of image] {Modelo \\ $f_\theta$};
+            \node (loss) [block, right=of model] {Función de \\ Pérdida};
+            \node (label) [above=1cm of loss, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/etiqueta.png} \\ Etiqueta Original};
+            \node (validation) [block, right=of loss] {Validación};
+
+            % Arrows
+            \draw[->, thick] (image) -- (model) node[midway, above] {$I$};
+            \draw[->, thick] (model) -- node[midway, above] {$f_\theta(I)$} (loss);
+            \draw[->, thick] (label) -- (loss) node[midway, right] {$Y$};
+            \draw[->, thick] (loss) -- (validation);
+            \draw[->, thick] (loss.south) -- ++(0,-1cm) -| node[pos=0.25, below] {Backpropagation} node [pos=0.24, above] {$\Delta_\theta \mathcal{L}(f_\theta(I), Y)$} (model.south);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Arquitectura}
+    Ahora vamos a ver las arquitecturas empleadas como modelos:
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=3cm and 1cm, auto, >=stealth,
+                            block/.style={draw, rectangle, minimum height=1.5cm, text centered, align=center, minimum width=2cm}]
+            % Nodes
+            \node (image) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png} \\ Imagen};
+            % Pinto el nodo modelo de otra forma para destacarlo
+            \node (model) [block, right=of image, draw=red, thick, fill=red!20] {Modelo \\ $f_\theta$};
+            \node (loss) [block, right=of model] {Función de \\ Pérdida};
+            \node (label) [above=1cm of loss, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/etiqueta.png} \\ Etiqueta Original};
+            \node (validation) [block, right=of loss] {Validación};
+
+            % Arrows
+            \draw[->, thick] (image) -- (model) node[midway, above] {$I$};
+            \draw[->, thick] (model) -- node[midway, above] {$f_\theta(I)$} (loss);
+            \draw[->, thick] (label) -- (loss) node[midway, right] {$Y$};
+            \draw[->, thick] (loss) -- (validation);
+            \draw[->, thick] (loss.south) -- ++(0,-1cm) -| node[pos=0.25, below] {Backpropagation} node [pos=0.24, above] {$\Delta_\theta \mathcal{L}(f_\theta(I), Y)$} (model.south);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Arquitecturas Usadas}
+    \textbf{Arquitecturas State-of-the-Art:}
+    \begin{itemize}
+        \item 2D: U-Net \cite{ronneberger2015unetconvolutionalnetworksbiomedical}
+        \item 3D
+        \begin{itemize}
+            \item 3D U-Net / Basic U-Net \cite{ronneberger2015unetconvolutionalnetworksbiomedical}
+            \item V-Net \cite{milletari2016vnetfullyconvolutionalneural}
+            \item Attention U-Net \cite{oktay2018attentionunetlearninglook} 
+            \item SegResNet
+        \end{itemize}
+    \end{itemize}
+    \textbf{''Arquitecturas'' Originales:}
+    \begin{itemize}
+        \item Ensemble de Especialistas
+        \item Arquitectura Asistida
+    \end{itemize}
+\end{frame}
+\begin{frame}
+    \frametitle{U-Net}
+    La más antigua (2015) y base de las siguientes:
+
+    \begin{itemize}
+        \item Versión Original 2D, pero se adaptó a 3D
+        \item Encoder-Decoder simétrico con \textbf{conexiones skip}
+        \item Dificultad para relacionar \textbf{regiones lejanas}
+        \item Conexiones skip \textbf{burdas}
+    \end{itemize}
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.6\linewidth]{figure/unet.png}
+	\caption{Arquitectura U-Net \cite{ronneberger2015unetconvolutionalnetworksbiomedical}}
+	\label{fig:unet.png}
+\end{figure} 
+\end{frame}
+\begin{frame}
+    \frametitle{V-Net}
+    \begin{itemize}
+        \item Arquitectura 3D inspirada en U-Net (2016)
+        \item \textbf{Bloques residuales} en lugar de convoluciones
+        \item Mejor \textbf{flujo de gradiente} y convergencia
+        \item Conexiones skip siguen siendo \textbf{simples concatenaciones}
+    \end{itemize}
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.6\linewidth]{figure/vnet.png}
+	\caption{Arquitectura V-Net \cite{milletari2016vnetfullyconvolutionalneural}}
+	\label{fig:vnet.png}
+	\end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Attention-UNet}
+    \begin{itemize}
+        \item Arquitectura 3D basada en U-Net (2018)
+        \item Introduce \textbf{mecanismos de atención} en conexiones skip
+        \item El modelo se \textbf{focaliza en regiones relevantes}
+        \item Mejora segmentación de estructuras pequeñas y \textbf{aprende relaciones más globales}
+    \end{itemize}
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.6\linewidth]{figure/attentionnet.png}
+	\caption{Visualización de los Attention Gates \cite{oktay2018attentionunetlearninglook}}
+	\label{fig:attentionnet.png}
+	\end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{SegResNet}
+    \begin{itemize}
+        \item Arquitectura 3D basada en ResNet (2019)
+        \item \textbf{Bloques residuales} y \textbf{normalización de instancias}
+        \item Conexiones skip \textbf{mejoradas} con convoluciones 1x1x1
+        \item Arquitectura \textbf{asimétrica} (más profunda en el encoder)
+    \end{itemize}
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=\linewidth]{figure/segresnet.png}
+	\caption{Arquitectura SegResNet \cite{milletari2016vnetfullyconvolutionalneural}}
+	\label{fig:segresnet.png}
+	\end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Arquitectura Original: Ensemble de Especialistas}
+    \textbf{MOTIVACIÓN:}
+    \begin{itemize}
+    \item Cada tejido tiene un \textbf{rango de densidades (HU)} propio.
+    
+    \item Si usamos las ventanas de densidad óptimas \textbf{se podrá segmentar mejor.}
+
+    \item Con un modelo conjunto \textbf{no se puede} aprovechar esto.
+    \end{itemize}
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.6\linewidth]{figure/histograma.png}
+	\caption{histograma.png}
+	\label{fig:histograma.png}
+	\end{figure}
+\end{frame}

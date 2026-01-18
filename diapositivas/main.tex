@@ -1,0 +1,19 @@
+\documentclass{beamer}
+\input{config.tex}
+\input{include/settings.tex}
+\input{include/definitions.tex}
+\addbibresource{include/references.bib}
+
+\begin{document}
+  \maketitle
+
+  \begin{frame}{Índice}
+    \setbeamertemplate{section in toc}[sections numbered]
+    \tableofcontents[hideallsubsections]
+  \end{frame}
+  \input{content.tex}
+  \begin{frame}[allowframebreaks]{Referencias}
+    \nocite{*} 
+    \printbibliography[title={Referencias}]
+  \end{frame}
+\end{document}
