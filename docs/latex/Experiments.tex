@@ -79,13 +79,12 @@ Comparando las métricas Dice e Intersection-over-Union, cuyo cálculo es pareci
 \toprule
 \textbf{Modelo/ Métrica} & \textbf{Dice} & \textbf{lou} & \textbf{Precision} & \textbf{Recall} \\
 \midrule
+SegResNet       & 0,2907 & 0,2452 & 0,3573 & 0,316 \\
+Attention Net   & 0.2831 & 0,227 & 0,3597 & 0,3047 \\
+Ensemble UNet   & 0,2696 & 0,214 & 0,3368 & 0,2965 \\
+V-Net           & 0,2369 & 0,2255 & 0,2830 & 0,2649 \\
 Basic U-Net     & 0,2416 & 0,1831 & 0,316 & 0,2721 \\
 U-Net 2D        & 0,1358 & 0,0843 & 0,1784 & 0,2 \\
-U-Net 3D        & 0,1945 & 0,1312 & 0,3078 & 0,1709 \\
-V-Net           & 0,2369 & 0,2255 & 0,2830 & 0,2649 \\
-Attention Net   & 0.2831 & 0,227 & 0,3597 & 0,3047 \\
-SegResNet       & 0,2907 & 0,2452 & 0,3573 & 0,316 \\
-Ensemble UNet   & 0,2696 & 0,214 & 0,3368 & 0,2965 \\
 \bottomrule
 \end{tabular}
 \caption{Desviación típica de los resultados por modelo.}
@@ -99,13 +98,12 @@ Uno de los retos que presenta el problema que resolvemos es la alta variabilidad
 \toprule
 \textbf{Modelo/ Métrica} & \textbf{Dice} & \textbf{lou} & \textbf{Precisión} & \textbf{Recall} \\
 \midrule
-Basic U-Net & 0,8004 & 0,6672 & 0,9149 & 0,9409 \\
-U-Net 2D    & 0,4835 & 0,3188 & 0,5636 & 0,8527 \\
-U-Net 3D    & 0,6143 & 0,4434 & 0,9234 & 0,5548 \\
-V-Net       & 0,6582 & 0,4521 & 0,9212 & 0,6589 \\
-Attention Net & 0,8413 & 0,726 & 1 & 0,8607 \\
-SegResNet   & 0,8728 & 0,7743 & 1 & 0,9449 \\
-Ensemble UNet & 0,8035 & 0,714 & 1 & 0,8475 \\
+SegResNet   	& 0,8728 & 0,7743 & 1 & 0,9449 \\
+Attention Net& 0,8413 & 0,726 & 1 & 0,8607 \\
+Ensemble UNet& 0,8035 & 0,714 & 1 & 0,8475 \\
+V-Net       	& 0,6582 & 0,4521 & 0,9212 & 0,6589 \\
+Basic U-Net 	& 0,8004 & 0,6672 & 0,9149 & 0,9409 \\
+U-Net 2D    	& 0,4835 & 0,3188 & 0,5636 & 0,8527 \\
 \bottomrule
 \end{tabular}
 \caption{Valores máximos obtenidos por modelo.}

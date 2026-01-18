@@ -286,3 +286,363 @@
 	\label{fig:histograma.png}
 	\end{figure}
 \end{frame}
+\begin{frame}
+    \frametitle{Arquitectura Original: Ensemble de Especialistas}
+    \begin{itemize}
+        \item Se crea \textbf{un modelo por tejido} (Attention U-Net)
+        \item Entrenan con su \textbf{ventana de densidad óptima}
+        \item Se combinan las salidas eligiendo la clase con \textbf{mayor probabilidad por voxel} excepto tumor, que prevalece.
+    \end{itemize}
+    \vspace{-0.5cm}
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=0.3cm and 1cm,
+                            block/.style={draw, rectangle, minimum height=1cm, text centered, align=center, minimum width=1cm, font=\bfseries\tiny}]
+            % Input
+            \node (input) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png}};
+
+            % Histogramas
+            \node (hist_panc) [right=of input, yshift=2.25cm] {\includegraphics[width=0.1\textwidth]{figure/histogramapancreas.png}};
+            \node (hist_tumor) [right=of input, yshift=0.75cm] {\includegraphics[width=0.1\textwidth]{figure/histogramatumor.png}};
+            \node (hist_venas) [right=of input, yshift=-0.75cm] {\includegraphics[width=0.1\textwidth]{figure/histogramavenas.png}};
+            \node (hist_arterias) [right=of input, yshift=-2.25cm] {\includegraphics[width=0.1\textwidth]{figure/histogramaarterias.png}};
+
+            % Specialists
+            \node (panc) [block, right=of hist_panc] {Especialista\\Páncreas};
+            \node (tumor) [block, right=of hist_tumor] {Especialista\\Tumor};
+            \node (venas) [block, right=of hist_venas] {Especialista\\Venas};
+            \node (arterias) [block, right=of hist_arterias] {Especialista\\Arterias};
+
+            % Ensemble
+            \node (ensemble) [block, right=of tumor, yshift=-0.75cm] {Ensemble};
+
+            % Output
+            \node (output) [right=0.4cm of ensemble, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/modelo3d.png}};
+
+            % Arrows
+            \draw[->, thick] (input.east) -- (hist_panc.west);
+            \draw[->, thick] (input.east) -- (hist_tumor.west);
+            \draw[->, thick] (input.east) -- (hist_venas.west);
+            \draw[->, thick] (input.east) -- (hist_arterias.west);
+
+            \draw[->, thick] (hist_panc) -- (panc);
+            \draw[->, thick] (hist_tumor) -- (tumor);
+            \draw[->, thick] (hist_venas) -- (venas);
+            \draw[->, thick] (hist_arterias) -- (arterias);
+
+            \draw[->, thick] (panc) -- (ensemble);
+            \draw[->, thick] (tumor) -- (ensemble);
+            \draw[->, thick] (venas) -- (ensemble);
+            \draw[->, thick] (arterias) -- (ensemble);
+
+            \draw[->, thick] (ensemble) -- (output);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Entrenamiento Guiado}
+    \textbf{MOTIVACIÓN:}
+    \begin{itemize}
+        \item La intención \textbf{no es sustituir a los radiólogos, es asistirles}
+        \item Podemos \textbf{aprovechar su conocimiento} durante la inferencia para facilitar la segmentación
+    \end{itemize}
+    \textbf{IMPLEMENTACIÓN:}
+    \begin{itemize}
+        \item Se busca el centroide del tumor en su máscara (media)
+        $$c_{t} = argmin_{c} \sum_{x \in Tumor} ||x - c||_2 = \frac{1}{N} \sum_{x \in Tumor} x = \mu_{t}$$
+        \item Al entrenar, se proporciona al modelo una máscara extra con un 1 en el punto $c_{t}$ y 0 en el resto.
+    \end{itemize}
+
+\end{frame}
+\subsection{Función de Pérdida}
+\begin{frame}
+    \frametitle{Funciones de Pérdida}
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=3cm and 1cm, auto, >=stealth,
+                            block/.style={draw, rectangle, minimum height=1.5cm, text centered, align=center, minimum width=2cm}]
+            % Nodes
+            \node (image) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png} \\ Imagen};
+            % Pinto el nodo modelo de otra forma para destacarlo
+            \node (model) [block, right=of image] {Modelo \\ $f_\theta$};
+            \node (loss) [block, right=of model, draw=red, thick, fill=red!20] {Función de \\ Pérdida};
+            \node (label) [above=1cm of loss, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/etiqueta.png} \\ Etiqueta Original};
+            \node (validation) [block, right=of loss] {Validación};
+
+            % Arrows
+            \draw[->, thick] (image) -- (model) node[midway, above] {$I$};
+            \draw[->, thick] (model) -- node[midway, above] {$f_\theta(I)$} (loss);
+            \draw[->, thick] (label) -- (loss) node[midway, right] {$Y$};
+            \draw[->, thick] (loss) -- (validation);
+            \draw[->, thick] (loss.south) -- ++(0,-1cm) -| node[pos=0.25, below] {Backpropagation} node [pos=0.24, above] {$\Delta_\theta \mathcal{L}(f_\theta(I), Y)$} (model.south);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Funciones de Pérdida: Dice}
+
+    \textbf{Dice Coefficient:} Mide la superposición entre la predicción y la etiqueta verdadera.
+    $$Dice_c = \frac{2|f_\theta(I)_c \cap Y_c|}{|f_\theta(I)_c| + |Y_c|}$$
+    \begin{itemize}
+        \item Enfoque \textbf{global}: evalúa toda la región.
+        \item \textbf{La más interpretable}, alta correlacion con evaluación.
+        \item \textbf{No es convexa}, gradientes inestables.
+    \end{itemize}
+
+    \begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.45\linewidth]{figure/dice.png}
+	\caption{Visualización del Coeficiente de Dice}
+	\label{fig:dice.png}
+	\end{figure}
+
+\end{frame}
+\begin{frame}
+    \frametitle{Funciones de Pérdida: Entropía Cruzada}
+    \textbf{Entropía Cruzada:} Mide la diferencia entre la distribución de probabilidad predicha y la verdadera.
+    $$CE = - \sum_{c} Y_c \log(f_\theta(I)_c)$$
+
+    \begin{itemize}
+        \item\textbf{Enfoque local}: evalúa cada voxel individualmente.
+        \item Función \textbf{convexa}, gradientes estables, \textbf{mejor convergencia}.
+        \item Sensible a clases desbalanceadas.
+    \end{itemize}
+\end{frame}
+\begin{frame}
+    \frametitle{Funciones de Pérdida: Combined Loss}
+    \textbf{Combined Loss:} Combina de forma ponderada \textbf{Dice y Entropía Cruzada}.
+    $$\mathcal{L} = \alpha \cdot (1 - Dice) + (1 - \alpha) \cdot CE$$
+    \begin{itemize}
+        \item \textbf{Mejores propiedades} de ambas funciones.
+        \item \textbf{Equilibra} estabilidad, superposición y es más robusta al desbalanceo.
+        \item \textbf{Ha sido la más efectiva} en nuestros experimentos.
+    \end{itemize}
+\end{frame}
+\subsection{Validación}
+\begin{frame}
+    \frametitle{Validacion}
+
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=3cm and 1cm, auto, >=stealth,
+                            block/.style={draw, rectangle, minimum height=1.5cm, text centered, align=center, minimum width=2cm}]
+            % Nodes
+            \node (image) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png} \\ Imagen};
+            % Pinto el nodo modelo de otra forma para destacarlo
+            \node (model) [block, right=of image] {Modelo \\ $f_\theta$};
+            \node (loss) [block, right=of model] {Función de \\ Pérdida};
+            \node (label) [above=1cm of loss, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/etiqueta.png} \\ Etiqueta Original};
+            \node (validation) [block, right=of loss, draw=red, thick, fill=red!20] {Validación};
+
+            % Arrows
+            \draw[->, thick] (image) -- (model) node[midway, above] {$I$};
+            \draw[->, thick] (model) -- node[midway, above] {$f_\theta(I)$} (loss);
+            \draw[->, thick] (label) -- (loss) node[midway, right] {$Y$};
+            \draw[->, thick] (loss) -- (validation);
+            \draw[->, thick] (loss.south) -- ++(0,-1cm) -| node[pos=0.25, below] {Backpropagation} node [pos=0.24, above] {$\Delta_\theta \mathcal{L}(f_\theta(I), Y)$} (model.south);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Métricas de validación}
+    \begin{itemize}
+        \item \textbf{Dice Coefficient} 
+        \item \textbf{IoU (Jaccard Index):} intersección sobre la unión. Similar a Dice pero \textbf{penaliza más falsos positivos}.
+        $$IoU_c = \frac{|f_\theta(I)_c \cap Y_c|}{|f_\theta(I)_c \cup Y_c|}$$
+        \item \textbf{Precisión:} proporción de verdaderos positivos sobre todos los positivos predichos.
+        $$Precision_c = \frac{TP_c}{TP_c + FP_c}$$
+        \item \textbf{Recall (Sensibilidad):} proporción de verdaderos positivos sobre todos los positivos reales.
+        $$Recall_c = \frac{TP_c}{TP_c + FN_c}$$
+        \textbf{Interesa sobre todo el Recall para no obviar tumores.}
+    \end{itemize}
+\end{frame}
+\begin{frame}
+    \frametitle{Estrategia Validación}
+    Se ha seguido la siguiente \textbf{estrategia de validación:}
+    \vspace{0.5cm}
+    \begin{itemize}
+        \item \textbf{28 volúmenes para test} (24\% del dataset)
+        \item \textbf{20\% de train}\footnote{Seleccionado aleatoriamente pero con semilla fija por replicabilidad} para validación \textbf{durante entrenamiento}.
+        \item \textbf{No se ha usado k-fold} por limitaciones computacionales, pero hubiera sido lo ideal.
+        \item \textbf{Selección del mejor modelo} según métrica Dice en validación.
+    \end{itemize}
+
+\end{frame}
+\subsection{Entrenamiento}
+\begin{frame}
+    \frametitle{Configuración de Entrenamiento}
+    Se ha entrenado con la siguiente \textbf{configuración}:
+    \begin{itemize}
+        \item \textbf{Optimizador AdamW}: Adam con decaimiento de peso (weight decay)
+        \item \textbf{Learning rate scheduling} warm-up + decaimiento cosenoidal.
+        \item \textbf{300 épocas} por modelo, excepto Ensemble (150 por especialista).
+        \item \textbf{Batch size 1} por limitaciones de memoria
+        \item En \textbf{SegResNet} se ha usado \textbf{transfer learning}, inicializando con pesos preentrenados en dataset de la \textbf{Challenge Medical Segmentation Decathlon}.
+    \end{itemize}
+\end{frame}
+\section{Experimentación}
+\begin{frame}
+    \frametitle{Resultados de Experimentación}
+    El modelo de aprendizaje guiado no aportó ninguna mejora, obtiene los mismos resutados que el modelo base.
+    \definecolor{gold}{RGB}{255,215,0}
+    \definecolor{silver}{RGB}{192,192,192}
+    \definecolor{bronze}{RGB}{205,127,50}
+
+    \begin{table}[ht]
+    \centering
+    \begin{tabular}{lcccc|c}
+    \toprule
+    \textbf{Modelo} & \textbf{Dice} & \textbf{Recall} & \textbf{std(Dice)} & \textbf{max(Dice)} & \textbf{Top}\\
+    \midrule
+    \rowcolor{gold!50}
+    SegResNet       & 0,37 & 0,36 &0,29& 0,87 & 1 \\
+    \rowcolor{silver!50}
+    Attention Net   & 0,29 & 0,29 &0.28& 0,84 & 2 \\
+    \rowcolor{bronze!50}
+    Ensemble UNet   & 0,28 & 0,28 &0,26& 0,80 & 3 \\
+    V-Net           & 0,20 & 0.28 &0,23& 0,65 & 4 \\
+    U-Net 3D        & 0,20 & 0,21 &0,24& 0,80 & 5 \\
+    U-Net 2D        & 0,10 & 0,13 &0,13& 0,48 & 6 \\
+    \bottomrule
+    \end{tabular}
+    \caption{Resultados obtenidos por modelo en test.\footnote{Se obvian las métricas de Precisión e IoU por legibilidad}}
+    \end{table}
+
+\end{frame}
+\begin{frame}
+    \frametitle{Conclusiones}
+    Las conclusiones objetivas que se extraen:
+    \begin{itemize}
+        \item Las arquitecturas modernas (SegResNet y Attention U-Net) \textbf{superan claramente} las antiguas.
+        \item El ensemble de especialistas \textbf{no aporta mejoras significativas.}
+        \item Hay \textbf{alta varianza en test} (desde 0 a 0.87 en Dice).
+        \item Hay alta varianza entre clases, los resultados \textbf{son mucho peores para la clase tumor}. 
+        \item El aprendizaje guiado \textbf{no aporta mejoras}.
+    \end{itemize}
+\end{frame}
+\begin{frame}
+    \frametitle{Hipótesis}
+    Algunas hipótesis que pueden explicar los resultados:
+    \begin{itemize}
+        \item \textbf{Escasez de datos}, en \cite{Mukherjee2025} se usan $N>3000$ mismas arquitecturas y se obtiene $D>90\%$.
+        \item \textbf{Variabilidad anatómica de la zona}: posición, forma y tamaño del páncreas y vasos varía mucho entre pacientes.
+        \item \textbf{Dificultad para identificar tumor:} Pequeño tamaño, zona compleja, baja diferencia de densidad respecto a tejidos circundantes.
+        \item \textbf{Pérdida de contexto} en ensembles por usar ventanas estrechas.
+        \item \textbf{Implementación incorrecta} del aprendizaje guiado
+    \end{itemize}
+
+
+    
+
+\end{frame}
+
+\section{Lineas Futuras}
+\begin{frame}
+    \frametitle{Lineas Futuras: Modelo como ensamblador}
+    En lugar de unir las salidas manualmente, se podría entrenar un \textbf{modelo ensamblador} que aprenda a combinar las salidas.
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[node distance=0.3cm and 1cm,
+                            block/.style={draw, rectangle, minimum height=1cm, text centered, align=center, minimum width=1cm, font=\bfseries\tiny}]
+            % Input
+            \node (input) [text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/ct.png}};
+
+            % Histogramas
+            \node (hist_panc) [right=of input, yshift=2.25cm] {\includegraphics[width=0.1\textwidth]{figure/histogramapancreas.png}};
+            \node (hist_tumor) [right=of input, yshift=0.75cm] {\includegraphics[width=0.1\textwidth]{figure/histogramatumor.png}};
+            \node (hist_venas) [right=of input, yshift=-0.75cm] {\includegraphics[width=0.1\textwidth]{figure/histogramavenas.png}};
+            \node (hist_arterias) [right=of input, yshift=-2.25cm] {\includegraphics[width=0.1\textwidth]{figure/histogramaarterias.png}};
+
+            % Specialists
+            \node (panc) [block, right=of hist_panc] {Especialista\\Páncreas};
+            \node (tumor) [block, right=of hist_tumor] {Especialista\\Tumor};
+            \node (venas) [block, right=of hist_venas] {Especialista\\Venas};
+            \node (arterias) [block, right=of hist_arterias] {Especialista\\Arterias};
+
+            % Ensemble
+            \node (ensemble) [block, right=of tumor, yshift=-0.75cm, fill=red!20, thick] {Especialista \\ Ensamblador};
+
+            % Output
+            \node (output) [right=0.4cm of ensemble, text centered, align=center] {\includegraphics[width=0.15\textwidth]{figure/modelo3d.png}};
+
+            % Arrows
+            \draw[->, thick] (input.east) -- (hist_panc.west);
+            \draw[->, thick] (input.east) -- (hist_tumor.west);
+            \draw[->, thick] (input.east) -- (hist_venas.west);
+            \draw[->, thick] (input.east) -- (hist_arterias.west);
+
+            \draw[->, thick] (hist_panc) -- (panc);
+            \draw[->, thick] (hist_tumor) -- (tumor);
+            \draw[->, thick] (hist_venas) -- (venas);
+            \draw[->, thick] (hist_arterias) -- (arterias);
+
+            \draw[->, thick] (panc) -- (ensemble);
+            \draw[->, thick] (tumor) -- (ensemble);
+            \draw[->, thick] (venas) -- (ensemble);
+            \draw[->, thick] (arterias) -- (ensemble);
+
+            \draw[->, thick] (ensemble) -- (output);
+        \end{tikzpicture}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \frametitle{Lineas Futuras: Modelos en Cascada}
+    \begin{itemize}
+        \item Con una ventana pequeña \textbf{se pierde visibilidad} de las otras estructuras.
+        \item Se podría aprovechar la \textbf{segmentación previa}.
+        \item Segmentamos \textbf{primero estructuras fáciles} (venas) y luego \textbf{con más contexto las difíciles} (tumor).
+    \end{itemize}
+    \vspace{-0.75cm}
+    \begin{figure}
+        \centering
+        \resizebox{\textwidth}{!}{%
+        \begin{tikzpicture}[node distance=0.5cm and 0.8cm,
+                            block/.style={draw, rectangle, minimum height=0.4cm, text centered, align=center, minimum width=0.1cm, font=\bfseries\tiny},
+                            img/.style={text centered, align=center},
+                            hist/.style={img}]
+            % Nodes
+            \node (input_img) [img] {\includegraphics[width=0.1\textwidth]{figure/ct.png}};
+ 
+            % First level (Venas)
+            \node (hist_venas) [hist, right=of input_img] {\includegraphics[width=0.07\textwidth]{figure/histogramavenas.png}};
+            \node (spec_venas) [block, right=of hist_venas] {Especialista\\Venas};
+
+            % Arrows for first level
+            \draw[->, thick] (input_img) -- (hist_venas);
+            \draw[->, thick] (hist_venas) -- (spec_venas);
+
+            % Second level (Arterias) - Zigzag down
+            \node (hist_arterias) [hist, below=of spec_venas] {\includegraphics[width=0.07\textwidth]{figure/histogramaarterias.png}};
+            \node (spec_arterias) [block, left=of hist_arterias] {Especialista\\Arterias};
+
+            % Arrows for second level
+            \draw[->, thick] (spec_venas) -- (hist_arterias);
+            \draw[->, thick] (hist_arterias) -- (spec_arterias);
+            \draw[->, thick] (input_img.south) .. controls +(0,0) and +(0,0) .. (spec_arterias.north);
+
+            % Third level (Páncreas)
+            \node (hist_panc) [hist, left=of spec_arterias] {\includegraphics[width=0.07\textwidth]{figure/histogramapancreas.png}};
+            \node (spec_panc) [block, left=of hist_panc] {Especialista\\Páncreas};
+
+            % Arrows for third level
+            \draw[->, thick] (spec_arterias) -- (hist_panc);
+            \draw[->, thick] (hist_panc) -- (spec_panc);
+            \draw[->, thick] (input_img.south) .. controls +(0,0) and +(0,0) .. (spec_panc.north);
+
+            % Fourth level (Tumor) - Zigzag down
+            \node (hist_tumor) [hist, below=of spec_panc] {\includegraphics[width=0.07\textwidth]{figure/histogramatumor.png}};
+            \node (spec_tumor) [block, right=of hist_tumor] {Especialista\\Tumor};
+            
+            % Arrows for fourth level
+            \draw[->, thick] (spec_panc) -- (hist_tumor);
+            \draw[->, thick] (hist_tumor) -- (spec_tumor);
+            \draw[->, thick] (input_img.south) .. controls +(0,0) and +(-0.5,0) .. (spec_tumor.north);
+
+            % Final Output
+            \node (final_out) [img, right=of spec_tumor] {\includegraphics[width=0.1\textwidth]{figure/modelo3d.png}};
+            \draw[->, thick, red] (spec_tumor) -- (final_out) node[midway, above, sloped] {};
+
+        \end{tikzpicture}
+        }
+    \end{figure}
+\end{frame}
