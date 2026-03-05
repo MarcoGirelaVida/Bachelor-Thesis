@@ -17,18 +17,6 @@ logging.basicConfig(
 class BotInformes:
     def __init__(self):
         self.db_service = services.RedisService()
-        self.GROUPS = {
-            'ADMIN': [123456789, 987654321],
-            'USER': [] 
-        }
-        self.INTERACCIONES = {
-            'start': ('ADMIN', 'USER'),
-            'help': ('ADMIN', 'USER'),
-            'subirInforme': ('ADMIN',),
-            'Informe': ('ADMIN', 'USER'),
-            'mensaje': ('ADMIN', 'USER')
-        }
-
         TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
         if not TOKEN:
             raise ValueError("El token del bot de Telegram no está configurado en las variables de entorno.")

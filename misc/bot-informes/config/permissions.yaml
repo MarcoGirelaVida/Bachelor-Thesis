@@ -1,0 +1,16 @@
+users:
+  123456789: ADMIN
+  987654321: ADMIN
+
+roles:
+  USER:
+    can_execute:
+      - start
+      - help
+      - mensaje
+      - informe
+  ADMIN:
+    inherits_from: USER  
+    can_execute:
+      - subir_informe     
+      - restart_bot
