@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pancreas-segmentation"
+version = "0.1.0"
+description = "Multi-label 3D segmentation of pancreatic CT scans"
+authors = [
+    { name = "Marco Girela Vida", email = "marcogirelavida@gmail.com" },
+]
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+readme = { file = "README.md" }
+
+# Runtime dependencies are managed by pixi.toml
+# This file only exists to act as the "identity" of the package, 
+# making src/ installable. Pixi automatically installs it in editable 
+# mode thanks to the [pypi-dependencies] section in pixi.toml.
+[tool.hatch.build.targets.wheel]
+packages = ["src"]

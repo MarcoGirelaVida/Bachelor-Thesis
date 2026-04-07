@@ -13,6 +13,9 @@ pydantic = ">=2.12.5,<3"
 requests = ">=2.32.5,<3"
 tqdm = ">=4.67.3,<5"
 
+[pypi-dependencies]
+pancreas-segmentation = { path = ".", editable = true }
+
 [feature.bot-telegram.dependencies]
 python-telegram-bot = "*"
 python-dotenv = ">=1.2.1,<2"
