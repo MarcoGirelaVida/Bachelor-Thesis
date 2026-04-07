@@ -12,6 +12,12 @@ monai = ">=1.5.1,<2"
 pydantic = ">=2.12.5,<3"
 requests = ">=2.32.5,<3"
 tqdm = ">=4.67.3,<5"
+nibabel = ">=5.4.0,<6"
+yaml = ">=0.2.5,<0.3"
+pyyaml = ">=6.0.3,<7"
+scikit-learn = ">=1.8.0,<2"
+py-opencv = ">=4.13.0,<5"
+torchio = ">=1.0.2,<2"
 
 [pypi-dependencies]
 pancreas-segmentation = { path = ".", editable = true }

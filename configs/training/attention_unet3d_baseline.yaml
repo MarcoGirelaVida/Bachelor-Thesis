@@ -1,0 +1,54 @@
+name: "attention_unet_3d_baseline"
+description: "Baseline experiment with Attention U-Net 3D using MONAI, train/val split."
+
+data:
+  processed_dir: "data/processed/train" # Processed output
+  split_file: "data/metadata/splits/train_val_split.json"
+  num_classes: 5
+  input_size: [64, 256, 256] 
+  num_workers: 2
+  batch_size: 2
+
+transforms:
+  - ApplyWindow:
+      window_level: 50
+      window_width: 400
+  - Normalize: {}
+  - ToTensor: {}
+
+augmentations:
+  - RandomAffine:
+      scales: [0.95, 1.05]
+      degrees: 10
+      translation: 5
+      p: 0.3
+  - RandomFlip:
+      axes: [0]
+      p: 0.3
+  - RandomNoise:
+      mean: 0
+      std: [0, 0.05]
+      p: 0.3
+  - RandomBlur:
+      p: 0.3
+
+model:
+  type: "attention_unet"
+  in_channels: 1
+  out_channels: 5
+  channels: [32, 64, 128, 256, 320]
+  strides: [2, 2, 2, 2]
+  dropout: 0.1
+
+training:
+  num_epochs: 200
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+  loss_function: "DiceFocalLoss"
+  loss_params:
+    include_background: False
+    gamma: 2.0
+    reduction: "mean"
+  device: "cuda"
+  patience: 25
+  load_into_memory: True

@@ -1,0 +1,12 @@
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed/train"
+  target_spacing: [0.8, 0.8, 1.0] # resampling
+  subvolume_size: 64 # subvolume size in slices
+  subvolume_stride: 32 # 50% overlap
+  target_orientation: ['R', 'P', 'S']
+  roi:
+    w_min: 158
+    w_max: 414
+    h_min: 114
+    h_max: 370
