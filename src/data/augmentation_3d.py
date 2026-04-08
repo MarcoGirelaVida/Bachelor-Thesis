@@ -70,6 +70,6 @@ class Augment3D:
         )
         augmented_subject = self.augmentations(subject)
         return (
-            augmented_subject["image"].data,
-            augmented_subject["mask"].data.squeeze(0)  # Remove C dimension
+            augmented_subject["image"].data.float(),
+            augmented_subject["mask"].data.squeeze(0).long()  # Remove C dimension and ensure Long type
         )
