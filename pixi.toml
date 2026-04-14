@@ -36,6 +36,21 @@ redis-py = ">=7.1.0,<8"
 pydantic = ">=2.12.5,<3"
 requests = ">=2.32.5,<3"
 
+# ─── nnUNet — isolated environment ────────────────────────────────────────────
+# Kept separate from 'default' to avoid conflicts with distutils-installed
+# SimpleITK and other pip/conda package boundary issues.
+# nnunetv2 pip install manages all its own deps (SimpleITK, batchgenerators, etc.)
+# freshly from scratch in this clean conda base.
+[feature.nnunet.dependencies]
+python = "3.11.*"
+pytorch-cuda = "12.1.*"
+pytorch = ">=2.1.0,<3"
+pip = ">=26.0.1,<27"
+
+[feature.nnunet.pypi-dependencies]
+nnunetv2 = "*"
+
 [environments]
 default = ["default"]
 bot = ["bot-telegram"]
+nnunet = { features = ["nnunet"], solve-group = "nnunet", no-default-feature = true }
