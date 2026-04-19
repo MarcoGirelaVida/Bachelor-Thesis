@@ -28,7 +28,9 @@
 | **Compute** | UGR HPC cluster, single **Titan RTX (24 GB VRAM)** |
 | **Framework** | MONAI / PyTorch |
 | **Env manager** | Pixi (conda-forge) |
-| **Key deps** | `monai >=1.5`, `pydantic >=2.12`, torch, SimpleITK, nibabel, albumentations, torchio |
+| **Tracking** | **MLflow** (metrics, params, artifacts) |
+| **Notifications**| **Telegram Bot** (HPC job status) |
+| **Key deps** | `monai >=1.5`, `mlflow`, `requests`, `pydantic >=2.12`, torch, SimpleITK, nibabel |
 
 ---
 
@@ -69,7 +71,7 @@
 - OOD & gradient-based explainability (SHAP)
 - Temporal evolution prediction from segmentation
 - Image preprocessing (e.g. "unfolding" transforms)
-- MLflow, Docker, W&B/Tensorboard tracking, Manim for presentations
+- Docker, W&B tracking, Manim for presentations
 
 ---
 
@@ -105,7 +107,8 @@
 | `src/` | Main Python package — 9 submodules, all with `__init__.py` |
 | `configs/` | YAML configs: `data/`, `training/`, `experiments/` |
 | `scripts/` | CLI entry points (`train.py`, `evaluate.py`, `predict.py`, `preprocess.py`) + `slurm/` |
-| `experiments/` | Generated artifacts (checkpoints, logs) — **gitignored**; current models in `experiments/models/` |
+| `experiments/` | Generated artifacts (checkpoints, logs) — **gitignored** |
+| `experiments/mlruns/` | MLflow local database — **gitignored** |
 | `notebooks/` | `exploration/` for EDA, `results/` for analysis |
 | `misc/TFG-Alvaro/` | Álvaro's original v1 codebase — **reference only**, do not modify |
 
@@ -128,3 +131,11 @@
 - **Environment Isolation**: Because `nnunetv2` uses Pip packages that conflict with distutils-installed Conda packages (like `SimpleITK`), it must run in a perfectly isolated Pixi environment. We achieved this in `pixi.toml` by explicitly setting `no-default-feature = true` for the `nnunet` environment so it doesn't inherit default dependencies like `torchio`.
 - **Slurm Execution**: Slurm compute nodes often start with a minimal `PATH` that does not see user `~/.bashrc` modifications. When writing Slurm scripts (`sbatch`), we must explicitly export the path to `pixi` (`export PATH="${HOME}/.pixi/bin:${PATH}"` or use the absolute path `/home/mgirela/.pixi/bin/pixi`).
 - **Resuming Training**: nnUNet natively supports resuming if killed by HPC time limits (e.g., the 6-hour university limit). Simply append the `--c` flag to the `nnUNetv2_train` command to resume from `checkpoint_latest.pth`.
+
+### 2. Experiment Tracking & Monitoring (v2 Architecture)
+- **MLflow Integration**: We replaced Google Sheets with MLflow as the primary experiment tracker. The `Trainer` now manages the MLflow run lifecycle, logging hyperparameters, per-epoch metrics (5-class Dice + Loss), and best-model checkpoints as artifacts.
+- **Smart Notifier**: We integrated a Telegram bot for HPC job monitoring. It sends "Start", "Progress" (every 10% epochs), "Error", and "Completion" messages.
+- **Robustness**: The Notifier is designed for non-interactive HPC environments:
+    - **Fallback**: It supports both Forum Topics (per experiment) and regular groups. If topics aren't enabled in the chat, it gracefully falls back to regular messages.
+    - **Persistence**: Telegram thread IDs are stored as MLflow experiment tags (`telegram.thread_id`), ensuring consistent experiment threads across sessions without local registry files.
+    - **Stability**: Notifier failures (e.g., network issues) are caught and logged as warnings; they never crash the training loop.
