@@ -1,6 +1,7 @@
 import torch
 
 from src.utils.tensors import convert_to_one_hot
+from monai.metrics import compute_hausdorff_distance
 
 class SegmentationMetricsAccumulator:
     """
@@ -11,7 +12,9 @@ class SegmentationMetricsAccumulator:
             self,
             zero_division="nan",
             smooth_factor=1e-12,
-            include_background=True
+            include_background=True,
+            compute_hausdorff=False,
+            hausdorff_percentile=95
         ):
         """
         Parameters
@@ -23,12 +26,19 @@ class SegmentationMetricsAccumulator:
             Smoothing factor to avoid division by zero, by default 1e-12
         include_background : bool, optional
             Whether to include the background class in the metrics, by default True.
+        compute_hausdorff : bool, optional
+            Whether to compute the Hausdorff distance. Computationally expensive, 
+            so disabled by default.
+        hausdorff_percentile : float, optional
+            Percentile for the Hausdorff distance (e.g. 95 for HD95), by default 95.
         """
         if zero_division not in ["nan", "one", "zero"]:
             raise ValueError("zero_division must be 'nan', 'one', or 'zero'")
         self.zero_division_method = zero_division
         self.smooth_factor = smooth_factor
         self.include_background = include_background
+        self.compute_hausdorff = compute_hausdorff
+        self.hausdorff_percentile = hausdorff_percentile
         self.reset()
 
     def _handle_zero_division(self, value_tensor, mask):
@@ -50,7 +60,9 @@ class SegmentationMetricsAccumulator:
         iou_scores,
         precision_scores,
         recall_scores,
-        include_background=True
+        include_background=True,
+        hd_scores=None,
+        hd_percentile=95
     ):
         C = dice_scores.shape[1]  # Number of classes
 
@@ -63,6 +75,9 @@ class SegmentationMetricsAccumulator:
         precision = torch.nanmean(precision_scores[:, start_class:], dim=0)
         recall = torch.nanmean(recall_scores[:, start_class:], dim=0)
 
+        if hd_scores is not None:
+            hd = torch.nanmean(hd_scores[:, start_class:], dim=0)
+
         classes = range(start_class, C)
 
         metrics = {
@@ -72,11 +87,17 @@ class SegmentationMetricsAccumulator:
         metrics.update({f"precision_class_{i}": precision[i - start_class].item() for i in classes})
         metrics.update({f"recall_class_{i}": recall[i - start_class].item() for i in classes})
 
+        if hd_scores is not None:
+            metrics.update({f"hd{hd_percentile}_class_{i}": hd[i - start_class].item() for i in classes})
+
         # Calculate means excluding NaNs
         metrics["dice"] = torch.nanmean(dice).item()
         metrics["iou"] = torch.nanmean(iou).item()
         metrics["precision"] = torch.nanmean(precision).item()
         metrics["recall"] = torch.nanmean(recall).item()
+
+        if hd_scores is not None:
+            metrics[f"hd{hd_percentile}"] = torch.nanmean(hd).item()
 
         return metrics
 
@@ -90,6 +111,8 @@ class SegmentationMetricsAccumulator:
         self.fp = []
         self.fn = []
         self.tn = []
+        if self.compute_hausdorff:
+            self.hd_scores = []
         
     @staticmethod
     def compute_tp_fp_fn_tn(y_pred, y_true):
@@ -223,7 +246,7 @@ class SegmentationMetricsAccumulator:
 
         return recall
 
-    def update(self, y_pred, y_true):
+    def update(self, y_pred, y_true, spacing=None):
         """
         Update the metrics accumulator with new predictions and ground truth.
 
@@ -233,6 +256,8 @@ class SegmentationMetricsAccumulator:
             The predicted segmentation map (one-hot encoded).
         y_true : torch.Tensor
             The ground truth segmentation map (one-hot encoded).
+        spacing : list or tuple, optional
+            Voxel spacing for Hausdorff distance computation.
         """
         # Ensure y_pred and y_true are one-hot encoded
         y_pred_oh, y_true_oh = convert_to_one_hot(y_pred, y_true)
@@ -269,12 +294,27 @@ class SegmentationMetricsAccumulator:
         self.fn.append(fn)
         self.tn.append(tn)
 
+        hd_batch = None
+        if self.compute_hausdorff:
+            hd_batch = compute_hausdorff_distance(
+                y_pred_oh,
+                y_true_oh,
+                include_background=True,
+                percentile=self.hausdorff_percentile,
+                spacing=spacing
+            )
+            # Handle infinite distances (e.g. absent classes)
+            hd_batch[torch.isinf(hd_batch)] = float('nan')
+            self.hd_scores.append(hd_batch)
+
         return SegmentationMetricsAccumulator._get_metrics(
             dice,
             iou,
             precision,
             recall,
-            include_background=self.include_background
+            include_background=self.include_background,
+            hd_scores=hd_batch,
+            hd_percentile=self.hausdorff_percentile
         )
 
     def aggregate(self):
@@ -291,12 +331,19 @@ class SegmentationMetricsAccumulator:
         precision_tensor = torch.cat(self.precision_scores, dim=0)
         recall_tensor = torch.cat(self.recall_scores, dim=0)
 
+        hd_tensor = None
+        if self.compute_hausdorff:
+            if len(self.hd_scores) > 0:
+                hd_tensor = torch.cat(self.hd_scores, dim=0)
+
         return SegmentationMetricsAccumulator._get_metrics(
             dice_tensor,
             iou_tensor,
             precision_tensor,
             recall_tensor,
-            include_background=self.include_background
+            include_background=self.include_background,
+            hd_scores=hd_tensor,
+            hd_percentile=self.hausdorff_percentile
         )
     
     def aggregate_global_cm(self):
