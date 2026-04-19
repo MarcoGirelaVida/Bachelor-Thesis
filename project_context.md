@@ -117,6 +117,14 @@
 - **Splits**: Always reference splits from `data/metadata/splits/`. Do not hardcode paths.
 - **Read-only data**: Never write to `data/raw/`. To restore write permissions if ever needed: `chmod -R u+w data/raw/`.
 - **Environment**: Managed by `pixi.toml`. Run tasks inside the pixi shell. `pyproject.toml` is only for making `src/` importable — do not add dependencies there.
+- **Execution & HPC**: The login node (`ngpu`) does not have GPUs. All compute-heavy scripts (training, predicting, preprocessing) **must** be sent to a compute node (e.g., `hera` via partition `dios`) using Slurm (`sbatch` or `srun`). Never run these directly with `pixi run ...` on the login node.
 
 ---
 
+## Recent Takeaways & Milestones
+
+### 1. nnUNet v2 Baseline
+- **Performance**: We established an nnUNet 3d_fullres baseline on fold 0 that achieved **0.6366** Dice on the tumor class (smashing the previous <0.50 baseline).
+- **Environment Isolation**: Because `nnunetv2` uses Pip packages that conflict with distutils-installed Conda packages (like `SimpleITK`), it must run in a perfectly isolated Pixi environment. We achieved this in `pixi.toml` by explicitly setting `no-default-feature = true` for the `nnunet` environment so it doesn't inherit default dependencies like `torchio`.
+- **Slurm Execution**: Slurm compute nodes often start with a minimal `PATH` that does not see user `~/.bashrc` modifications. When writing Slurm scripts (`sbatch`), we must explicitly export the path to `pixi` (`export PATH="${HOME}/.pixi/bin:${PATH}"` or use the absolute path `/home/mgirela/.pixi/bin/pixi`).
+- **Resuming Training**: nnUNet natively supports resuming if killed by HPC time limits (e.g., the 6-hour university limit). Simply append the `--c` flag to the `nnUNetv2_train` command to resume from `checkpoint_latest.pth`.

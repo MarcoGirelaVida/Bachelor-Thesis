@@ -24,7 +24,7 @@ export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocess
 export nnUNet_results="${PROJECT_ROOT}/experiments/nnunet/nnUNet_results"
 
 DATASET_DIR="${nnUNet_raw}/Dataset001_PancreasMultilabel"
-GT_FOLDER="${PROJECT_ROOT}/data/raw/labelsTr"      # ground-truth labels for our test cases
+GT_FOLDER="${PROJECT_ROOT}/experiments/nnunet/test_labels" # only test labels for evaluation
 PRED_FOLDER="${PROJECT_ROOT}/experiments/nnunet/predictions/fold_0"
 DATASET_JSON="${DATASET_DIR}/dataset.json"
 PLANS_JSON="${nnUNet_results}/Dataset001_PancreasMultilabel/nnUNetTrainer__nnUNetPlans__3d_fullres/plans.json"

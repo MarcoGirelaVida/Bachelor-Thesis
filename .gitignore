@@ -104,6 +104,10 @@ data/processed/
 experiments/
 !experiments/.gitkeep
 
+# MLflow tracking store (lives inside experiments/, already covered above,
+# but listed explicitly for clarity)
+experiments/mlruns/
+
 # -------------------- Models (binary weights) --------------------
 *.pth
 *.pt
@@ -116,5 +120,7 @@ runs/
 wandb/
 
 # -------------------- Telegram Bot --------------------
+# Real credentials — NEVER commit these.
+# Telegram thread_id mappings are stored in MLflow experiment tags (no local file needed).
 configs/bot_config.json
 configs/credentials.json
