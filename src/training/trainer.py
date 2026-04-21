@@ -318,6 +318,28 @@ class Trainer:
             if params:
                 mlflow.log_params(params)
 
+            # Export ONNX architecture for Netron
+            try:
+                self._log("🧠 Exporting model architecture to ONNX for Netron visualization...")
+                dummy_images, _, _ = next(iter(self.train_loader))
+                dummy_input = dummy_images[0:1].to(self.device)  # BS=1
+                
+                onnx_path = os.path.join(self.experiment_dir, "model_architecture.onnx")
+                with torch.no_grad():
+                    torch.onnx.export(
+                        self.model,
+                        dummy_input,
+                        onnx_path,
+                        export_params=True,
+                        opset_version=14,
+                        do_constant_folding=True,
+                        input_names=["input"],
+                        output_names=["output"],
+                    )
+                mlflow.log_artifact(onnx_path, artifact_path="architecture")
+            except Exception as exc:
+                logger_warn(f"Failed to export ONNX architecture: {exc}")
+
             # Telegram start notification
             if self.notifier:
                 try:
