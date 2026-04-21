@@ -38,7 +38,15 @@ def build_3d_augmentations_from_config(config):
     return Augment3D(augmentations_list)
 
 class Augment3D:
-    """Apply 3D data augmentation."""
+    """
+    Bridge between the pipeline's (image, mask) tuple API and TorchIO's Subject API.
+
+    TorchIO transforms operate on ``tio.Subject`` objects, not bare tensors.
+    This class wraps the tensors into a Subject before applying the composed
+    augmentation, then unwraps the result back to a tuple — so the dataset's
+    ``__getitem__`` stays clean and unaware of TorchIO internals.
+    """
+
     def __init__(self, augmentations):
         self.augmentations = tio.Compose(augmentations)
 

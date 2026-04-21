@@ -3,80 +3,93 @@ import torch
 import numpy as np
 
 from torch.utils.data import Dataset
-from src.data.transforms import standard_transforms
 
 
 class PancreasDataset3D(Dataset):
     """
-    Dataset class for 3D abdominal CT sub-volumes segmentation.
-    This class expects the processed Numpy arrays to be loaded into memory.
+    Dataset for 3D abdominal CT sub-volume segmentation.
+
+    Loads preprocessed NumPy sub-volumes from disk (or pre-loads all into RAM).
+    Applies transforms then augmentations on each ``__getitem__`` call.
 
     Parameters
     ----------
     data_dir : str
-        Directory containing the processed 3D data (`images` and `masks`).
-    images : list
-        List of image filenames.
-    masks : list
-        List of mask filenames.
-    transforms : Optional[Callable], default=None
-        Transformations to apply to both images and masks.
-    augmentations : Optional[Callable], default=None
-        Data augmentations for 3D tasks.
-    load_into_memory : bool, optional
-        If True, loads all images and masks into RAM during initialization.
-        Default is True.
+        Directory containing ``images/`` and ``masks/`` sub-folders.
+    images : list[str]
+        Image filenames (e.g. ``["image_p01_0.npy", ...]``).
+    masks : list[str]
+        Corresponding mask filenames.
+    transforms : Callable or None
+        Pipeline applied to every sample (train + val). Must accept
+        ``(np.ndarray, np.ndarray)`` and return ``(Tensor, Tensor)``.
+        Pass ``None`` to skip (useful for debugging raw data).
+    augmentations : Callable or None
+        Additional stochastic augmentations, applied after ``transforms``
+        during training only (pass ``None`` for validation).
+    load_into_memory : bool
+        If True (default), pre-loads all arrays into RAM at init time,
+        trading startup latency for zero-disk-I/O during training.
     """
-    def __init__(self, data_dir, images, masks, transforms=standard_transforms, augmentations=None, load_into_memory=True):
+
+    def __init__(
+        self,
+        data_dir: str,
+        images: list,
+        masks: list,
+        transforms=None,
+        augmentations=None,
+        load_into_memory: bool = True,
+    ):
         self.data_dir = data_dir
         self.images = images
         self.masks = masks
         self.transforms = transforms
         self.augmentations = augmentations
         self.load_into_memory = load_into_memory
-        print(f"Loading {len(self.images)} images into memory: {self.load_into_memory}")
 
-        self.image_data = []
-        self.mask_data = []
+        if transforms is None:
+            import warnings
+            warnings.warn(
+                "PancreasDataset3D: no transforms configured. "
+                "Images will be raw NumPy arrays (no windowing, no tensor conversion). "
+                "This is fine for inspection but will break the DataLoader.",
+                stacklevel=2,
+            )
 
+        print(f"Dataset: {len(self.images)} samples | in-memory={self.load_into_memory}")
+
+        self._image_cache: list = []
+        self._mask_cache: list = []
         if self.load_into_memory:
-            self._pre_load_data()
+            self._preload()
 
-    def _pre_load_data(self):
-        """Loads all `.npy` files into lists to avoid disk I/O during training."""
+    def _preload(self) -> None:
+        """Load all .npy files into RAM to avoid disk I/O during training."""
         images_dir = os.path.join(self.data_dir, "images")
         masks_dir = os.path.join(self.data_dir, "masks")
-
         for img_name, mask_name in zip(self.images, self.masks):
-            img_path = os.path.join(images_dir, img_name)
-            mask_path = os.path.join(masks_dir, mask_name)
+            self._image_cache.append(np.load(os.path.join(images_dir, img_name)))
+            self._mask_cache.append(np.load(os.path.join(masks_dir, mask_name)))
 
-            self.image_data.append(np.load(img_path))
-            self.mask_data.append(np.load(mask_path))
-
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.images)
-    
-    def get_patient_id(self, idx):
-        # image_1.npy -> 1
-        # image_1_0.npy -> 1
+
+    def get_patient_id(self, idx: int) -> str:
+        """Extract patient ID from filename, e.g. 'image_p01_3.npy' → 'p01'."""
         return self.images[idx].split("_")[1]
 
-    def __getitem__(self, idx):
+    def __getitem__(self, idx: int):
         if self.load_into_memory:
-            # Copy is made to avoid modifying the original array
-            image = self.image_data[idx].copy()
-            mask = self.mask_data[idx].copy()
+            image = self._image_cache[idx].copy()
+            mask = self._mask_cache[idx].copy()
         else:
-            img_path = os.path.join(self.data_dir, "images", self.images[idx])
-            mask_path = os.path.join(self.data_dir, "masks", self.masks[idx])
+            image = np.load(os.path.join(self.data_dir, "images", self.images[idx]))
+            mask = np.load(os.path.join(self.data_dir, "masks", self.masks[idx]))
 
-            image = np.load(img_path)
-            mask = np.load(mask_path)
-            
         if self.transforms:
             image, mask = self.transforms(image, mask)
-        
+
         if self.augmentations:
             image, mask = self.augmentations(image, mask)
 

@@ -1,4 +1,4 @@
-from src.utils.tensors import convert_to_one_hot, to_one_hot
+from src.utils.tensors import to_one_hot
 from src.utils.checkpoints import save_checkpoint, load_checkpoint
 from src.utils.data import (
     load_nifti,

@@ -1,381 +1,146 @@
-import torch
+"""
+Segmentation metrics accumulator using MONAI's metric classes.
 
-from src.utils.tensors import convert_to_one_hot
-from monai.metrics import compute_hausdorff_distance
+Public interface
+----------------
+    acc = SegmentationMetricsAccumulator(include_background=False)
+    acc.reset()
+    for batch in val_loader:
+        acc.update(y_pred, y_true)        # call once per batch
+    metrics = acc.aggregate()             # returns a flat dict
+
+``aggregate()`` returns keys like:
+    dice_class_1, dice_class_2, ..., dice   (mean over foreground classes)
+    iou_class_1,  iou_class_2,  ..., iou
+    hd95_class_1, ...                       (only if compute_hausdorff=True)
+"""
+import logging
+
+import torch
+from monai.metrics import DiceMetric, MeanIoU, HausdorffDistanceMetric
+from monai.networks.utils import one_hot
+
+_logger = logging.getLogger(__name__)
+
 
 class SegmentationMetricsAccumulator:
     """
-    Class for computing segmentation metrics for pancreas segmentation.
+    Accumulate per-batch segmentation metrics and aggregate at epoch end.
+
+    Parameters
+    ----------
+    include_background : bool
+        Whether to include class 0 (background) in the metrics.
+        Default False — background is trivially easy and skews results.
+    compute_hausdorff : bool
+        Whether to compute the Hausdorff distance. Computationally expensive;
+        disabled by default. Enable only at test time.
+    hausdorff_percentile : float
+        Percentile for HD (e.g. 95 for HD95). Default 95.
     """
 
     def __init__(
-            self,
-            zero_division="nan",
-            smooth_factor=1e-12,
-            include_background=True,
-            compute_hausdorff=False,
-            hausdorff_percentile=95
-        ):
-        """
-        Parameters
-        ----------
-        zero_division : str
-            What to do when a class is absent in both prediction and ground truth.
-            Options: "nan", "one", "zero"
-        smooth_factor : float, optional
-            Smoothing factor to avoid division by zero, by default 1e-12
-        include_background : bool, optional
-            Whether to include the background class in the metrics, by default True.
-        compute_hausdorff : bool, optional
-            Whether to compute the Hausdorff distance. Computationally expensive, 
-            so disabled by default.
-        hausdorff_percentile : float, optional
-            Percentile for the Hausdorff distance (e.g. 95 for HD95), by default 95.
-        """
-        if zero_division not in ["nan", "one", "zero"]:
-            raise ValueError("zero_division must be 'nan', 'one', or 'zero'")
-        self.zero_division_method = zero_division
-        self.smooth_factor = smooth_factor
+        self,
+        include_background: bool = False,
+        compute_hausdorff: bool = False,
+        hausdorff_percentile: float = 95,
+    ):
         self.include_background = include_background
         self.compute_hausdorff = compute_hausdorff
         self.hausdorff_percentile = hausdorff_percentile
-        self.reset()
 
-    def _handle_zero_division(self, value_tensor, mask):
-        # If there are no absent classes, return the original tensor
-        if mask.sum() == 0:
-            return value_tensor
-        # Handle zero division cases
-        if self.zero_division_method == "nan":
-            value_tensor[mask] = float("nan")
-        elif self.zero_division_method == "one":
-            value_tensor[mask] = 1.0
-        elif self.zero_division_method == "zero":
-            value_tensor[mask] = 0.0
-        return value_tensor
-    
-    @staticmethod
-    def _get_metrics(
-        dice_scores,
-        iou_scores,
-        precision_scores,
-        recall_scores,
-        include_background=True,
-        hd_scores=None,
-        hd_percentile=95
-    ):
-        C = dice_scores.shape[1]  # Number of classes
-
-        # Exclude background class if not needed
-        start_class = 0 if include_background else 1
-
-        # Calculate means excluding NaNs
-        dice = torch.nanmean(dice_scores[:, start_class:], dim=0)
-        iou = torch.nanmean(iou_scores[:, start_class:], dim=0)
-        precision = torch.nanmean(precision_scores[:, start_class:], dim=0)
-        recall = torch.nanmean(recall_scores[:, start_class:], dim=0)
-
-        if hd_scores is not None:
-            hd = torch.nanmean(hd_scores[:, start_class:], dim=0)
-
-        classes = range(start_class, C)
-
-        metrics = {
-            f"dice_class_{i}": dice[i - start_class].item() for i in classes
-        }
-        metrics.update({f"iou_class_{i}": iou[i - start_class].item() for i in classes})
-        metrics.update({f"precision_class_{i}": precision[i - start_class].item() for i in classes})
-        metrics.update({f"recall_class_{i}": recall[i - start_class].item() for i in classes})
-
-        if hd_scores is not None:
-            metrics.update({f"hd{hd_percentile}_class_{i}": hd[i - start_class].item() for i in classes})
-
-        # Calculate means excluding NaNs
-        metrics["dice"] = torch.nanmean(dice).item()
-        metrics["iou"] = torch.nanmean(iou).item()
-        metrics["precision"] = torch.nanmean(precision).item()
-        metrics["recall"] = torch.nanmean(recall).item()
-
-        if hd_scores is not None:
-            metrics[f"hd{hd_percentile}"] = torch.nanmean(hd).item()
-
-        return metrics
-
-    def reset(self):
-        """Reset the metrics accumulator."""
-        self.dice_scores = []
-        self.iou_scores = []
-        self.precision_scores = []
-        self.recall_scores = []
-        self.tp = []
-        self.fp = []
-        self.fn = []
-        self.tn = []
-        if self.compute_hausdorff:
-            self.hd_scores = []
-        
-    @staticmethod
-    def compute_tp_fp_fn_tn(y_pred, y_true):
-        """
-        Compute true positives, false positives, false negatives, and true
-        negatives.
-        
-        Parameters
-        ----------
-        y_pred : torch.Tensor
-            The predicted segmentation map (one-hot encoded).
-        y_true : torch.Tensor
-            The ground truth segmentation map (one-hot encoded).
-
-        Returns
-        -------
-        torch.Tensor
-            True positives.
-        torch.Tensor
-            False positives.
-        torch.Tensor
-            False negatives.
-        torch.Tensor
-            True negatives.
-
-        """
-        # Ensure y_pred and y_true are one-hot encoded
-        y_pred_oh, y_true_oh = convert_to_one_hot(y_pred, y_true)
-        dims = tuple(range(2, y_pred_oh.ndim))
-
-        tp = torch.sum(y_pred_oh * y_true_oh, dim=dims)
-        fp = torch.sum(y_pred_oh, dim=dims) - tp
-        fn = torch.sum(y_true_oh, dim=dims) - tp
-        tn = torch.sum((1 - y_pred_oh) * (1 - y_true_oh), dim=dims)
-
-        return tp, fp, fn, tn
-    
-    def compute_dice(self, tp, fp, fn):
-        """
-        Compute the Dice coefficient.
-
-        Parameters
-        ----------
-        tp : torch.Tensor
-            True positives.
-        fp : torch.Tensor
-            False positives.
-        fn : torch.Tensor
-            False negatives.
-
-        Returns
-        -------
-        torch.Tensor
-            The Dice coefficient.
-        """
-        dice = 2. * tp / (2. * tp + fp + fn + self.smooth_factor)
-        # Handle zero division cases
-        mask = (tp + fp + fn) == 0
-        dice = self._handle_zero_division(dice, mask)
-
-        return dice
-    
-    def compute_iou(self, tp, fp, fn):
-        """
-        Compute the Intersection over Union (IoU).
-
-        Parameters
-        ----------
-        tp : torch.Tensor
-            True positives.
-        fp : torch.Tensor
-            False positives.
-        fn : torch.Tensor
-            False negatives.
-
-        Returns
-        -------
-        torch.Tensor
-            The IoU.
-        """
-        iou = tp / (tp + fp + fn + self.smooth_factor)
-        # Handle zero division cases
-        mask = (tp + fp + fn) == 0
-        iou = self._handle_zero_division(iou, mask)
-
-        return iou
-    
-    def compute_precision(self, tp, fp):
-        """
-        Compute the precision.
-
-        Parameters
-        ----------
-        tp : torch.Tensor
-            True positives.
-        fp : torch.Tensor
-            False positives.
-
-        Returns
-        -------
-        torch.Tensor
-            The precision.
-        """
-        precision = tp / (tp + fp + self.smooth_factor)
-        # Handle zero division cases
-        mask = (tp + fp) == 0
-        precision = self._handle_zero_division(precision, mask)
-
-        return precision
-    
-    def compute_recall(self, tp, fn):
-        """
-        Compute the recall.
-
-        Parameters
-        ----------
-        tp : torch.Tensor
-            True positives.
-        fn : torch.Tensor
-            False negatives.
-
-        Returns
-        -------
-        torch.Tensor
-            The recall.
-        """
-        recall = tp / (tp + fn + self.smooth_factor)
-        # Handle zero division cases
-        mask = (tp + fn) == 0
-        recall = self._handle_zero_division(recall, mask)
-
-        return recall
-
-    def update(self, y_pred, y_true, spacing=None):
-        """
-        Update the metrics accumulator with new predictions and ground truth.
-
-        Parameters
-        ----------
-        y_pred : torch.Tensor
-            The predicted segmentation map (one-hot encoded).
-        y_true : torch.Tensor
-            The ground truth segmentation map (one-hot encoded).
-        spacing : list or tuple, optional
-            Voxel spacing for Hausdorff distance computation.
-        """
-        # Ensure y_pred and y_true are one-hot encoded
-        y_pred_oh, y_true_oh = convert_to_one_hot(y_pred, y_true)
-        # Mask for absent classes (both prediction and ground truth are zero)
-        dims = tuple(range(2, y_pred_oh.ndim))
-        mask = torch.sum(y_pred_oh + y_true_oh, dim=dims) == 0
-
-        # Compute true positives, false positives, and false negatives
-        tp, fp, fn, tn = self.compute_tp_fp_fn_tn(y_pred_oh, y_true_oh)
-
-        # Compute dice
-        dice = 2. * tp / (2. * tp + fp + fn + self.smooth_factor)
-        dice = self._handle_zero_division(dice, mask)
-
-        # Compute IoU
-        iou = tp / (tp + fp + fn + self.smooth_factor)
-        iou = self._handle_zero_division(iou, mask)
-
-        # Compute precision
-        precision = tp / (tp + fp + self.smooth_factor)
-        precision = self._handle_zero_division(precision, mask)
-
-        # Compute recall
-        recall = tp / (tp + fn + self.smooth_factor)
-        recall = self._handle_zero_division(recall, mask)
-
-        # Store the results
-        self.dice_scores.append(dice)
-        self.iou_scores.append(iou)
-        self.precision_scores.append(precision)
-        self.recall_scores.append(recall)
-        self.tp.append(tp)
-        self.fp.append(fp)
-        self.fn.append(fn)
-        self.tn.append(tn)
-
-        hd_batch = None
-        if self.compute_hausdorff:
-            hd_batch = compute_hausdorff_distance(
-                y_pred_oh,
-                y_true_oh,
-                include_background=True,
-                percentile=self.hausdorff_percentile,
-                spacing=spacing
-            )
-            # Handle infinite distances (e.g. absent classes)
-            hd_batch[torch.isinf(hd_batch)] = float('nan')
-            self.hd_scores.append(hd_batch)
-
-        return SegmentationMetricsAccumulator._get_metrics(
-            dice,
-            iou,
-            precision,
-            recall,
-            include_background=self.include_background,
-            hd_scores=hd_batch,
-            hd_percentile=self.hausdorff_percentile
+        self.dice_metric = DiceMetric(
+            include_background=include_background,
+            reduction="mean_batch",
+            get_not_nans=True,
         )
+        self.iou_metric = MeanIoU(
+            include_background=include_background,
+            reduction="mean_batch",
+            get_not_nans=True,
+        )
+        if compute_hausdorff:
+            self.hd_metric = HausdorffDistanceMetric(
+                include_background=include_background,
+                percentile=hausdorff_percentile,
+                reduction="mean_batch",
+                get_not_nans=True,
+            )
 
-    def aggregate(self):
+    def reset(self) -> None:
+        """Clear accumulated state. Call at the start of each epoch."""
+        self.dice_metric.reset()
+        self.iou_metric.reset()
+        if self.compute_hausdorff:
+            self.hd_metric.reset()
+
+    @staticmethod
+    def _to_onehot(
+        y_pred: torch.Tensor, y_true: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """
-        Aggregate the metrics across all batches and classes.
-            
+        Convert logits + integer label map to one-hot tensors.
+
+        Parameters
+        ----------
+        y_pred : torch.Tensor  (B, C, ...)  — raw logits
+        y_true : torch.Tensor  (B, ...)     — integer label map
+
+        Returns
+        -------
+        y_pred_oh, y_true_oh : both (B, C, ...) float one-hot tensors
+        """
+        n_classes = y_pred.shape[1]
+        y_pred_oh = one_hot(y_pred.argmax(dim=1, keepdim=True), num_classes=n_classes)
+        y_true_oh = one_hot(y_true.unsqueeze(1).long(), num_classes=n_classes)
+        return y_pred_oh, y_true_oh
+
+    def update(self, y_pred: torch.Tensor, y_true: torch.Tensor, spacing=None) -> None:
+        """
+        Accumulate metrics for one batch.
+
+        Parameters
+        ----------
+        y_pred : torch.Tensor  (B, C, D, H, W)  raw logits
+        y_true : torch.Tensor  (B, D, H, W)      integer label map
+        spacing : ignored (kept for API compatibility with old code)
+        """
+        y_pred_oh, y_true_oh = self._to_onehot(y_pred, y_true)
+        self.dice_metric(y_pred_oh, y_true_oh)
+        self.iou_metric(y_pred_oh, y_true_oh)
+        if self.compute_hausdorff:
+            self.hd_metric(y_pred_oh, y_true_oh)
+
+    def aggregate(self) -> dict:
+        """
+        Aggregate metrics across all accumulated batches.
+
         Returns
         -------
         dict
-            A dictionary containing the aggregated metrics.
+            Flat dict with per-class and mean metrics. Class indices match
+            the original label map (i.e. class 1 = pancreas, 2 = tumor, …).
+            When include_background=False, class 0 keys are absent.
         """
-        dice_tensor = torch.cat(self.dice_scores, dim=0)
-        iou_tensor = torch.cat(self.iou_scores, dim=0)
-        precision_tensor = torch.cat(self.precision_scores, dim=0)
-        recall_tensor = torch.cat(self.recall_scores, dim=0)
+        dice_vals, _ = self.dice_metric.aggregate()   # (C,) or (C-1,)
+        iou_vals, _ = self.iou_metric.aggregate()
 
-        hd_tensor = None
-        if self.compute_hausdorff:
-            if len(self.hd_scores) > 0:
-                hd_tensor = torch.cat(self.hd_scores, dim=0)
-
-        return SegmentationMetricsAccumulator._get_metrics(
-            dice_tensor,
-            iou_tensor,
-            precision_tensor,
-            recall_tensor,
-            include_background=self.include_background,
-            hd_scores=hd_tensor,
-            hd_percentile=self.hausdorff_percentile
-        )
-    
-    def aggregate_global_cm(self):
-        tp_tensor = torch.cat(self.tp, dim=0)
-        fp_tensor = torch.cat(self.fp, dim=0)
-        fn_tensor = torch.cat(self.fn, dim=0)
-        tn_tensor = torch.cat(self.tn, dim=0)
-
-        C = tp_tensor.shape[1]  # Number of classes
-
-        # Exclude background class if not needed
+        # MONAI returns C-1 values when include_background=False
         start_class = 0 if self.include_background else 1
 
-        # Calculate means excluding NaNs
-        tp = torch.nansum(tp_tensor[:, start_class:], dim=0)
-        fp = torch.nansum(fp_tensor[:, start_class:], dim=0)
-        fn = torch.nansum(fn_tensor[:, start_class:], dim=0)
-        tn = torch.nansum(tn_tensor[:, start_class:], dim=0)
+        metrics: dict = {}
+        for i, class_idx in enumerate(range(start_class, start_class + len(dice_vals))):
+            metrics[f"dice_class_{class_idx}"] = dice_vals[i].item()
+            metrics[f"iou_class_{class_idx}"] = iou_vals[i].item()
 
-        classes = range(start_class, C)
+        metrics["dice"] = torch.nanmean(dice_vals).item()
+        metrics["iou"] = torch.nanmean(iou_vals).item()
 
-        cm = {
-            f"tp_class_{i}": tp[i - start_class].item() for i in classes
-        }
-        cm.update({f"fp_class_{i}": fp[i - start_class].item() for i in classes})
-        cm.update({f"fn_class_{i}": fn[i - start_class].item() for i in classes})
-        cm.update({f"tn_class_{i}": tn[i - start_class].item() for i in classes})
+        if self.compute_hausdorff:
+            hd_vals, _ = self.hd_metric.aggregate()
+            hd_key = f"hd{int(self.hausdorff_percentile)}"
+            for i, class_idx in enumerate(range(start_class, start_class + len(hd_vals))):
+                metrics[f"{hd_key}_class_{class_idx}"] = hd_vals[i].item()
+            metrics[hd_key] = torch.nanmean(hd_vals).item()
 
-        # Calculate means excluding NaNs
-        cm["tp"] = torch.nansum(tp).item()
-        cm["fp"] = torch.nansum(fp).item()
-        cm["fn"] = torch.nansum(fn).item()
-        cm["tn"] = torch.nansum(tn).item()
-
-        return cm
+        return metrics

@@ -1,49 +1,23 @@
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from monai.losses import FocalLoss as MONAIFocalLoss
+"""
+Focal loss for multi-class segmentation.
+"""
+from monai.losses import FocalLoss as _FocalLoss
 
-class FocalLoss(nn.Module):
-    def __init__(self, gamma=2.0, reduction='mean', include_background=False):
-        """
-        Focal Loss implementation using MONAI's FocalLoss.
 
-        Parameters
-        ----------
-        gamma : float
-            Focal loss gamma parameter.
-        reduction : str
-            Reduction method for the loss. Default is 'mean'.
-        """
-        super(FocalLoss, self).__init__()
-        self.monai_focal_loss = MONAIFocalLoss(
-            gamma=gamma,
-            reduction=reduction,
-            include_background=include_background
-        )
+class FocalLoss(_FocalLoss):
+    """
+    Focal loss for multi-class segmentation.
 
-    def forward(self, y_pred, y_true):
-        """
-        Compute the Focal Loss.
+    Defaults (all overridable via kwargs):
+      - use_softmax=True      : applies softmax to raw logits
+      - to_onehot_y=True      : converts integer labels to one-hot internally
+      - include_background=False
 
-        Parameters
-        ----------
-        y_pred : torch.Tensor
-            The model's predictions.
-        y_true : torch.Tensor
-            The ground truth labels.
+    Note: MONAI's FocalLoss uses ``use_softmax`` (not ``softmax``).
+    """
 
-        Returns
-        -------
-        torch.Tensor
-            The computed Focal Loss.
-        """
-        num_classes = y_pred.shape[1]
-
-        # Convert y_true to one-hot encoding if necessary
-        if y_true.dim() == 3:  # (B, H, W) → (B, C, H, W)
-            y_true = F.one_hot(y_true, num_classes).permute(0, 3, 1, 2).float()
-        elif y_true.dim() == 4: # (B, D, H, W) → (B, C, D, H, W)
-            y_true = F.one_hot(y_true.long(), num_classes).permute(0, 4, 1, 2, 3).float()
-
-        return self.monai_focal_loss(y_pred, y_true)
+    def __init__(self, **kwargs):
+        kwargs.setdefault("use_softmax", True)
+        kwargs.setdefault("to_onehot_y", True)
+        kwargs.setdefault("include_background", False)
+        super().__init__(**kwargs)

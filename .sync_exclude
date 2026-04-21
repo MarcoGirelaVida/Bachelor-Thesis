@@ -1,0 +1,23 @@
+# --- MASSIVE DATA (IGNORE) ---
+data/raw/
+data/processed/
+experiments/models/
+experiments/nnunet/
+experiments/attention_unet_monai_baseline/
+
+# --- ENVIRONMENT (IGNORE) ---
+.pixi/
+pixi.lock
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.agents/
+
+# --- SYSTEM / IDE (IGNORE) ---
+.DS_Store
+.vscode/
+.git/
+
+# --- WHAT TO INCLUDE (DO NOT LIST HERE) ---
+# Everything else is included by default, 
+# especially 'experiments/mlruns' which is small and useful.

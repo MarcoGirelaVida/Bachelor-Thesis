@@ -1,305 +1,125 @@
-import cv2
-import torch
+"""
+Data transforms for 3D CT segmentation training.
+
+All transforms operate on (image: np.ndarray, mask: np.ndarray) tuples
+and return the same. The image gains a channel dim (C=1) via ToTensor.
+
+Active pipeline (configured via YAML ``transforms`` list):
+    ApplyWindow → Normalize → ToTensor
+
+Dropped since original refactor (kept in git history if needed):
+    Resize, CropBorders, CropROI, Orientation — belonged to the
+    preprocessing script, not the training pipeline.
+"""
 import numpy as np
-import nibabel as nib
-import monai.transforms as mt
+import torch
 
-from nibabel.orientations import axcodes2ornt, io_orientation, ornt_transform, apply_orientation
 
-def apply_window(image, window_level, window_width):
+# ── Standalone functions (used by the transform classes below) ────────────────
+
+def apply_window(image: np.ndarray, window_level: float, window_width: float) -> np.ndarray:
     """
-    Apply a window to the image, which is commonly used in medical imaging to
-    visualize the image with a specific intensity range. It changes the contrast
-    (level) and brightness (window) of the image.
+    Apply a Hounsfield Unit window to a CT image, mapping the specified
+    intensity range to [0, 1] and clipping everything outside.
 
     Parameters
     ----------
-    image : np.ndarray
-        Image to apply the window to.
-    window_level : int
-        Window level.
-    window_width : int
-        Window width.
-
-    Returns
-    -------
-    np.ndarray
-        Image with window applied.
+    window_level : float
+        Centre of the window (e.g. 50 HU for soft tissue).
+    window_width : float
+        Full width of the window (e.g. 400 HU).
     """
-    window_min = window_level - (window_width / 2)
-    window_max = window_level + (window_width / 2)
-    windowed_image = np.clip(image, window_min, window_max)
-    return (windowed_image - window_min) / (window_max - window_min)
+    window_min = window_level - window_width / 2
+    window_max = window_level + window_width / 2
+    return (np.clip(image, window_min, window_max) - window_min) / (window_max - window_min)
 
 
-def normalize(image):
-    """
-    Normalize the image to the range [0, 1].
-
-    Parameters
-    ----------
-    image : Torch.Tensor
-        Image to normalize.
-
-    Returns
-    -------
-    Torch.Tensor
-        Normalized image.
-    """
-    if image.max() == image.min():
+def normalize(image: np.ndarray) -> np.ndarray:
+    """Min-max normalize image to [0, 1]. Returns as-is if constant."""
+    lo, hi = image.min(), image.max()
+    if lo == hi:
         return image
-    return (image - image.min()) / (image.max() - image.min())
+    return (image - lo) / (hi - lo)
 
+
+# ── Transform classes ─────────────────────────────────────────────────────────
 
 class ApplyWindow:
-    """Apply a window to the image (2D or 3D)."""
-    def __init__(self, window_level=50, window_width=400):
+    """Apply a HU window to the image (2D or 3D). Mask is passed through."""
+
+    def __init__(self, window_level: float = 50, window_width: float = 400):
         self.window_level = window_level
         self.window_width = window_width
 
-    def __call__(self, image, mask):
-        image = apply_window(image, self.window_level, self.window_width)
-        return image, mask
-    
+    def __call__(self, image: np.ndarray, mask: np.ndarray):
+        return apply_window(image, self.window_level, self.window_width), mask
+
+
 class Normalize:
-    """Normalize the image (2D or 3D) to the range [0, 1]."""
-    def __call__(self, image, mask):
-        image = normalize(image)
-        return image, mask
+    """Min-max normalize the image to [0, 1]. Mask is passed through."""
 
-class CropBorders:
-    """
-    Crop the borders of the image and mask by a specified size (only in 
-    H and W dimensions)
-    """
-    def __init__(self, crop_size=100):
-        self.crop_size = crop_size
+    def __call__(self, image: np.ndarray, mask: np.ndarray):
+        return normalize(image), mask
 
-    def __call__(self, image, mask):        
-        if image.ndim == 2:
-            h, w = image.shape
-            # Ensure crop is within image bounds
-            crop = min(self.crop_size, h // 2, w // 2)
-            return image[crop:-crop, crop:-crop], mask[crop:-crop, crop:-crop]
-        
-        elif image.ndim == 3:
-            _, h, w = image.shape   # Assuming image is in (D, H, W) format
-            # Ensure crop is within image bounds
-            crop = min(self.crop_size, h // 2, w // 2)
-            return image[:, crop:-crop, crop:-crop], mask[:, crop:-crop, crop:-crop]
-    
-class Resize:
-    """
-    Resize the image and mask to a specified size (only in H and W 
-    dimensions, keeping D fixed if 3D).
-    """
-    def __init__(self, size=(512, 512)):
-        self.size = size    # Target size (H, W)
-
-    def __call__(self, image, mask):
-        if isinstance(image, torch.Tensor):
-            image = image.numpy()
-            mask = mask.numpy()
-        
-        if image.ndim == 2: # 2D image
-            return (
-                cv2.resize(image, self.size, interpolation=cv2.INTER_CUBIC),
-                cv2.resize(mask, self.size, interpolation=cv2.INTER_NEAREST)
-            )
-        
-        elif image.ndim == 3:   # 3D image
-            d, h, w = image.shape
-            resized_image = np.zeros((d, *self.size), dtype=image.dtype)
-            resized_mask = np.zeros((d, *self.size), dtype=mask.dtype)
-
-            for i in range(d):  # Resize each slice individually
-                resized_image[i, :, :] = cv2.resize(
-                    image[i, :, :], self.size, interpolation=cv2.INTER_CUBIC
-                )
-                resized_mask[i, :, :] = cv2.resize(
-                    mask[i, :, :], self.size, interpolation=cv2.INTER_NEAREST
-                )
-
-            return resized_image, resized_mask
-    
-class Orientation:
-    """Orient the image to a specified orientation."""
-    def __init__(self, target_orientation=('R', 'A', 'S')):
-        self.target_orientation = axcodes2ornt(target_orientation)
-
-    def __call__(self, image, affine=None):
-        if isinstance(image, nib.Nifti1Image):
-            image = image.get_fdata().astype(np.float64)
-            affine = image.affine if affine is None else affine
-        else:
-            if affine is None:
-                raise ValueError("Affine matrix is required for non-NIfTI images.")
-            
-        current_orientation = io_orientation(affine)
-        transform = ornt_transform(current_orientation, self.target_orientation)
-        image = apply_orientation(image, transform)
-        return image, transform
-
-class CropROI:
-    """
-    Crop the image and mask using predefined ROI values (h_min, h_max, w_min, w_max).
-
-    Parameters
-    ----------
-    h_min : int
-        Minimum height index for cropping.
-    h_max : int
-        Maximum height index for cropping.
-    w_min : int
-        Minimum width index for cropping.
-    w_max : int
-        Maximum width index for cropping.
-    """
-    def __init__(self, h_min, h_max, w_min, w_max):
-        self.h_min = h_min
-        self.h_max = h_max
-        self.w_min = w_min
-        self.w_max = w_max
-
-    def __call__(self, image, mask):
-        if image.ndim == 2:
-            return (
-                image[self.h_min:self.h_max, self.w_min:self.w_max], 
-                mask[self.h_min:self.h_max, self.w_min:self.w_max]
-            )
-        elif image.ndim == 3:
-            return (
-                image[:, self.h_min:self.h_max, self.w_min:self.w_max], 
-                mask[:, self.h_min:self.h_max, self.w_min:self.w_max]
-            )
 
 class ToTensor:
-    """Convert NumPy arrays to PyTorch tensors."""
-    def __call__(self, image, mask):
-        if image.ndim == 2:
-            return (
-                torch.tensor(image, dtype=torch.float32).unsqueeze(0),
-                torch.tensor(mask, dtype=torch.long)
-            )
-        elif image.ndim == 3:
-            image = torch.from_numpy(image) if isinstance(image, np.ndarray) else image
-            mask = torch.from_numpy(mask) if isinstance(mask, np.ndarray) else mask
+    """
+    Convert (image, mask) NumPy arrays to PyTorch tensors.
 
-            return (
-                image.clone().detach().float().unsqueeze(0),
-                mask.clone().detach().long()
-            )
-    
+    image : (D, H, W)  →  (1, D, H, W) float32
+    mask  : (D, H, W)  →  (D, H, W)    int64
+    """
+
+    def __call__(self, image: np.ndarray, mask: np.ndarray):
+        return (
+            torch.from_numpy(image).float().unsqueeze(0),
+            torch.from_numpy(mask).long(),
+        )
+
+
 class Compose:
-    """Compose multiple transforms."""
-    def __init__(self, transforms):
+    """Apply a sequence of (image, mask) → (image, mask) transforms."""
+
+    def __init__(self, transforms: list):
         self.transforms = transforms
 
     def __call__(self, image, mask):
-        for transform in self.transforms:
-            result = transform(image, mask)
-            
-            if result is None:
-                raise ValueError(f"{transform.__class__.__name__} returned None")
-            
-            try:
-                image, mask = result
-            except ValueError:
-                raise ValueError(f"{transform.__class__.__name__} returned an unexpected output: {result}")
-
+        for t in self.transforms:
+            image, mask = t(image, mask)
         return image, mask
-    
-# Mapping of transformations to their names
+
+
+# ── Transform registry & factory ─────────────────────────────────────────────
+
 _TRANSFORMS = {
-    'ApplyWindow': ApplyWindow,
-    'Normalize': Normalize,
-    'CropBorders': CropBorders,
-    'Resize': Resize,
-    'Orientation': Orientation,
-    'CropROI': CropROI,
-    'ToTensor': ToTensor,
-    'Compose': Compose
+    "ApplyWindow": ApplyWindow,
+    "Normalize": Normalize,
+    "ToTensor": ToTensor,
 }
 
-def build_transforms_from_config(config):
+
+def build_transforms_from_config(config: list | None) -> Compose | None:
     """
-    Build a transforms pipeline from a configuration list of dictionaries.
+    Build a Compose pipeline from a YAML transforms list.
 
     Parameters
     ----------
-    config : List[Dict]
-        The configuration list of dictionaries.
+    config : list of {name: params} dicts, or None.
 
     Returns
     -------
-    Compose
-        The transforms pipeline.
+    Compose or None if config is None.
     """
     if config is None:
         return None
-    
-    transforms_list = []
-    for transform in config:
-        name, params = list(transform.items())[0]  # Get the name and parameters
-        transform_class = _TRANSFORMS.get(name)
 
-        if transform_class:
-            transform_instance = transform_class(**(params or {}))
-            transforms_list.append(transform_instance)
-        else:
-            print(f"⚠️ Unknown transform: {name}")
+    transforms_list = []
+    for entry in config:
+        name, params = next(iter(entry.items()))
+        cls = _TRANSFORMS.get(name)
+        if cls is None:
+            print(f"⚠️  Unknown transform: '{name}' — skipping.")
+            continue
+        transforms_list.append(cls(**(params or {})))
 
     return Compose(transforms_list)
-
-# Standard transforms pipeline
-standard_transforms = Compose([
-    ApplyWindow(window_level=50, window_width=400),
-    Normalize(),
-    CropBorders(crop_size=120),
-    Resize(size=(512, 512)),
-    ToTensor()
-])
-
-_MONAI_TRANSFORMS = {
-    'LoadImaged': mt.LoadImaged,
-    'EnsureChannelFirstd': mt.EnsureChannelFirstd,
-    'Spacingd': mt.Spacingd,
-    'Orientationd': mt.Orientationd,
-    'ScaleIntensityRanged': mt.ScaleIntensityRanged,
-    'RandCropByPosNegLabeld': mt.RandCropByPosNegLabeld,
-    'RandFlipd': mt.RandFlipd,
-    'RandRotate90d': mt.RandRotate90d,
-    'RandShiftIntensityd': mt.RandShiftIntensityd,
-    'RandGaussianNoised': mt.RandGaussianNoised,
-    'ToTensord': mt.ToTensord
-}
-
-def build_monai_transforms_from_config(config):
-    """
-    Build a MONAI transforms pipeline from a configuration list of dictionaries.
-
-    Parameters
-    ----------
-    config : List[Dict]
-        The configuration list of dictionaries.
-
-    Returns
-    -------
-    Compose
-        The transforms pipeline.
-    """
-    if config is None:
-        return None
-    
-    transforms_list = []
-    for transform in config:
-        name, params = list(transform.items())[0]  # Get the name and parameters
-        transform_class = _MONAI_TRANSFORMS.get(name)
-
-        if transform_class:
-            transform_instance = transform_class(**(params or {}))
-            transforms_list.append(transform_instance)
-        else:
-            print(f"⚠️ Unknown MONAI transform: {name}")
-
-    return mt.Compose(transforms_list)

@@ -1,6 +1,11 @@
 import os
 import json
+from pathlib import Path
 from sklearn.model_selection import train_test_split, KFold
+
+from src.utils.config import PROJECT_ROOT
+
+_SPLITS_DIR = PROJECT_ROOT / "data" / "metadata" / "splits"
 
 def get_patient_metadata(metadata):
     """
@@ -31,8 +36,8 @@ def create_kfold_split(sample_dirs, n_splits=5, random_state=42, shuffle=True, f
             "val": val_patients
         }
 
-    os.makedirs(os.path.join("data", "metadata", "splits"), exist_ok=True)
-    with open(os.path.join("data", "metadata", "splits", filename), "w") as f:
+    _SPLITS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(_SPLITS_DIR / filename, "w") as f:
         json.dump(folds, f, indent=4)
         
     print(f"K-fold split randomly by patient ({n_splits} folds). Folds saved to data/splits/{filename}")
@@ -60,8 +65,8 @@ def create_train_test_split(sample_dirs, test_size=0.1, val_size=0.2, random_sta
         "test": test_patients
     }
 
-    os.makedirs(os.path.join("data", "metadata", "splits"), exist_ok=True)
-    with open(os.path.join("data", "metadata", "splits", filename), "w") as f:
+    _SPLITS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(_SPLITS_DIR / filename, "w") as f:
         json.dump(splits, f, indent=4)
         
     print(f"Train/Val/Test split randomly by patient. Splits saved to data/metadata/splits/{filename}")

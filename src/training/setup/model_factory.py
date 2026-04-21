@@ -1,63 +1,61 @@
-from monai.networks.nets import UNet
-from src.models.attention_unet import build_attention_unet
+"""
+Model factory — instantiate segmentation models from YAML config.
+
+All models share the same config keys:
+    type         : "unet3d" | "attention_unet"
+    in_channels  : int   (default 1)
+    out_channels : int   (default 5)
+    channels     : list  (default [32, 64, 128, 256, 320])
+    strides      : list  (default [2, 2, 2, 2])
+    dropout      : float (default 0.1)
+
+UNet-only extra key:
+    num_res_units : int  (default 2)
+"""
+from monai.networks.nets import UNet, AttentionUnet
 
 _MODELS = {
-    "unet": UNet,
-    "unet3d": UNet,  # It's the same class because MONAI asks for the spatial_dims parameter inside.
-    "attention_unet": build_attention_unet
+    "unet3d": UNet,
+    "attention_unet": AttentionUnet,
 }
 
-def get_model(config):
+
+def get_model(config: dict):
     """
-    Get the model according to the configuration.
-    It expects config["model"] section.
+    Instantiate a 3D segmentation model from the ``model`` config section.
 
     Parameters
     ----------
     config : dict
-        Configuration dictionary.
-    
+        The ``config["model"]`` sub-dict from the experiment YAML.
+
     Returns
     -------
     torch.nn.Module
-        Model instance.
+        Model instance with a ``.name`` attribute set to the model type string.
     """
     model_type = config.get("type", "unet3d").lower()
 
     if model_type not in _MODELS:
-        raise ValueError(f"Unknown model type: {model_type}. Available: {list(_MODELS.keys())}")
-
-    if model_type == "attention_unet":
-        model = build_attention_unet(
-            in_channels=config.get("in_channels", 1),
-            out_channels=config.get("out_channels", 5),
-            channels=tuple(config.get("channels", (32, 64, 128, 256, 320))),
-            strides=tuple(config.get("strides", (2, 2, 2, 2))),
-            dropout=config.get("dropout", 0.1)
-        )
-    else:
-        # standard unet via monai
-        spatial_dims = 3 if model_type == "unet3d" else 2
-        
-        base_channels = config.get("base_channels", 32)
-        channels = [
-            base_channels, 
-            base_channels*2, 
-            base_channels*4, 
-            base_channels*8, 
-            base_channels*16
-        ]
-        strides = [2, 2, 2, 2]
-            
-        model = UNet(
-            spatial_dims=spatial_dims,
-            in_channels=config.get("in_channels", 1),
-            out_channels=config.get("out_channels", 5),
-            channels=channels,
-            strides=strides,
-            num_res_units=config.get("num_res_units", 2),
-            dropout=config.get("dropout_rate", 0.1)
+        raise ValueError(
+            f"Unknown model type: '{model_type}'. Available: {list(_MODELS.keys())}"
         )
 
+    channels = tuple(config.get("channels", (32, 64, 128, 256, 320)))
+    strides  = tuple(config.get("strides",  (2, 2, 2, 2)))
+
+    kwargs = dict(
+        spatial_dims=3,
+        in_channels=config.get("in_channels", 1),
+        out_channels=config.get("out_channels", 5),
+        channels=channels,
+        strides=strides,
+        dropout=config.get("dropout", 0.1),
+    )
+
+    if model_type == "unet3d":
+        kwargs["num_res_units"] = config.get("num_res_units", 2)
+
+    model = _MODELS[model_type](**kwargs)
     model.name = model_type
     return model
