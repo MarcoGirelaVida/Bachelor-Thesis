@@ -18,4 +18,4 @@ readme = "README.md"
 # so that `from trainers.variants.dice_focal import nnUNetTrainerDiceFocal`
 # works from any script in the environment.
 [tool.hatch.build.targets.wheel]
-packages = ["trainers"]
+packages = ["trainers", "tracking"]

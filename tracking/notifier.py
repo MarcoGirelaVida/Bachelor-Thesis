@@ -1,5 +1,5 @@
 """
-scripts/utils/notifier.py
+tracking/notifier.py
 =========================
 Telegram notifier for HPC training jobs.
 
@@ -346,14 +346,16 @@ class Notifier:
         best = summary.get("best_model", {})
         best_metrics = best.get("metrics", {})
 
+        val_loss_str  = esc(f"{summary.get('val_loss', 0):.4f}")
+        best_loss_str = esc(f"{best.get('loss', 0):.4f}")
         msg = (
             f"✅ *TRAINING COMPLETED*{early_stop_tag} ✅\n"
             f"📌 *Run:* `{esc(self.run_name)}`\n"
             f"⏳ *Duration:* `{esc(duration)}`\n"
             f"🏁 *Epochs:* `{completed}/{total_epochs}`\n"
-            f"📉 *Final Val Loss:* `{esc(f'{summary.get(\"val_loss\", 0):.4f}')}`\n"
+            f"📉 *Final Val Loss:* `{val_loss_str}`\n"
             f"🏆 *Best \\(epoch {best.get('epoch', '?')}\\):*\n"
-            f"   🔹 *Val Loss:* `{esc(f'{best.get(\"loss\", 0):.4f}')}`\n"
+            f"   🔹 *Val Loss:* `{best_loss_str}`\n"
             f"   🔹 *Dice per class:*\n"
             f"{self._class_dice_lines(best_metrics)}"
         )
