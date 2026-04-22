@@ -171,7 +171,7 @@ class MLflowPoller(threading.Thread):
         total_epochs: int = 1000,
     ) -> None:
         super().__init__(daemon=True, name="MLflowPoller")
-        self.run = mlflow_run
+        self.mlflow_run = mlflow_run
         self.output_folder = output_folder
         self.stop_event = stop_event
         self.notifier = notifier
@@ -199,7 +199,7 @@ class MLflowPoller(threading.Thread):
                         ep = entry["epoch"]
                         if ep <= self._last_logged_epoch:
                             continue
-                        with mlflow.start_run(run_id=self.run.info.run_id):
+                        with mlflow.start_run(run_id=self.mlflow_run.info.run_id):
                             mlflow.log_metrics(
                                 {
                                     "train_loss": entry["train_loss"],
@@ -261,6 +261,8 @@ def parse_args() -> argparse.Namespace:
                    help="Verify setup without launching training")
     p.add_argument("--mlflow-uri",      type=str, default=None,
                    help="MLflow tracking URI (default: experiments/mlruns)")
+    p.add_argument("--num-gpus",        type=int, default=1,
+                   help="Number of GPUs to use for DDP training")
     return p.parse_args()
 
 
@@ -340,6 +342,8 @@ def main() -> None:
         str(args.fold),
         "-tr", args.trainer,
     ]
+    if args.num_gpus > 1:
+        cmd.extend(["-num_gpus", str(args.num_gpus)])
     if args.npz:
         cmd.append("--npz")
     if args.resume:

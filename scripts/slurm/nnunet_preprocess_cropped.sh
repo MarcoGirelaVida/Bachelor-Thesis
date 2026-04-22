@@ -12,8 +12,8 @@
 
 set -euo pipefail
 
-PIXI="/home/mgirela/.pixi/bin/pixi"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
+PIXI="${PROJECT_ROOT}/bin/pixi"
 
 echo "Project root: ${PROJECT_ROOT}"
 echo "Job started:  $(date)"
@@ -42,10 +42,11 @@ fi
 # -c 3d_lowres 3d_cascade_fullres : BOTH stages must be preprocessed for the cascade
 # -np 8                         : 8 parallel processes
 # --verify_dataset_integrity    : safety check before heavy processing
-echo "Running nnUNetv2_plan_and_preprocess for Dataset002 ..."
+echo "Running nnUNetv2_plan_and_preprocess for Dataset002 (Targeting 40GB VRAM) ..."
 ${PIXI} run -e nnunet nnUNetv2_plan_and_preprocess \
     -d 2 \
     -c 3d_lowres 3d_cascade_fullres \
+    -gpu_memory_target 40 \
     -np 8 \
     --verify_dataset_integrity
 

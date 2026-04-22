@@ -15,8 +15,8 @@
 
 set -euo pipefail
 
-PIXI="/home/mgirela/.pixi/bin/pixi"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
+PIXI="${PROJECT_ROOT}/bin/pixi"
 
 echo "Project root: ${PROJECT_ROOT}"
 echo "Job started:  $(date)"
@@ -25,6 +25,9 @@ export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
 export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"
 export nnUNet_results="${PROJECT_ROOT}/experiments/nnunet/nnUNet_results"
 export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
+
+# Ensure custom trainers are registered in the nnunet environment
+python scripts/nnunet_register_trainers.py
 
 INPUT_DIR="${nnUNet_raw}/Dataset002_PancreasMultilabelCropped/imagesTs"
 OUTPUT_DIR="${PROJECT_ROOT}/experiments/nnunet/predictions/dataset002_cascade_fold0"

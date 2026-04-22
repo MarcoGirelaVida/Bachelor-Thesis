@@ -4,10 +4,10 @@
 #SBATCH --error=experiments/nnunet/logs/train_lowres_%j.err
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:2
 #SBATCH --time=48:00:00
 #SBATCH --partition=dios
-#SBATCH --nodelist=hera
+#SBATCH --nodelist=dionisio
 # Stage 1 of the cascade: trains 3d_lowres on Dataset002 (cropped).
 # Output soft predictions (--npz) are needed by Stage 2 (3d_cascade_fullres).
 # Titan RTX (24 GB) — 3d_lowres is small and fits comfortably.
@@ -18,8 +18,8 @@
 
 set -euo pipefail
 
-PIXI="/home/mgirela/.pixi/bin/pixi"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
+PIXI="${PROJECT_ROOT}/bin/pixi"
 
 echo "Project root: ${PROJECT_ROOT}"
 echo "Job started:  $(date)"
@@ -34,6 +34,9 @@ export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
 
 # Direct the wrapper to the nnunet env's nnUNetv2_train binary
 export NNUNET_TRAIN_CMD="${PROJECT_ROOT}/.pixi/envs/nnunet/bin/nnUNetv2_train"
+
+# Ensure custom trainers are registered in the nnunet environment
+python scripts/nnunet_register_trainers.py
 
 mkdir -p "${PROJECT_ROOT}/experiments/nnunet/logs"
 
@@ -55,6 +58,7 @@ ${PIXI} run -e default python scripts/nnunet_mlflow_wrapper.py \
     --experiment-name "nnunet_v2_cropped_cascade" \
     --run-name "cascade_dicefocal_lowres_fold0" \
     --npz \
+    --num-gpus 2 \
     --notify
 
 echo ""
