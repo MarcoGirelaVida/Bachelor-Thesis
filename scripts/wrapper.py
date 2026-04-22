@@ -178,8 +178,12 @@ class MLflowPoller(threading.Thread):
         log.info(f"MLflow poller started. Watching {debug_path}")
         while not self.stop_event.is_set():
             try:
+                # nnU-Net v2 creates logs with timestamps: training_log_202X_...txt
+                log_files = sorted(self.output_folder.glob("training_log*.txt"))
+                current_log_path = log_files[-1] if log_files else log_path
+
                 debug = _load_json_safe(debug_path)
-                log_epochs = _parse_training_log(log_path)
+                log_epochs = _parse_training_log(current_log_path)
 
                 if debug and log_epochs:
                     latest_epoch = log_epochs[-1]["epoch"]
