@@ -6,11 +6,6 @@ platforms = ["linux-64"]
 version = "0.1.0"
 
 # ─── Single unified environment ────────────────────────────────────────────────
-# One env for everything: nnunetv2, custom trainers, mlflow, notebooks.
-# pytorch + cuda come from the pytorch/nvidia channels (conda).
-# nnunetv2 comes from PyPI and manages its own lower-level deps (SimpleITK, etc.).
-# We deliberately avoid conda-installed SimpleITK to prevent conflicts with
-# nnunetv2's pip-managed SimpleITK.
 [dependencies]
 python = "3.11.*"
 pytorch-cuda = "12.1.*"
