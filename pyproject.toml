@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pancreas-segmentation"
+name = "pancreas-trainers"
 version = "0.1.0"
-description = "Multi-label 3D segmentation of pancreatic CT scans"
+description = "Custom nnUNet trainers for pancreatic CT segmentation (TFG — Marco Girela Vida)"
 authors = [
     { name = "Marco Girela Vida", email = "marcogirelavida@gmail.com" },
 ]
@@ -13,9 +13,9 @@ requires-python = ">=3.10"
 license = { file = "LICENSE" }
 readme = "README.md"
 
-# Runtime dependencies are managed by pixi.toml
-# This file only exists to act as the "identity" of the package, 
-# making src/ installable. Pixi automatically installs it in editable 
-# mode thanks to the [pypi-dependencies] section in pixi.toml.
+# Runtime dependencies are managed by pixi.toml.
+# This file only exists to make trainers/ installable as an editable package,
+# so that `from trainers.variants.dice_focal import nnUNetTrainerDiceFocal`
+# works from any script in the environment.
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["trainers"]

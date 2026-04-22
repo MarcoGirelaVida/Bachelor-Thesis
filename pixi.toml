@@ -5,49 +5,43 @@ name = "TFG"
 platforms = ["linux-64"]
 version = "0.1.0"
 
-[tasks]
-
+# ─── Single unified environment ────────────────────────────────────────────────
+# One env for everything: nnunetv2, custom trainers, mlflow, notebooks.
+# pytorch + cuda come from the pytorch/nvidia channels (conda).
+# nnunetv2 comes from PyPI and manages its own lower-level deps (SimpleITK, etc.).
+# We deliberately avoid conda-installed SimpleITK to prevent conflicts with
+# nnunetv2's pip-managed SimpleITK.
 [dependencies]
 python = "3.11.*"
 pytorch-cuda = "12.1.*"
 pytorch = ">=2.1.0,<3"
-tqdm = ">=4.67.3,<5"
-nibabel = ">=5.4.0,<6"
-pyyaml = ">=6.0.3,<7"
-monai = ">=1.5.2,<2"
-scikit-learn = ">=1.5.0,<2"
-torchio = ">=1.0.2,<2"
-ipykernel = ">=7.2.0,<8"
 pip = ">=26.0.1,<27"
-matplotlib = ">=3.9.1,<4"
-ipywidgets = ">=8.1.8,<9"
-jupyterlab = ">=4.5.6,<5"
-notebook = ">=7.5.5,<8"
-pandas = ">=2.2.0,<3"
+
+# ── Experiment tracking & notifications ────────────────────────────────────────
 mlflow = ">=2.22.0,<3"
 requests = ">=2.32.5,<3"
 
+# ── Data science & visualisation (for notebooks and analysis) ─────────────────
+matplotlib = ">=3.9.1,<4"
+pandas = ">=2.2.0,<3"
+scikit-learn = ">=1.5.0,<2"
+nibabel = ">=5.4.0,<6"
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+ipykernel = ">=7.2.0,<8"
+ipywidgets = ">=8.1.8,<9"
+jupyterlab = ">=4.5.6,<5"
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+tqdm = ">=4.67.3,<5"
+
 [pypi-dependencies]
-pancreas-segmentation = { path = ".", editable = true }
-opencv-python = "*"
-onnx = "*"
-
-
-# ─── nnUNet — isolated environment ────────────────────────────────────────────
-# Kept separate from 'default' to avoid conflicts with distutils-installed
-# SimpleITK and other pip/conda package boundary issues.
-# nnunetv2 pip install manages all its own deps (SimpleITK, batchgenerators, etc.)
-# freshly from scratch in this clean conda base.
-[feature.nnunet.dependencies]
-python = "3.11.*"
-pytorch-cuda = "12.1.*"
-pytorch = ">=2.1.0,<3"
-pip = ">=26.0.1,<27"
-
-[feature.nnunet.pypi-dependencies]
+# nnunetv2 brings its own SimpleITK, batchgenerators, etc. via pip
 nnunetv2 = "*"
-onnx = "*"
+# Editable install of our custom trainers package
+pancreas-trainers = { path = ".", editable = true }
+
+[tasks]
 
 [environments]
 default = ["default"]
-nnunet = { features = ["nnunet"], solve-group = "nnunet", no-default-feature = true }
