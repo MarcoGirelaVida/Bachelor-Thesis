@@ -12,23 +12,23 @@
 #SBATCH --error=experiments/nnunet/logs/train_lowres_%j.err
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:2
 #SBATCH --time=48:00:00
 #SBATCH --partition=dios
-#SBATCH --nodelist=hera
+#SBATCH --nodelist=dionisio
 
 set -euo pipefail
 
-PIXI="/home/mgirela/.pixi/bin/pixi"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
+PIXI="${PROJECT_ROOT}/bin/pixi"
 
 # ── USER CONFIG ────────────────────────────────────────────────────────────────
 DATASET_ID=2
 DATASET_NAME="Dataset002_PancreasMultilabelCropped"
 CONFIG="3d_lowres"
-FOLD=0
+FOLD=${NNUNET_FOLD:-0}
 TRAINER="nnUNetTrainerDiceFocal"
-EXPERIMENT_NAME="nnunet_cascade_cropped"
+EXPERIMENT_NAME="nnunet_v2_cropped_cascade"
 RUN_NAME="${TRAINER}_lowres_fold${FOLD}"
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -54,6 +54,7 @@ ${PIXI} run python scripts/wrapper.py \
     --experiment-name "${EXPERIMENT_NAME}" \
     --run-name       "${RUN_NAME}" \
     --npz \
+    --num-gpus       2 \
     --notify
 
 echo ""

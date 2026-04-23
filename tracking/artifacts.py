@@ -91,20 +91,26 @@ def log_validation_summary(run_id: str, output_folder: Path) -> None:
     except Exception as exc:
         log.warning(f"Could not upload summary.json: {exc}")
 
-    fg_mean: dict = summary.get("foreground_mean", {})
+    from tracking.config import CLASS_NAMES
+    class_means: dict = summary.get("mean", {})
     batch: list[Metric] = []
-    for cls_name, vals in fg_mean.items():
+    for cls_id, vals in class_means.items():
+        try:
+            cls_name = CLASS_NAMES.get(int(cls_id), f"class_{cls_id}")
+        except ValueError:
+            cls_name = f"class_{cls_id}"
+            
         dice = vals.get("Dice", float("nan"))
         hd95 = vals.get("HD95",  float("nan"))
         batch += [
-            MLMetric(key=f"final_dice_{cls_name}", value=dice, timestamp=ts, step=0),
-            MLMetric(key=f"final_hd95_{cls_name}", value=hd95, timestamp=ts, step=0),
+            MLMetric(key=f"final_val_dice_{cls_name}", value=dice, timestamp=ts, step=0),
+            MLMetric(key=f"final_val_hd95_{cls_name}", value=hd95, timestamp=ts, step=0),
         ]
 
     if batch:
         try:
             client.log_batch(run_id, metrics=batch)
-            log.info(f"Logged final validation metrics for {len(fg_mean)} classes.")
+            log.info(f"Logged final validation metrics for {len(class_means)} classes.")
         except Exception as exc:
             log.warning(f"Could not log final validation metrics: {exc}")
 
