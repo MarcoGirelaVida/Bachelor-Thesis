@@ -18,7 +18,7 @@
 \usepackage{helvet}							% Enables font switching
 \usepackage[T1]{fontenc}					% Output settings
 \usepackage[spanish]{babel}				    % Language settings
-\usepackage[utf8]{inputenc}					% Input settings
+% \usepackage[utf8]{inputenc}					% Input settings
 
 \usepackage{amsmath}                        % Para matemáticas
 \usepackage{amssymb}
@@ -30,8 +30,8 @@
 \usepackage{listings}					    % Enables source code listings
 \usepackage{chemfig}					    % Chemical structures
 \usepackage{wrapfig}						% Images y texto
-\usepackage{tikz}
 \usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 
     \PassOptionsToPackage{eulerchapternumbers,listings,drafting,%
     					 pdfspacing,%floatperchapter,%linedheaders,%
@@ -75,10 +75,12 @@
 \usepackage{titletoc}                       % Personalizar el índice.
 \usepackage{titlesec}                       % Formato de títulos de secciones...
 
+
 \usepackage{caption}                        % Formato de las leyendas (captions)
 \usepackage[breakable]{tcolorbox}
 \usepackage{setspace}                       % Si se está utilizando
 
+\usepackage{csquotes}
 \usepackage[
     backend=biber,
     style=ieee,
@@ -100,7 +102,7 @@
 %   ║       COLORS & THEME      ║                                
 %   ╚===========================╝
 
-\definecolor{mybrown}{RGB}{200, 102. 37}
+\definecolor{mybrown}{RGB}{200, 102, 37}
 \definecolor{myblue}{RGB}{0, 0, 255} 
 \definecolor{mygreen}{rgb}{0,0.6,0} % rgb distinto de RGB
 \definecolor{myyellow}{rgb}{1, 1, 0.98}
@@ -191,13 +193,13 @@
         
 % ********************************************************************
 % Chapter title settings
-	\usepackage{titlesec}	
  
     \if\ChapterBar Y
         \titleformat{\chapter}[display]
           {\Huge\bfseries\filcenter}
           {\fontsize{50pt}{1em}\vspace{-4.2ex}\selectfont\textcolor{IntenseColor!40}{\thechapter}} 
           {1ex}
+          {}
           [\vspace*{.8\baselineskip}\titlerule]
     \fi
 
@@ -206,6 +208,7 @@
           {\Huge\bfseries\filcenter}
           {\fontsize{50pt}{1em}\vspace{-4.2ex}\selectfont\textcolor{IntenseColor!40}{\thechapter}} 
           {1ex}
+          {}
     \fi
 
 
@@ -215,7 +218,7 @@
      	% Define the number of section levels to be included in the t.o.c. and numbered	(3 is default)	
     	\setcounter{tocdepth}{2}	
 	        % Chapter
-    	\titlecontents{chapter}[0em]{\bfseries\large\color{IntenseColor}\scshape}            {\thecontentslabel\hspace{1em}}{}{\titlerule*[1pc]{.}\contentspage\vspace{0.5ex}}
+    	\titlecontents{chapter}[0em]{\bfseries\large\color{IntenseColor}}            {\thecontentslabel\hspace{1em}}{}{\titlerule*[1pc]{.}\contentspage\vspace{0.5ex}}
     	    % Section 
         \titlecontents{section}[2em]{\color{black}}{\thecontentslabel\hspace{1em}}{}{\titlerule*[1pc]{.}\contentspage\vspace{0.3ex}}
             % Subsection
@@ -240,14 +243,14 @@
 
 % Caption settings (aligned left with bold name)
 	\if\CaptionType L
-		\usepackage[labelfont=bf, textfont=normal,
+		\captionsetup{labelfont=bf, textfont=normal,
 			justification=justified,
-			singlelinecheck=false]{caption} 
+			singlelinecheck=false} 
 	\fi
 	\if\CaptionType C
-		\usepackage[labelfont=bf, textfont=normal,
+		\captionsetup{labelfont=bf, textfont=normal,
 			justification=centering,
-			singlelinecheck=false]{caption}
+			singlelinecheck=false}
 	\fi
 	
 	\DeclareCaptionFont{black}{\color{black}}

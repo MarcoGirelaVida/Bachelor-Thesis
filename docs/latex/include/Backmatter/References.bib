@@ -1,1 +1,117 @@
+@article{CancerFactsFigures1930,
+  title = {Cancer {{Facts}} \& {{Figures}} 2023},
+  date = {1930},
+  langid = {english},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/1930 - Cancer Facts & Figures 2023.pdf}
+}
 
+@online{durugolMultiStageFineTuningEnsembling2025,
+  title = {A {{Multi-Stage Fine-Tuning}} and {{Ensembling Strategy}} for {{Pancreatic Tumor Segmentation}} in {{Diagnostic}} and {{Therapeutic MRI}}},
+  author = {Durugol, Omer Faruk and Rokuss, Maximilian and Kirchhoff, Yannick and Maier-Hein, Klaus H.},
+  date = {2025-08-29},
+  eprint = {2508.21775},
+  eprinttype = {arXiv},
+  eprintclass = {cs},
+  doi = {10.48550/arXiv.2508.21775},
+  url = {http://arxiv.org/abs/2508.21775},
+  urldate = {2026-04-26},
+  abstract = {Automated segmentation of Pancreatic Ductal Adenocarcinoma (PDAC) from MRI is critical for clinical workflows but is hindered by poor tumor-tissue contrast and a scarcity of annotated data. This paper details our submission to the PANTHER challenge, addressing both diagnostic T1-weighted (Task 1) and therapeutic T2-weighted (Task 2) segmentation. Our approach is built upon the nnU-Net framework and leverages a deep, multi-stage cascaded pre-training strategy, starting from a general anatomical foundation model and sequentially finetuning on CT pancreatic lesion datasets and the target MRI modalities. Through extensive five-fold cross-validation, we systematically evaluated data augmentation schemes and training schedules. Our analysis revealed a critical trade-off, where aggressive data augmentation produced the highest volumetric accuracy, while default augmentations yielded superior boundary precision (achieving a state-of-the-art MASD of 5.46 mm and HD95 of 17.33 mm for Task 1). For our final submission, we exploited this finding by constructing custom, heterogeneous ensembles of specialist models, essentially creating a mix of experts. This metricaware ensembling strategy proved highly effective, achieving a top crossvalidation Tumor Dice score of 0.661 for Task 1 and 0.523 for Task 2. Our work presents a robust methodology for developing specialized, highperformance models in the context of limited data and complex medical imaging tasks (Team MIC-DKFZ ).},
+  langid = {english},
+  pubstate = {prepublished},
+  keywords = {Computer Science - Computer Vision and Pattern Recognition},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Durugol et al. - 2025 - A Multi-Stage Fine-Tuning and Ensembling Strategy for Pancreatic Tumor Segmentation in Diagnostic an.pdf}
+}
+
+@article{lopezAnalisisAvanzadoImagenes,
+  title = {Análisis Avanzado de Imágenes Médicas con Deep Learning para Cáncer de Páncreas},
+  author = {López, Álvaro Ruiz},
+  abstract = {This Bachelor’s Thesis addresses the challenge of medical image analysis for pancreatic cancer, a disease characterized by high mortality and late diagnosis. In collaboration with the Hospital Universitario Clínico San Cecilio, the project aims to enhance the accuracy and efficiency of segmenting pancreatic structures in computed tomography (CT) images, overcoming the limitations of manual processes in terms of time consumption and variability. The main objective is to develop advanced Deep Learning methods to accurately segment the pancreas, tumors, and adjacent vessels. An empirical research methodology has been applied using Python and PyTorch, beginning with a manual phase and transitioning to an optimized pipeline utilizing the MONAI framework for data transformations and computational efficiency.},
+  langid = {spanish},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/López - Análisis Avanzado de Imágenes Médicas con Deep Learning para Cáncer de Páncreas.pdf}
+}
+
+@article{maciasFundamentosDeepLearning,
+  title = {Fundamentos de {{Deep Learning}} y Desarrollo de Un Modelo de {{Aprendizaje Federado}} Para La Diagnosis de {{COVID-19}} a Partir de Radiografías de Tórax},
+  author = {Macías, Francisco Miguel Castro},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Macías - Fundamentos de Deep Learning y desarrollo de un modelo de Aprendizaje Federado para la diagnosis de.pdf}
+}
+
+@article{martiVisionPorComputador,
+  title = {Visio´n por Computador en Ima´genes M´edicas 3D},
+  author = {Martı, Carmen Azorın and Perez, Marıa Cribilles and Soraluce, Laura Lazaro and Rodrıguez, Jose Manuel Roman},
+  abstract = {Este art´ıculo presenta un an´alisis de im´agenes volum´etricas a trave´s de diversos tipos de redes neurales convolucionales (CNN) y segmentaci´on de dichas im´agenes. Adem´as comparamos CNN 2D y 3D.},
+  langid = {spanish},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Martı et al. - Visio´n por Computador en Ima´genes M´edicas 3D.pdf}
+}
+
+@article{mogliaDeepLearningPancreas2025,
+  title = {Deep Learning for Pancreas Segmentation on Computed Tomography: A Systematic Review},
+  shorttitle = {Deep Learning for Pancreas Segmentation on Computed Tomography},
+  author = {Moglia, Andrea and Cavicchioli, Matteo and Mainardi, Luca and Cerveri, Pietro},
+  date = {2025-05-03},
+  journaltitle = {Artificial Intelligence Review},
+  shortjournal = {Artif Intell Rev},
+  volume = {58},
+  number = {8},
+  pages = {220},
+  issn = {1573-7462},
+  doi = {10.1007/s10462-024-11050-4},
+  url = {https://doi.org/10.1007/s10462-024-11050-4},
+  urldate = {2025-08-08},
+  abstract = {Pancreas segmentation has been traditionally challenging due to its small size in computed tomography abdominal volumes, high variability of shape and positions among patients, and blurred boundaries due to low contrast between the pancreas and surrounding organs. Many deep learning models for pancreas segmentation have been proposed in the past few years. We present a thorough systematic review based on the Preferred Reporting Items for Systematic Reviews and Meta-analyses statement. The literature search was conducted on PubMed, Web of Science, Scopus, and IEEE Xplore on original studies published in peer-reviewed journals from 2013 to 2023. Overall, 130 studies were retrieved. We initially provide an overview of the technical background of the most common network architectures and publicly available datasets. Then, the analysis of the studies combining visual presentation in tabular form and text description is reported. The tables group the studies specifying the application, dataset size, design (model architecture, learning strategy, loss function, and training protocol), results, and main contributions. We first analyze the studies focusing on parenchyma segmentation using datasets with only pancreas annotations, followed by those using datasets with multi-organ annotations. Then, we analyze the studies on the segmentation of tumors, cysts, and inflammation. The studies are clustered according to the different deep learning architectures. Finally, we discuss the main findings from the published literature, the challenges, and the directions for future research on the clinical need,~deep learning and foundation models, datasets, and clinical translation.},
+  langid = {english},
+  keywords = {Artificial intelligence pancreas segmentation,Chronic pancreatitis,Computed Tomography,Computer Vision,Deep learning pancreas segmentation,Pancreas,Pancreas segmentation,Pancreas tumor segmentation,Pancreatic cancer,Pancreatic disease},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Moglia et al. - 2025 - Deep learning for pancreas segmentation on computed tomography a systematic review.pdf}
+}
+
+@article{mukherjeePancreasSegmentationUsing2025,
+  title = {Pancreas Segmentation Using {{AI}} Developed on the Largest {{CT}} Dataset with Multi-Institutional Validation and Implications for Early Cancer Detection},
+  author = {Mukherjee, Sovanlal and Antony, Ajith and Patnam, Nandakumar G. and Trivedi, Kamaxi H. and Karbhari, Aashna and Nagaraj, Madhu and Murlidhar, Murlidhar and Goenka, Ajit H.},
+  date = {2025-05-16},
+  journaltitle = {Scientific Reports},
+  shortjournal = {Sci Rep},
+  volume = {15},
+  number = {1},
+  pages = {17096},
+  publisher = {Nature Publishing Group},
+  issn = {2045-2322},
+  doi = {10.1038/s41598-025-01802-9},
+  url = {https://www.nature.com/articles/s41598-025-01802-9},
+  urldate = {2025-08-08},
+  abstract = {Accurate and fully automated pancreas segmentation is critical for advancing imaging biomarkers in early pancreatic cancer detection and for biomarker discovery in endocrine and exocrine pancreatic diseases. We developed and evaluated a deep learning (DL)-based convolutional neural network (CNN) for automated pancreas segmentation using the largest single-institution dataset to date (n\,=\,3031~CTs). Ground truth segmentations were performed by radiologists, which were used to train a 3D nnU-Net model through five-fold cross-validation, generating an ensemble of top-performing models. To assess generalizability, the model was externally validated on the multi-institutional AbdomenCT-1K dataset (n\,=\,585), for which volumetric segmentations were newly generated by expert radiologists and will be made publicly available. In the test subset (n\,=\,452), the CNN achieved a mean Dice Similarity Coefficient (DSC) of 0.94 (SD 0.05), demonstrating high spatial concordance with radiologist-annotated volumes (Concordance Correlation Coefficient [CCC]: 0.95). On the AbdomenCT-1K dataset, the model achieved a DSC of 0.96 (SD 0.04) and a CCC of 0.98, confirming its robustness across diverse imaging conditions. The proposed DL model establishes new performance benchmarks for fully automated pancreas segmentation, offering a scalable and generalizable solution for large-scale imaging biomarker research and clinical translation.},
+  langid = {english},
+  keywords = {Cancer imaging,Cancer screening,Diagnostic markers,Pancreas,Pancreatic cancer,Pancreatic disease},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Mukherjee et al. - 2025 - Pancreas segmentation using AI developed on the largest CT dataset with multi-institutional validati.pdf}
+}
+
+@article{nairMultiStageLLMReasoning,
+  title = {Multi-{{Stage LLM Reasoning}} for {{Automated Detection}} and {{Classification}} of {{High-Impact Misinformation}}},
+  author = {Nair, Anushka Manchanda},
+  langid = {english},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Nair - Multi-Stage LLM Reasoning for Automated Detection and Classification of High-Impact Misinformation.pdf}
+}
+
+@article{perezPrediccionComplicacionesBiopsias,
+  title = {Predicción de complicaciones en biopsias pulmonares con IA},
+  author = {Pérez, María Cribillés},
+  langid = {spanish},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Pérez - Predicción de complicaciones en biopsias pulmonares con IA.pdf}
+}
+
+@online{yeungUnifiedFocalLoss2021,
+  title = {Unified {{Focal}} Loss: {{Generalising Dice}} and Cross Entropy-Based Losses to Handle Class Imbalanced Medical Image Segmentation},
+  shorttitle = {Unified {{Focal}} Loss},
+  author = {Yeung, Michael and Sala, Evis and Schönlieb, Carola-Bibiane and Rundo, Leonardo},
+  date = {2021-11-24},
+  eprint = {2102.04525},
+  eprinttype = {arXiv},
+  eprintclass = {eess},
+  doi = {10.48550/arXiv.2102.04525},
+  url = {http://arxiv.org/abs/2102.04525},
+  urldate = {2026-04-26},
+  abstract = {Automatic segmentation methods are an important advancement in medical image analysis. Machine learning techniques, and deep neural networks in particular, are the state-of-the-art for most medical image segmentation tasks. Issues with class imbalance pose a significant challenge in medical datasets, with lesions often occupying a considerably smaller volume relative to the background. Loss functions used in the training of deep learning algorithms differ in their robustness to class imbalance, with direct consequences for model convergence. The most commonly used loss functions for segmentation are based on either the cross entropy loss, Dice loss or a combination of the two. We propose the Unified Focal loss, a new hierarchical framework that generalises Dice and cross entropy-based losses for handling class imbalance. We evaluate our proposed loss function on five publicly available, class imbalanced medical imaging datasets: CVC-ClinicDB, Digital Retinal Images for Vessel Extraction (DRIVE), Breast Ultrasound 2017 (BUS2017), Brain Tumour Segmentation 2020 (BraTS20) and Kidney Tumour Segmentation 2019 (KiTS19). We compare our loss function performance against six Dice or cross entropy-based loss functions, across 2D binary, 3D binary and 3D multiclass segmentation tasks, demonstrating that our proposed loss function is robust to class imbalance and consistently outperforms the other loss functions. Source code is available at: https://github.com/mlyg/unified-focal-loss},
+  langid = {english},
+  pubstate = {prepublished},
+  keywords = {Computer Science - Computer Vision and Pattern Recognition,Computer Science - Machine Learning,Electrical Engineering and Systems Science - Image and Video Processing},
+  file = {/home/marco/Drive/Main-obsidian/Zotero/Yeung et al. - 2021 - Unified Focal loss Generalising Dice and cross entropy-based losses to handle class imbalanced medi.pdf}
+}
