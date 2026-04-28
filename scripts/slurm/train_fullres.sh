@@ -55,7 +55,8 @@ ${PIXI} run python scripts/wrapper.py \
     --run-name       "${RUN_NAME}" \
     --npz \
     --num-gpus       2 \
-    --notify
+    --notify \
+    --continue
 
 echo ""
 echo "✓ Fullres training complete: $(date)"
