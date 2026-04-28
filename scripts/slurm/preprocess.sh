@@ -14,22 +14,34 @@
 #SBATCH --mem=32G
 #SBATCH --time=03:00:00
 #SBATCH --partition=dios
-#SBATCH --nodelist=hera
+#SBATCH --nodelist=dionisio
 
 set -euo pipefail
 
-PIXI="/home/mgirela/.pixi/bin/pixi"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
+PIXI="${PROJECT_ROOT}/bin/pixi"
 
 # ── USER CONFIG ────────────────────────────────────────────────────────────────
 DATASET_ID=2
 DATASET_NAME="Dataset002_PancreasMultilabelCropped"
-# GPU memory target in GB — controls patch size planning (our Titan RTX has 24 GB)
-GPU_MEM_GB=24
+# Auto-detect GPU memory to optimize patch size planning
+if command -v nvidia-smi &> /dev/null; then
+    _mem_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -n 1)
+    _mem_gb=$((_mem_mib / 1024))
+    # Leave an 8GB overhead for safety if >= 24GB, else 4GB
+    if [ "$_mem_gb" -ge 24 ]; then
+        GPU_MEM_GB=$((_mem_gb - 8))
+    else
+        GPU_MEM_GB=$((_mem_gb - 4))
+    fi
+else
+    GPU_MEM_GB=24
+fi
 # ──────────────────────────────────────────────────────────────────────────────
 
 echo "Project root : ${PROJECT_ROOT}"
 echo "Job started  : $(date)"
+echo "VRAM Target  : ${GPU_MEM_GB} GB (Auto-detected)"
 
 export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
 export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"

@@ -67,7 +67,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--notify",          action="store_true", help="Send Telegram notifications")
     p.add_argument("--dry-run",         action="store_true", help="Verify config without training")
     p.add_argument("--mlflow-uri",      type=str, default=None)
-    p.add_argument("--num-gpus",        type=int, default=1)
+    p.add_argument("--num-gpus",        type=int, default=2)
     return p.parse_args()
 
 

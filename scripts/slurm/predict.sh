@@ -10,12 +10,12 @@
 #SBATCH --job-name=nnunet_predict
 #SBATCH --output=experiments/nnunet/logs/predict_%j.out
 #SBATCH --error=experiments/nnunet/logs/predict_%j.err
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=16G
-#SBATCH --gres=gpu:1
-#SBATCH --time=04:00:00
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=96G
+#SBATCH --gres=gpu:2
+#SBATCH --time=12:00:00
 #SBATCH --partition=dios
-#SBATCH --nodelist=hera
+#SBATCH --nodelist=dionisio
 
 set -euo pipefail
 
@@ -25,7 +25,7 @@ PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 # ── USER CONFIG ────────────────────────────────────────────────────────────────
 DATASET_ID=2
 DATASET_NAME="Dataset002_PancreasMultilabelCropped"
-CONFIG="3d_cascade_fullres"
+CONFIG="3d_fullres"
 FOLD=0
 TRAINER="nnUNetTrainerDiceFocal"
 OUTPUT_TAG="${TRAINER}_${CONFIG}_fold${FOLD}"
