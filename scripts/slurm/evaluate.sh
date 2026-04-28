@@ -86,3 +86,10 @@ for label, vals in fg.items():
     hd95 = vals.get("HD95", float("nan"))
     print(f"    {label:15s}: Dice={dice:.4f}  HD95={hd95:.1f}")
 EOF
+
+echo ""
+echo "Running custom challenge metrics (Surface Distance)..."
+${PIXI} run python scripts/evaluate_custom.py \
+    --gt_dir "${DATASET_DIR}/labelsTs" \
+    --pred_dir "${PRED_FOLDER}" \
+    --output "${PRED_FOLDER}/custom_metrics_tumor.json"

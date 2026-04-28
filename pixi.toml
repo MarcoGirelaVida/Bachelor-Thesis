@@ -35,6 +35,8 @@ tqdm = ">=4.67.3,<5"
 nnunetv2 = "*"
 # Editable install of our custom trainers package
 pancreas-trainers = { path = ".", editable = true }
+# DeepMind surface distance metrics
+surface-distance = { git = "https://github.com/deepmind/surface-distance.git" }
 
 [tasks]
 
