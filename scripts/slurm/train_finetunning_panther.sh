@@ -8,14 +8,16 @@
 #SBATCH --output=experiments/nnunet/logs/train_finetuning_panther_%A_%a.out
 #SBATCH --error=experiments/nnunet/logs/train_finetuning_panther_%A_%a.err
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=20G
+#SBATCH --mem=32G
 #SBATCH --gres=gpu:1
 #SBATCH --time=48:00:00
 #SBATCH --partition=dios
-#SBATCH --nodelist=hera
+#SBATCH --nodelist=hera,dionisio
 #SBATCH --array=0-2
 
 set -euo pipefail
+
+export nnUNet_compile=F
 
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
