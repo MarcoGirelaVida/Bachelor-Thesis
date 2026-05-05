@@ -80,6 +80,8 @@
 \usepackage[breakable]{tcolorbox}
 \usepackage{setspace}                       % Si se está utilizando
 
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 \usepackage{csquotes}
 \usepackage[
     backend=biber,
@@ -161,22 +163,22 @@
 % Formats section, subsection and subsubsection titles respectively
             % SECTION
         \if\SectionBar Y
-            \titleformat{\section}{\color{IntenseColor}\Large\scshape\bfseries} 
+            \titleformat{\section}{\color{IntenseColor}\Large\bfseries} 
             {\thesection\enskip\textbar\enskip}{0cm}{} 
         \fi
         \if\SectionBar N
-            \titleformat{\section}{\color{IntenseColor}\Large\scshape\bfseries} 
+            \titleformat{\section}{\color{IntenseColor}\Large\bfseries} 
             {\thesection\enskip\enskip}{0cm}{} 
         \fi
             % SUBSECTION
         \if\SectionBar Y
             \titleformat{\subsection}
-              {\color{IntenseColor}\large\scshape\bfseries} 
+              {\color{IntenseColor}\large\bfseries} 
               {\thesubsection\enskip\textbar\enskip}{0cm}{}
         \fi
         \if\SectionBar N
             \titleformat{\subsection}
-              {\color{IntenseColor}\large\scshape\bfseries} 
+              {\color{IntenseColor}\large\bfseries} 
               {\thesubsection\enskip\enskip}{0cm}{} 
         \fi
             % SUBSUBSECTION
