@@ -35,7 +35,7 @@ dependencies = [
     "graphviz",
     'tifffile',
     'requests',
-    "nibabel",
+    "nibabel>=5.4.2,<6",
     "matplotlib",
     "seaborn",
     "imagecodecs",
@@ -44,7 +44,7 @@ dependencies = [
     "einops",
     "blosc2>=3.0.0b1",
     "mlflow>=2.13,<3",
-    "surface-distance",
+    "surface-distance", "totalsegmentator>=2.13.0,<3",
 ]
 
 [project.urls]
