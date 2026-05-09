@@ -37,28 +37,27 @@ def load_pretrained_weights(network, fname, verbose=False):
         mod = mod._orig_mod
 
     model_dict = mod.state_dict()
-    # verify that all but the segmentation layers have the same shape
+    # Warn (don't assert) for missing keys or shape mismatches — allows partial weight transfer
+    # when architectures differ (e.g. different number of stages between pretrained and fine-tuned model).
+    missing_keys, shape_mismatch_keys = [], []
     for key, _ in model_dict.items():
         if all([i not in key for i in skip_strings_in_pretrained]):
-            assert key in pretrained_dict, \
-                f"Key {key} is missing in the pretrained model weights. The pretrained weights do not seem to be " \
-                f"compatible with your network."
-            assert model_dict[key].shape == pretrained_dict[key].shape, \
-                f"The shape of the parameters of key {key} is not the same. Pretrained model: " \
-                f"{pretrained_dict[key].shape}; your network: {model_dict[key]}. The pretrained model " \
-                f"does not seem to be compatible with your network."
+            if key not in pretrained_dict:
+                missing_keys.append(key)
+            elif model_dict[key].shape != pretrained_dict[key].shape:
+                shape_mismatch_keys.append(key)
+    if missing_keys:
+        print(f"[WARNING] {len(missing_keys)} key(s) missing in pretrained weights — "
+              f"will be randomly initialized: {missing_keys[:5]}{'...' if len(missing_keys) > 5 else ''}")
+    if shape_mismatch_keys:
+        print(f"[WARNING] {len(shape_mismatch_keys)} key(s) have shape mismatch — "
+              f"will be randomly initialized: {shape_mismatch_keys[:5]}{'...' if len(shape_mismatch_keys) > 5 else ''}")
 
-    # fun fact: in principle this allows loading from parameters that do not cover the entire network. For example pretrained
-    # encoders. Not supported by this function though (see assertions above)
-
-    # commenting out this abomination of a dict comprehension for preservation in the archives of 'what not to do'
-    # pretrained_dict = {'module.' + k if is_ddp else k: v
-    #                    for k, v in pretrained_dict.items()
-    #                    if (('module.' + k if is_ddp else k) in model_dict) and
-    #                    all([i not in k for i in skip_strings_in_pretrained])}
-
+    skip_keys = set(missing_keys + shape_mismatch_keys)
     pretrained_dict = {k: v for k, v in pretrained_dict.items()
-                       if k in model_dict.keys() and all([i not in k for i in skip_strings_in_pretrained])}
+                       if k in model_dict.keys()
+                       and k not in skip_keys
+                       and all([i not in k for i in skip_strings_in_pretrained])}
 
     model_dict.update(pretrained_dict)
 

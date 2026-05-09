@@ -15,6 +15,11 @@ set -euo pipefail
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
 
+# Ensure the project's custom nnunetv2/ takes priority over the installed package.
+# Without this, nnUNetv2_train (an installed script) would load from .pixi/envs/ which
+# returns torch.Tensors from nnUNetDataLoader, incompatible with old batchgenerators transforms.
+export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
+
 # ── Set nnUNet env vars FIRST so configs can reference ${nnUNet_results} ──────
 export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
 export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"
@@ -76,11 +81,24 @@ if [[ -n "${PRETRAINED_WEIGHTS:-}" ]]; then
     export MLFLOW_PRETRAINED_WEIGHTS="${PRETRAINED_WEIGHTS}"
 fi
 
-# Build optional flags
+# Build optional flags: --c and -pretrained_weights are mutually exclusive in nnUNet.
+# If a checkpoint already exists → continue from it (--c, no pretrained weights).
+# If no checkpoint → fresh start with pretrained weights (no --c).
+CHECKPOINT_DIR="${nnUNet_results}/${DATASET_NAME}/${TRAINER}__${PLANS}__${CONFIG}/fold_${FOLD}"
+CHECKPOINT_LATEST="${CHECKPOINT_DIR}/checkpoint_latest.pth"
+CHECKPOINT_FINAL="${CHECKPOINT_DIR}/checkpoint_final.pth"
+
+CONTINUE_FLAG=""
 EXTRA_FLAGS=""
-if [[ -n "${PRETRAINED_WEIGHTS:-}" ]]; then
+if [[ -f "${CHECKPOINT_LATEST}" || -f "${CHECKPOINT_FINAL}" ]]; then
+    echo "[INFO] Checkpoint found — resuming training (ignoring pretrained weights)."
+    CONTINUE_FLAG="--c"
+elif [[ -n "${PRETRAINED_WEIGHTS:-}" ]]; then
+    echo "[INFO] No checkpoint found — starting fresh with pretrained weights."
     EXTRA_FLAGS="-pretrained_weights ${PRETRAINED_WEIGHTS}"
 fi
+
+export nnUNet_compile=0
 
 ${PIXI} run nnUNetv2_train \
     "${DATASET_ID}" \
@@ -88,9 +106,9 @@ ${PIXI} run nnUNetv2_train \
     "${FOLD}" \
     -tr "${TRAINER}" \
     -p  "${PLANS}" \
-    --c \
+    ${CONTINUE_FLAG} \
     --npz \
-    --num_gpus "${N_GPUS}" \
+    -num_gpus "${N_GPUS}" \
     ${EXTRA_FLAGS}
 
 echo ""

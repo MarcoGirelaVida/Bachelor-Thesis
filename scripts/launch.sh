@@ -43,16 +43,21 @@ if [[ ! " ${VALID_STEPS} " =~ " ${STEP} " ]]; then
     exit 1
 fi
 
+# ── Locate project root (directory of this script's parent) ──────────────────
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+# Export nnUNet paths so config files can reference ${nnUNet_results}, etc.
+export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
+export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"
+export nnUNet_results="${PROJECT_ROOT}/experiments/nnunet/nnUNet_results"
+
 # ── Load config ───────────────────────────────────────────────────────────────
 # shellcheck source=/dev/null
 source "${CONFIG_FILE}"
 
 # Resolve absolute path for config file (so SLURM job can find it from any cwd)
 CONFIG_FILE_ABS="$(cd "$(dirname "${CONFIG_FILE}")" && pwd)/$(basename "${CONFIG_FILE}")"
-
-# ── Locate project root (directory of this script's parent) ──────────────────
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 echo "============================================================"
 echo " Pipeline launcher"
