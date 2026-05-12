@@ -35,6 +35,6 @@ TRAIN_MEM="24G"
 INFER_MEM="96G"
 EVAL_MEM="16G"
 
-TRAIN_TIME="48:00:00"
+TRAIN_TIME="96:00:00"  # 4 days — association max; resume with --c if needed
 INFER_TIME="12:00:00"
 EVAL_TIME="02:00:00"

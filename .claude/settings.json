@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(nvidia-smi)",
+      "Bash(bin/pixi install:*)",
+      "Bash(sacct -j 135126 --format=JobID,ExitCode,DerivedExitCode,State,TimeLimit,Elapsed --noheader)",
+      "Bash(python3 -c ':*)",
+      "Bash(echo \"No inductor cache found at default path\" ls /tmp/torchinductor_*)",
+      "Read(//home/mgirela/.cache/**)",
+      "Read(//tmp/**)",
+      "WebSearch",
+      "Bash(wc -l experiments/mlruns/720740404635330218/3e861bfd60fd4b9aa593089df86ecb02/metrics/*)",
+      "Bash(wc -l experiments/mlruns/425501172475823935/264849fafa814d2a85c819dfa663a12d/metrics/*)",
+      "Bash(wc -l experiments/mlruns/423558838269002407/f8d960314b4e45a6a3717dfac56e9431/metrics/*)",
+      "Bash(scancel --signal=KILL 135149 135150 135151)",
+      "Bash(find /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset003* -name \"training_log*\")",
+      "Bash(sort -t_ -k4)",
+      "Bash(ls -lh /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset003_PancreasMultilabelLabelCropped/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/checkpoint*.pth)",
+      "Bash(squeue -j 135156)",
+      "Bash(ps -eo pid,ppid,cmd)",
+      "Read(//mnt/homeGPU/mgirela/TFG/**)",
+      "Bash(find /mnt/homeGPU/mgirela/TFG/experiments/mlruns -type f -name \"meta.yaml\" -exec grep -l \"fold0\\\\|fold_0\" {} \\\\;)",
+      "Bash(grep -r \"Dataset003\" /mnt/homeGPU/mgirela/TFG/experiments/mlruns/*/*/params/)",
+      "Bash(python3)",
+      "Bash(scontrol show:*)",
+      "Bash(ls -lh /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset003_PancreasMultilabelLabelCropped/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/training_log*.txt)",
+      "Bash(find /mnt/homeGPU/mgirela/TFG/experiments/mlruns -path \"*/.trash\" -type f -name \"meta.yaml\" -exec grep -l \"Dataset003\\\\|f8d960314b4e45a6a3717dfac56e9431\" {} \\\\;)",
+      "Bash(squeue -u mgirela -o \"%.10i %.9P %.20j %.8u %.2t %.10M %.6D %R %N\")",
+      "Bash(sacct -j 135155 --format=JobID,State,ExitCode,Start,End,NodeList)",
+      "Bash(ls -la /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset002_PancreasMultilabelCropped/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/checkpoint*.pth)",
+      "Bash(grep \"TRAIN_TIME\" /mnt/homeGPU/mgirela/TFG/config/iso_DA5Segord0_ds00*.sh)",
+      "Bash(ls -la /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset001_PancreasMultilabel/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/checkpoint*.pth)",
+      "Bash(sinfo -p dios --format=\"%P %l %m\")",
+      "Bash(sacctmgr show:*)",
+      "Bash(scancel 135993 135994)"
+    ]
+  }
+}

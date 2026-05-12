@@ -53,6 +53,7 @@ from pathlib import Path
 from typing import Optional
 
 import numpy as np
+import pandas as pd
 
 # ── Project imports ───────────────────────────────────────────────────────────
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -338,6 +339,37 @@ def main() -> None:
         out_path = eval_out_dir / f"{subset_key}_metrics.json"
         with open(out_path, "w") as f:
             json.dump(out, f, indent=2)
+
+    # ── 4b. Export flat per-case CSV ─────────────────────────────────────────
+    csv_rows = []
+    for subset_tag, results in [("test", test_results), ("train", train_results)]:
+        for case_id, class_metrics in results["per_case"].items():
+            for lbl_str, m in class_metrics.items():
+                lbl = int(lbl_str)
+                csv_rows.append({
+                    "case_id":          case_id,
+                    "subset":           subset_tag,
+                    "class_id":         lbl,
+                    "class_name":       CLASS_NAMES.get(lbl, f"class_{lbl}"),
+                    "dice":             m.get("dice"),
+                    "nsd5":             m.get("nsd5"),
+                    "masd":             m.get("masd"),
+                    "hd95":             m.get("hd95"),
+                    "gt_volume_mm3":    m.get("gt_volume"),
+                    "pred_volume_mm3":  m.get("pred_volume"),
+                    "volume_error_mm3": (m.get("pred_volume", 0) or 0) - (m.get("gt_volume", 0) or 0),
+                })
+    csv_df = pd.DataFrame(csv_rows)
+    # Enrich with category metadata
+    for split_name, split_data in category_splits.items():
+        case_to_cat = {}
+        for cat_name, cat_cases in split_data.items():
+            for cid in cat_cases:
+                case_to_cat[cid] = cat_name
+        csv_df[split_name] = csv_df["case_id"].map(case_to_cat)
+    csv_path = eval_out_dir / "per_case_metrics.csv"
+    csv_df.to_csv(csv_path, index=False)
+    print(f"\n  Per-case CSV saved: {csv_path} ({len(csv_df)} rows)")
 
     # ── 5. Print summary table ────────────────────────────────────────────────
     print("\n" + "=" * 78)

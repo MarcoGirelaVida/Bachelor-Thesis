@@ -33,6 +33,6 @@ TRAIN_MEM="64G"       # full 512x512 images at 1x1x1 → ~21M vox/case
 INFER_MEM="96G"
 EVAL_MEM="16G"
 
-TRAIN_TIME="72:00:00"  # extra time for large images
+TRAIN_TIME="96:00:00"  # 4 days — association max; resume with --c if needed
 INFER_TIME="12:00:00"
 EVAL_TIME="02:00:00"

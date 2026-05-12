@@ -98,8 +98,6 @@ elif [[ -n "${PRETRAINED_WEIGHTS:-}" ]]; then
     EXTRA_FLAGS="-pretrained_weights ${PRETRAINED_WEIGHTS}"
 fi
 
-export nnUNet_compile=0
-
 ${PIXI} run nnUNetv2_train \
     "${DATASET_ID}" \
     "${CONFIG}" \
