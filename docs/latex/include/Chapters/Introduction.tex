@@ -1,1 +1,51 @@
-\chapter{Introducción}
+\chapter{Introduction}
+\section{Context}
+% Pancreatic cancer is very bad (provide data)
+% Segmentation is very important for that
+% Manual segmentation is time consuming and requires expertise
+% Alvaro did a great work ¿? 
+Cancer is the first cause of premature (< 70 years) mortality in 57 out of 183 countries and second in 55 additional countries, being the most affected those considered most developed (those with HDI > 0.8). \cite{sungGlobalCancerStatistics2021}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figure/Chapter1/worldmap-leading-death-cause.jpg}
+    \caption{National Ranking of Cancer as a Cause of Premature Death (under 70 years old) in 2019. \cite{sungGlobalCancerStatistics2021}}
+    \label{fig:cancer_mortality}
+\end{figure}
+
+Among the different types of cancer, pancreatic cancer is a very special case. It is usually not one of the most common type of cancer by incidence: 12th most common type in the world (2.7\% of all new cases in 2020) \cite{leiphrakpamTrendsGlobalIncidence2025}, 8th in europe (2026) \cite{LatestEUCancer2026}, and 7th in Spain (2024) \cite{NewsRedecan}. But, it is consistently among the deadliest ones by absolute number of deaths being the 6th worldwide \cite{leiphrakpamTrendsGlobalIncidence2025}, 3rd in the United States \cite{rahibEstimatedProjectionUS2021}, and 4th in both Europe and Spain \cite{LatestEUCancer2026} \cite{guevaraCancerSurvivalAdults2022}.
+
+This discrepancy can be explained by the fact that it has the lowest 5-year survival rate of all major tumors, 10-13\% in high income countries \cite{leiphrakpamTrendsGlobalIncidence2025} and 7.2\% in Spain \cite{guevaraCancerSurvivalAdults2022}, resulting in an almost 1:1 incidence mortality ratio. For instance, in 2020, from the 496,000 new cases diagnosed worldwide, 466,000 died \cite{leiphrakpamTrendsGlobalIncidence2025}.
+
+In addition, the overall tendency both in indicence and mortality is negative. Pancreatic cancer is expected to raise to the second most common cause of cancer death in the US by 2040 \cite{rahibEstimatedProjectionUS2021} and in Europe the mortality rose by +0.7/100,000 inhabitants between 2012 and 2022 \cite{RecentEpidemiologicalTrends2026} being the only type of cancer to worsen its mortality rate in this period.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figure/Chapter1/pancreatic-mortality.jpg}
+    \caption{Five-year age-standardized net survival by cancer group in patients diagnosed with cancer in Spain in 2008–2013 \cite{guevaraCancerSurvivalAdults2022}}
+    \label{fig:pancreatic_cancer_survival_rate}
+\end{figure}
+
+In Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 agregating both direct (treatment, doctors salaries...) but mainly indirect (labour productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
+\section{Motivation}
+% Deep learning is useful but still a challenge
+% Human-in-the-loop and explainable AI are needed
+% How can we combine them? 
+% Explainable AI for medical images
+% Human-in-the-loop for medical images
+\section{Objectives}
+% 1. Improve results from alvaro, specially in tumor
+% 2. Integrate human-in-the-loop techniques
+% 3. Implement explainable AI techniques
+% 4. 
+The main objective of this project is to present both a multi-label (pancreas, pancreatic tumors and veins and arteries) deep learning based segmentation model for abdominal CT volumes and the necessary explainability and human-in-the-loop techniques that combined should potentially be integrated into a radiologist workflow and improve it's segmentation accuracy per unit of time.
+This can be divided in several sub-objectives:
+\begin{enumerate}
+    \item Improve the deep learning model accuracy obtained by \textcite{lopezAnalisisAvanzadoImagenes} in the segmentation of pancreatic tumors from the Hospital Universitario Clínico San Cecilio private dataset. While the previous work already achieved a mean DICE score above 0.7 for pancreas and vessels, the tumor accuracy remained around 0.5. Therefore, the most critical goal would be reach a mean DICE score of at least 0.7 in the tumor label to be able to consider the model potentially useful in clinical practice. With that said, the results in pancreas and vessels could and should also be improved ideally above  a mean dice of 0.9, but they are not as critical as the tumor segmentation for the clinical outcome.
+    \item Integrate human-in-the-loop techniques to improve the knowledge transference between radiologist and machine. A reasonable goal would be that the presence of the expert should improve the baseline results by at least 10\% in terms of average DICE score.
+    \item Implement explainable-AI techniques that would allow the radiologist to understand the model's predictions and potentially correct them. Given the already explainable nature of segmentation masks, a realistic goal in this regard would be to quantify as accurately as possible the model's boundaries certainty to quickly identify inacuracies and make the best use of radiologist attention and therefore improve radiologist-machine collaboration efficiency.
+\end{enumerate}
+
+
+\section{Contribution}
+\section{Scope and Limitations} % maybe
+\section{Outline} % Estructura del trabajo
