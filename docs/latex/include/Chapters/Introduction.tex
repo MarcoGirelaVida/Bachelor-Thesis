@@ -3,7 +3,8 @@
 % Pancreatic cancer is very bad (provide data)
 % Segmentation is very important for that
 % Manual segmentation is time consuming and requires expertise
-% Alvaro did a great work ¿? 
+% Alvaro did a great work ¿?
+\subsection{Pancreatic Cancer from an Epidemiological Perspective}
 Cancer is the first cause of premature (< 70 years) mortality in 57 out of 183 countries and second in 55 additional countries, being the most affected those considered most developed (those with HDI > 0.8). \cite{sungGlobalCancerStatistics2021}
 \begin{figure}[htbp]
     \centering
@@ -18,6 +19,12 @@ This discrepancy can be explained by the fact that it has the lowest 5-year surv
 
 In addition, the overall tendency both in indicence and mortality is negative. Pancreatic cancer is expected to raise to the second most common cause of cancer death in the US by 2040 \cite{rahibEstimatedProjectionUS2021} and in Europe the mortality rose by +0.7/100,000 inhabitants between 2012 and 2022 \cite{RecentEpidemiologicalTrends2026} being the only type of cancer to worsen its mortality rate in this period.
 
+As it can be seen during the previous statistics, pancreatic cancer is more prevalent in the most developed countries. This is probably explained by a combination of factors.\\
+First of all an older population, as pancreatic cancer is much more common in older adults. In Spain 71.5\% of male and 81.5\% of female deaths ocurred in people older than 65 year old \cite{giliortizFactorsInfluencingMortality2022}.\\
+Secondly, it is highly related to lifestyle factors such as smoking, obesity, diabetes and chronic pancreatitis (which is at the same time highly related to diabetes).\cite{giliortizFactorsInfluencingMortality2022}\cite{yuanAgedependentAssociationRisk2022}
+
+Even if smoking is becoming less common in the developed world, the rates of obesity \cite{zhouObesityRisePlateaus2026}\footnote{Note that the article says "obesity rise plaeaus in developed nations". That does not mean it is not growing, it is just not growing as fast as before} and diabetes type 2 are increasing (between 1990 and 2019 it increased for all EU members even a 191.9\% in Ireland and 44\% in Spain \cite{goodallTrendsType22021}) as well as the life expectancy. Therefore, as other countries continue developing it is expected to see a worldwide increase in deaths associated to pancreatic cancer compared to other causes.
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.6\textwidth]{figure/Chapter1/pancreatic-mortality.jpg}
@@ -25,7 +32,61 @@ In addition, the overall tendency both in indicence and mortality is negative. P
     \label{fig:pancreatic_cancer_survival_rate}
 \end{figure}
 
-In Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 agregating both direct (treatment, doctors salaries...) but mainly indirect (labour productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
+For instance, in Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 agregating both direct (treatment, doctors salaries...) but mainly indirect (labour productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
+
+\subsection{The late detection problem}
+Once understood the magnitude of the problem, the next logical step is to ask ourselves why does this happen and what can be done to adress it.
+
+The literature suggests sistematically that the main cause of this extreme mortality is late detection.
+
+In the Netherlands, from 16,412 diagnosed patients only the 18.1\% where diagnose in an early stage (TNM IA - IB) and only 23.4\% where primary resectable (able to be removed by surgery without previous chemotherapy or radiotherapy) \cite{stoopResectabilityStagesPancreatic2025}.
+
+Another study showed that 40\% of pancreatic tumors smaller than 2 cm (which is the maximum size to be considered early stage) are missed at abdominal CT scans \cite{parkSuspiciousFindingsObserved2023}.
+
+From 27 patients who where diagnosed with pancreatic cancer that also underwent a CT scan within 1 year before the diagnosis, 14 (51.8\%) already had findings suggestive of cancer, but were not diagnosed at that time \cite{parkSuspiciousFindingsObserved2023}.
+
+But probably the most worrying proof of this incapacity to detect pancreatic cancer at early stage are the surveillance programs. There are some indivuals who, by either hereditary factors or specific pathologies (like diabetes, pancreatitis etc) have much higher probability of developping this cancer. For this reason, some countries monitor these high-risk individuals with usual screenings but despite that, most of the diagnose still happen at advanced stages. From 2552 high-risk individuals who were under surveillance, 77\% of those who developed cancer during the surveillance period were diagnosed in an already metastasized stage \cite{overbeekTimelineDevelopmentPancreatic2022}
+This can be explained by a number of factors.
+\begin{enumerate}
+    \item Asymptomatic until advanced stages. Due to the usual anatomical location at either at the head of the pancreas (75-80\% of the cases \cite{modolellVagariesClinicalPresentation1999}) or the tail. The tumor will not cause any noticeable symptoms until it has grown enough to compress or obstruct nearby structures and therefore probably not resectable or it has already metastasized.
+    \item Anatomical Complexity. The pancreas and specifically the tumors are usually located in a very complex and variant anatomical region. They are surrounded by several structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy} (stomach, duodenum, superior mesenteric artery and vein, basis, spleen...) to say it in an informal way, \"it is in the middle of everything\".
+          \begin{figure}
+              \centering
+              \includegraphics[width=0.6\textwidth]{figure/Chapter1/3d-pancreas-model.png}
+              \caption{3D model of a real patient pancreas and surrounding vessels from \textcite{miyamotoThreedimensionalSimulationPancreatic2022} to ilustrate the real anatomical complexity of the area (the pancreas has a green line)}
+              \label{fig:pancreatic_cancer_anatomy}
+          \end{figure}
+    \item Anatomical Variability. Both the pancreas and surrounding structure are soft tissues compressed between each other, some of which suffer common size and position changes due to normal physiological processes (digestion, breathing...) or pathologies like pancreatitis that can increase the size of the pancreas up to 1cm of diameter in the head or tail which is a significant value taking into account that the average diameters are 2.2 and 2.1 cm respectively \cite{treiberSizePancreasUseful2016}. Those factor make the detection and segmentation more challenging for the radiologist.
+    \item Small relative size of the tumors and pancreas. The pancreas is a relatively small organ (around 15 cm long, 6 cm wide and 3 cm thick) and the tumors are even smaller (average tumor size for pancreatic cancer is around 2cm) in a computarized tomography the pancreas occupies an average of the 0.5\% of the volume while the tumor usually account for less than the 0.1\% \cite{mogliaDeepLearningPancreas2025}.
+    \item Low contrast between tumor and surrounding tissues. Probably one of the most challenging aspects for the radiologist is the low contrast between tumor and surrounding tissues which all are soft tissues just like the tumor. It is specially poblematic for the tumor, which usually is almost as dense as the pancreas which at the same time is almost as dense as the surrounding tissues. I challenge the reader to try to see both the kidney and the pancreatic tumor in the figures \ref{fig:low_contrast_challenge} and \ref{fig:low_contrast_challenge_kidney}. Using the optimal contrast window (the one in the figure), knowing the exact location and having the approximately the same size, it is somewhat easy even for a non-expert to identify the kidney tumor while it is nearly impossible to identify the pancreatic tumor.
+\end{enumerate}
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-wmask.png}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-womask.png}
+    \end{subfigure}
+    \caption{Self made example of pancreatic tumor from the private dataset (rtum006) with (left) and without (right) the segmentation mask (yellow is the tumor, green in the pancreas, and red and blue the vessels) in its axial dimension}
+    \label{fig:low_contrast_challenge}
+\end{figure}
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/kidney-wmask.png}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/kidney-womask.png}
+    \end{subfigure}
+    \caption{Self made example of kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} with (left) and without (right) the segmentation mask (yellow is the tumor, green is the kidney) in its axial dimension}
+    \label{fig:low_contrast_challenge_kidney}
+\end{figure}
+
 \section{Motivation}
 % Deep learning is useful but still a challenge
 % Human-in-the-loop and explainable AI are needed
