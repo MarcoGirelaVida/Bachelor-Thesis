@@ -226,6 +226,9 @@ def main() -> None:
                         help="Comma-separated foreground labels to evaluate.")
     parser.add_argument("--no_upload",  action="store_true",
                         help="Skip MLflow upload (dry-run mode).")
+    parser.add_argument("--dataset_name", default=None,
+                        help="nnUNet dataset directory name (e.g. Dataset001_PancreasMultilabel). "
+                             "Used to locate the fold directory for .mlflow_run_id.")
     args = parser.parse_args()
 
     pred_test_dir  = Path(args.pred_test).resolve()
@@ -238,9 +241,15 @@ def main() -> None:
             sys.exit(1)
 
     # Locate the nnU-Net fold directory (for .mlflow_run_id)
+    if args.dataset_name:
+        dataset_dir_name = args.dataset_name
+    else:
+        # Fallback: infer dataset directory from the predictions path
+        # predictions/DATASET__TRAINER__.../ → strip everything after first __
+        dataset_dir_name = pred_test_dir.parent.name.split("__")[0]
     fold_dir = (
         PROJECT_ROOT / "experiments" / "nnunet" / "nnUNet_results"
-        / f"Dataset002_PancreasMultilabelCropped"
+        / dataset_dir_name
         / f"{args.trainer}__{args.plans}__{args.config}"
         / f"fold_{args.fold}"
     )

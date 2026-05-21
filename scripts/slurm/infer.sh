@@ -42,7 +42,7 @@ source "${CONFIG_FILE}"
 
 # Derive the run tag — used to name output directories
 CKPT_NAME="$(basename "${CHECKPOINT}" .pth)"
-RUN_TAG="${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
+RUN_TAG="${DATASET_NAME}__${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
 
 # Input: raw images (no _0000 suffix)
 RAW_TEST="${PROJECT_ROOT}/data/raw/imagesTs"

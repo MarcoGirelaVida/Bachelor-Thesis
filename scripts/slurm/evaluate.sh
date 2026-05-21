@@ -32,7 +32,7 @@ PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
 
 CKPT_NAME="$(basename "${CHECKPOINT}" .pth)"
-RUN_TAG="${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
+RUN_TAG="${DATASET_NAME}__${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
 
 PRED_TEST="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/test"
 PRED_TRAIN="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/train"
@@ -63,13 +63,14 @@ if [[ ! -d "${PRED_TRAIN}" ]]; then
 fi
 
 ${PIXI} run python scripts/evaluate_and_upload.py \
-    --pred_test   "${PRED_TEST}" \
-    --pred_train  "${PRED_TRAIN}" \
-    --fold        "${FOLD}" \
-    --trainer     "${TRAINER}" \
-    --config      "${CONFIG}" \
-    --plans       "${PLANS}" \
-    --checkpoint  "${CKPT_NAME}"
+    --pred_test      "${PRED_TEST}" \
+    --pred_train     "${PRED_TRAIN}" \
+    --fold           "${FOLD}" \
+    --trainer        "${TRAINER}" \
+    --config         "${CONFIG}" \
+    --plans          "${PLANS}" \
+    --checkpoint     "${CKPT_NAME}" \
+    --dataset_name   "${DATASET_NAME}"
 
 echo ""
 echo "============================================================"
