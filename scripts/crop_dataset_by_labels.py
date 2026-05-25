@@ -79,8 +79,13 @@ def pad_bbox(bb_min, bb_max, shape, padding: int):
     return lo, hi
 
 
-def crop_nifti(nii: nib.Nifti1Image, lo, hi) -> nib.Nifti1Image:
+def crop_nifti(nii: nib.Nifti1Image, lo, hi, is_label: bool = False) -> nib.Nifti1Image:
     data = nii.get_fdata(dtype=np.float32)
+    if is_label:
+        # get_fdata() applies NIfTI scl_slope/scl_inter, which can produce values
+        # like 2.9999... instead of 3. Round and cast to avoid truncation errors
+        # during nnUNet preprocessing (int16 cast would map 2.9999 → 2, not 3).
+        data = np.round(data).astype(np.int16)
     slices = tuple(slice(lo[i], hi[i]) for i in range(data.ndim))
     cropped = data[slices]
 
@@ -89,7 +94,8 @@ def crop_nifti(nii: nib.Nifti1Image, lo, hi) -> nib.Nifti1Image:
     new_affine = affine.copy()
     new_affine[:3, 3] = new_origin
 
-    return nib.Nifti1Image(cropped, new_affine, nii.header)
+    # Don't pass original header for labels — it may carry the wrong scl_slope
+    return nib.Nifti1Image(cropped, new_affine)
 
 
 def process_case(case_id: str, padding: int, dry_run: bool) -> dict:
@@ -112,8 +118,8 @@ def process_case(case_id: str, padding: int, dry_run: bool) -> dict:
 
     if not dry_run:
         img_nii = nib.load(img_path)
-        cropped_img   = crop_nifti(img_nii,   lo, hi)
-        cropped_label = crop_nifti(label_nii, lo, hi)
+        cropped_img   = crop_nifti(img_nii,   lo, hi, is_label=False)
+        cropped_label = crop_nifti(label_nii, lo, hi, is_label=True)
 
         DS003_IMAGES.mkdir(parents=True, exist_ok=True)
         DS003_LABELS.mkdir(parents=True, exist_ok=True)

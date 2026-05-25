@@ -26,7 +26,7 @@ PRETRAINED_WEIGHTS="${nnUNet_results}/Dataset999_PancCTPretrain/nnUNetTrainer1e3
 CHECKPOINT="checkpoint_best.pth"
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="hera"
+TRAIN_NODE="dionisio"
 INFER_NODE="dionisio"
 EVAL_NODE="hera"
 

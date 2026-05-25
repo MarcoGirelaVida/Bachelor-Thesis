@@ -64,7 +64,26 @@
       "Bash(squeue -w hera -o \"%.10i %.15j %.8T %.8u %.12R %.8m\")",
       "Bash(squeue -w hera --format=\"%.10i %.8j %.8T %.8u %.12R %b\")",
       "Bash(sinfo -N -n dionisio --format=\"%.10N %.6D %.11T %.14C %.8m %.8e %G\")",
-      "Bash(squeue -w dionisio -o \"%.10i %.15j %.8T %.8u %.12R %.8m %b\")"
+      "Bash(squeue -w dionisio -o \"%.10i %.15j %.8T %.8u %.12R %.8m %b\")",
+      "Bash(squeue -u mgirela -o \"%.10i %.15j %.8T %.8u %.12R %.9P %.8M %.10l %N\")",
+      "Bash(head -20 echo \"--- total nii.gz:\" ls /mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres__fold0__checkpoint_best/test/*.nii.gz)",
+      "Bash(python3 -m json.tool)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('name:', d.get\\('name'\\)\\); print\\('description:', d.get\\('description',''\\)[:100]\\)\")",
+      "Bash(sinfo -N -n hera,dionisio --format=\"%.10N %.11T %.14C %.8m %.8e %G\")",
+      "Bash(squeue -w hera,dionisio -o \"%.10i %.15j %.8T %.8u %.12R %.8m %b\")",
+      "Bash(squeue -u mgirela -o \"%.10i %.15j %.8T %.12R %.9P %.8M %N\")",
+      "Bash(scancel 141686)",
+      "Bash(export nnUNet_raw=\"experiments/nnunet/nnUNet_raw\" \\\\:*)",
+      "Bash(echo \"Preprocessing started in background \\(PID $!\\)\")",
+      "Bash(jobs)",
+      "Bash(wait 1978297)",
+      "Bash(rm /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset003_PancreasMultilabelLabelCropped/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/checkpoint_*.pth)",
+      "Bash(ls /mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset003_PancreasMultilabelLabelCropped/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres/fold_0/*.pth)",
+      "Bash(squeue -u mgirela -o \"%.10i %.15j %.8T %.8M %N\")",
+      "Bash(bash scripts/launch.sh config/iso_DA5Segord0_ds002_fold0.sh evaluate)"
+    ],
+    "additionalDirectories": [
+      "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres__fold0__checkpoint_best"
     ]
   }
 }
