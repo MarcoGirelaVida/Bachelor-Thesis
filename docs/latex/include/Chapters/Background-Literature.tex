@@ -1,81 +1,210 @@
 \chapter{Background and Literature Review}
-\begin{tikzpicture}[thick, fill opacity=0.4]
-    % Define the circles
-    \def\circleA{(0,0) circle (2cm)}
-    \def\circleB{(2,0) circle (2cm)}
-    \def\circleC{(1,-1.8) circle (1cm)}
+\section{Medical and problem-wise background}
+\subsection{The pancreas Anatomy and Physiology}
+The pancreas is a glandular organ located in the upper left abdomen, behind the peritoneum (a thin membrane that wraps most of the digestive system). It is usually 15-20cm long, weights between 50-125g and has an average volume of $73cm^3$\cite{GraysAnatomy2015} to put this into perspective see the table \ref{tab:organ_sizes}.
 
-    % Fill the circles with distinct colors
-    \fill[red] \circleA;
-    \fill[blue] \circleB;
-    \fill[green] \circleC;
+It is often divided between 3 and 5 parts: head, uncinate process, neck, body and tail (figure \ref{fig:pancreas_anatomy}). The head is the widest part, about 3-4 cm, it accounts approximately 50\% of the pancreas mass and is located on the right side of the abdomen, next to the duodenum. The neck, body and tail are progresively thinner (2.5-3 cm to 1-2 cm) and extend to the left side of the abdomen, with the tail being the closest part to the spleen. \cite{a-kaderPancreas2012}\cite{PancreasFunctionsLocation}
+\begin{table}[h]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Organ} & \textbf{Typical weight (g)} & \textbf{Weight range (g)} & \textbf{Typical volume (cm\textsuperscript{3})} \\
+\midrule
+Liver        & 1{,}500 & 1{,}200--1{,}800 & $\sim$1{,}200 \\
+Stomach      & 150     & 120--200         & $\sim$900\textsuperscript{a}\\
+Spleen       & 150     & 80--300          & $\sim$210\\
+Kidney (×1)  & 140     & 115--170         & $\sim$145 \\
+\textbf{Pancreas} & \textbf{80} & \textbf{50--125} & \textbf{$\sim$73}\\
+\bottomrule
+\end{tabular}
+\caption{Approximate weight and volume of the pancreas and adjacent abdominal organs.\cite{GraysAnatomy2015}}
+\label{tab:organ_sizes}
+\end{table}
 
-    % Draw the outlines
-    \draw \circleA node[left] at (-1,1) {Set A};
-    \draw \circleB node[right] at (3,1) {Set B};
-    \draw \circleC node[below] at (1,-3.5) {Set C};
+It is also surounded by several relevant structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy}:
+\begin{enumerate}
+    \item Stomach: located in front of the pancreas.
+    \item Duodenum: located on the right side of the pancreas.
+    \item Superior mesenteric artery and vein: located behind the pancreas, they are responsible for supplying blood to the intestines and other abdominal organs.
+    \item Spleen: located on the left side of the abdomen, it is an organ that filters blood and helps fight infections. The tail of the pancreas is located close to the spleen.
+    \item And other either further or less relevant structures such as the liver, gallbladder, kidneys, adrenal glands, etc.
+\end{enumerate}
+Note that, as we will see in the section \ref{subsec:the_late_detection_problem}, the anatomical relationship with nearby structures is not as simple and visually clear as it may seem in just teaching-purpose images.
+\begin{figure}
+\centering
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figure/Chapter2/pancreas_parts.jpg}
+\end{subfigure}
+\begin{subfigure}{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figure/Chapter2/pancreas_anatomy.jpg}
+\end{subfigure}
+\caption{Anatomy of the pancreas. \cite{PancreasFunctionsLocation}}
+\label{fig:pancreas_anatomy}
+\end{figure}
 
-    % Label the intersections (Optional)
-    \node at (1,0) {A $\cap$ B};
-    \node at (0.3,-1) {A $\cap$ C};
-    \node at (1.7,-1) {B $\cap$ C};
-    \node at (1,-0.8) {A $\cap$ B $\cap$ C};
+Physiology wise, the pancreas is a very important organ. It has both exocrine and endocrine functions. 95\% of tissue are exocrine cells \cite{PancreasFunctionsLocation} and therefore most of the secreted volume is from these cells. About 1.5-3 litres of pancreatic juice (a combination of enzymes that decompose nutrients) \cite{BriefHowDoes} is secreted daily. The endocrine function on the other hand, while considerably smaller in volume, is not less relevant: produces hormones such as insulin and glucagon that regulate blood sugar levels.
 
-\end{tikzpicture}
+\subsection{Pancreatic Cancer from a Clinical Perspective}
+“Cancer” is wide term that refers to a group of diseases characterized by the uncontrolled growth and spread of abnormal cells \cite{WhatCancerNCI2007}. In the context of the pancreas tissue, there has being observed and categorized some patterns of abnormal cell growth that can be classified as pancreatic cancer.
+\paragraph{PDAC} When we talk about pancreatic cancer, we are usually referring to \textit{pancreatic ductal adenocarcinoma} (PDAC) which accounts for roughly 90\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. It is a type of cancer that originates in the cells that line the pancreatic ducts, which are responsible for transporting digestive enzymes from the pancreas to the small intestine. Sadly, it is also the most deadly as we will see in the comming section.
+\paragraph{pNETs} While being the second most common type of pancreatic cancer, pancreatic neuroendocrine tumors (pNETs) only account for around 3\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. They are a type of cancer that originates in the neuroendocrine cells of the pancreas, which are responsible for producing hormones that regulate various bodily functions. They can be subclassified according to the hormone they secrete (insulinomas, gastrinomas, glucagonomas, somatostatinomas, VIPomas…).
+\paragraph{Cystic Neoplasms} Cystic neoplasms are tumors that instead of growing as a solid mass like for example PDAC, they secrete fluid internally, creating fluid-filled sacs (called cysts) in the pancreas. They are classified by a spectrum of bening to malignant potential.
+\paragraph{Other types} There are several other types of pancreatic cancer (Pancreatoblastoma, Acinar cell carcinoma...) but they are much less common and they are not present in our dataset.
+
+From now on, when we talk about pancreatic cancer we will be referring to PDAC unless specified otherwise.
+\subsection{Pancreatic Cancer from an Epidemiological Perspective — World, Europe and Spain}
+Cancer is the first cause of premature (< 70 years) mortality in 57 out of 183 countries and second in 55 additional countries, being the most affected those considered most developed (those with HDI > 0.8). \cite{sungGlobalCancerStatistics2021}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figure/Chapter1/worldmap-leading-death-cause.jpg}
+    \caption{National Ranking of Cancer as a Cause of Premature Death (under 70 years old) in 2019. \cite{sungGlobalCancerStatistics2021}}
+    \label{fig:cancer_mortality}
+\end{figure}
+
+Among the different types of cancer, pancreatic cancer is a very special case. It is usually not one of the most common type of cancer by incidence: 12th most common type in the world (2.7\% of all new cases in 2020) \cite{leiphrakpamTrendsGlobalIncidence2025}, 8th in europe (2026) \cite{LatestEUCancer2026}, and 7th in Spain (2024) \cite{NewsRedecan}. But, it is consistently among the deadliest ones by absolute number of deaths being the 6th worldwide \cite{leiphrakpamTrendsGlobalIncidence2025}, 3rd in the United States \cite{rahibEstimatedProjectionUS2021}, and 4th in both Europe and Spain \cite{LatestEUCancer2026} \cite{guevaraCancerSurvivalAdults2022}.
+
+This discrepancy can be explained by the fact that it has the lowest 5-year survival rate of all major tumors, 10-13\% in high income countries \cite{leiphrakpamTrendsGlobalIncidence2025} and 7.2\% in Spain \cite{guevaraCancerSurvivalAdults2022}, resulting in an almost 1:1 incidence mortality ratio. For instance, in 2020, from the 496,000 new cases diagnosed worldwide, 466,000 died \cite{leiphrakpamTrendsGlobalIncidence2025}.
+
+
+In addition, the overall tendency both in incidence and mortality is negative. Pancreatic cancer is expected to raise to the second most common cause of cancer death in the US by 2040 \cite{rahibEstimatedProjectionUS2021}. In Europe the mortality rose by +0.7/100,000 inhabitants between 2012 and 2022 \cite{RecentEpidemiologicalTrends2026} being the only type of cancer to worsen its mortality rate in this period.
+
+As it can be seen during the previous statistics, pancreatic cancer is more prevalent in the most developed countries. This is probably explained by a combination of factors.\\
+First of all, an older population, as pancreatic cancer is much more common in older adults. In Spain 71.5\% of male and 81.5\% of female deaths occurred in people older than 65 year old \cite{giliortizFactorsInfluencingMortality2022}.\\
+Secondly, it is highly related to lifestyle factors such as smoking, obesity, diabetes and chronic pancreatitis (which is at the same time highly related to diabetes)\cite{giliortizFactorsInfluencingMortality2022} \cite{yuanAgedependentAssociationRisk2022}.
+
+Even if smoking is becoming less common in the developed world, the rates of obesity \cite{zhouObesityRisePlateaus2026}\footnote{Note that the article says \textit{obesity rise plateaus in developed nations}. That does not mean it is not growing, it is just not growing as fast as before.} and diabetes type 2 are increasing (between 1990 and 2019 it increased for all EU members even a 191.9\% in Ireland and 44\% in Spain \cite{goodallTrendsType22021}) as well as the life expectancy. Therefore, as other countries continue developing it is expected to see a worldwide increase in deaths associated to pancreatic cancer compared to other causes.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figure/Chapter1/pancreatic-mortality.jpg}
+    \caption{Five-year age-standardized net survival by cancer group in patients diagnosed with cancer in Spain in 2008–2013 \cite{guevaraCancerSurvivalAdults2022}}
+    \label{fig:pancreatic_cancer_survival_rate}
+\end{figure}
+
+For instance, in Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 aggregating both direct (treatment, doctors salaries…) but mainly indirect (labor productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
+
+\subsection{Pancreatic Cancer Main Challenge — Early detection}
+\label{subsec:the_late_detection_problem}
+Once understood the magnitude of the issue, the next logical step is to ask ourselves why does this happen and what can be done to address it.
+
+The literature suggests systematically that the main cause of this extreme mortality is late detection.
+
+In the Netherlands, from 16,412 diagnosed patients only the 18.1\% where diagnose in an early stage (TNM IA - IB) and only 23.4\% where primary resectable (able to be removed by surgery without previous chemotherapy or radiotherapy) \cite{stoopResectabilityStagesPancreatic2025}.
+
+Another study showed that 40\% of pancreatic tumors smaller than 2 cm (which is the maximum size to be considered early stage) are missed at abdominal CT scans \cite{parkSuspiciousFindingsObserved2023}.
+
+From 27 patients who where diagnosed with pancreatic cancer that also underwent a CT scan within 1 year before the diagnosis, 14 (51.8\%) already had findings suggestive of cancer, but were not diagnosed at that time \cite{parkSuspiciousFindingsObserved2023}.
+
+But probably the most worrying proof of this incapacity to detect pancreatic cancer at early stage are the surveillance programs. There are some individuals who, by either hereditary factors or specific pathologies (like diabetes, pancreatitis etc.) have much higher probability of developing this cancer. For this reason, some countries monitor these high-risk individuals with usual screenings but despite that, most of the diagnosis still happen at advanced stages. From 2552 high-risk individuals who were under surveillance, 77\% of those who developed cancer during the surveillance period were diagnosed in an already metastasized stage \cite{overbeekTimelineDevelopmentPancreatic2022}
+This can be explained by a number of factors.
+\begin{enumerate}
+    \item \textbf{Asymptomatic until advanced stages}. Due to the usual anatomical location at either at the head of the pancreas (75-80\% of the cases \cite{modolellVagariesClinicalPresentation1999}) or the tail. The tumor will not cause any noticeable symptoms until it has grown enough to compress or obstruct nearby structures and therefore probably not resectable, or it has already metastasized.
+    \item \textbf{Anatomical Complexity}. The pancreas and specifically the tumors are usually located in a very complex and variant anatomical region. They are surrounded by several structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy} (stomach, duodenum, superior mesenteric artery and vein, basis, spleen…) to say it informal, \" it is in the middle of everything\".
+          \begin{figure}
+              \centering
+              \includegraphics[width=0.6\textwidth]{figure/Chapter1/3d-pancreas-model.png}
+              \caption{3D model of a real patient pancreas and surrounding organs and vessels from \textcite{miyamotoThreedimensionalSimulationPancreatic2022} to illustrate the actual anatomical complexity of the area (the pancreas has a green line)}
+              \label{fig:pancreatic_cancer_anatomy}
+          \end{figure}
+    \item \textbf{Anatomical Variability}. Both the pancreas and surrounding structure are soft tissues compressed between each other, some of which suffer common size and position changes due to normal physiological processes (digestion, breathing...) or pathologies like pancreatitis that can increase the size of the pancreas up to 1 cm of diameter in the head or tail which is a significant value taking into account that the average diameters are 2.2 and 2.1 cm respectively \cite{treiberSizePancreasUseful2016}. Those factor make the detection and segmentation more challenging for the radiologist.
+    \item \textbf{Small relative size of the tumors and pancreas}. The pancreas is a relatively small organ (around 15 cm long, 6 cm wide and 3 cm thick) and the tumors are even smaller (average tumor size for pancreatic cancer is around 2 cm) in a computerized tomography the pancreas occupies an average of the 0.5\% of the volume while the tumor usually account for less than the 0.1\% \cite{mogliaDeepLearningPancreas2025}.
+    \item \textbf{Low contrast between tumor and surrounding tissues}. Probably one of the most challenging aspects for the radiologist is the low contrast between tumor and surrounding tissues which all are soft tissues just like the tumor. It is specially problematic for the tumor, which usually is almost as dense as the pancreas which at the same time is almost as dense as the surrounding tissues. I challenge the reader to try to see both the kidney and the pancreatic tumor in the figures \ref{fig:low_contrast_challenge} and \ref{fig:low_contrast_challenge_kidney}. Using the optimal contrast window (the one in the figure), knowing the exact location and having the approximately same size, it is somewhat easy even for a non-expert to identify the kidney tumor while it is nearly impossible to identify the pancreatic tumor.
+\end{enumerate}
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-wmask.png}
+        \caption{With segmentation}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-womask.png}
+        \caption{Without segmentation}
+    \end{subfigure}
+    \caption{Self made axial cut of a pancreatic tumor from the private dataset (rtum006). Tumor in yellow, pancreas green and vessels red and blue}
+    \label{fig:low_contrast_challenge}
+\end{figure}
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/kidney-wmask.png}
+        \caption{With segmentation}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/kidney-womask.png}
+        \caption{Without segmentation}
+    \end{subfigure}
+    \caption{Self made axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023}. Kidney in green and tumor in yellow}
+    \label{fig:low_contrast_challenge_kidney}
+\end{figure}
+\subsection{Treatments and their limitations}
+Currently, there are 3 techniques to treat pancreatic cancer:
+\begin{itemize}
+    \item \textbf{Surgery}: It is the only curative treatment for pancreatic cancer, but it is only possible in a small percentage of patients (15-20\%) due to the late diagnosis and the anatomical complexity of the area. The most common surgical procedure is the Whipple procedure (pancreaticoduodenectomy) which involves removing the head of the pancreas, part of the small intestine, gallbladder and bile duct.
+    \item \textbf{Chemotherapy}: It is used to shrink tumors before surgery (neoadjuvant therapy) or to kill any remaining cancer cells after surgery (adjuvant therapy). It can also be used as a palliative treatment to relieve symptoms and improve quality of life in patients with advanced pancreatic cancer.
+    \item \textbf{Radiotherapy}: It uses high-energy rays to kill cancer cells. It can be used in combination with chemotherapy (chemoradiation) or as a palliative treatment to relieve symptoms in patients with advanced pancreatic cancer.
+\end{itemize}
+
+% Resectability classification
+The pancreatic adenocarcinoma is categorized by “resectability” stages. This classification is a surgeons' consensus \cite{stoopResectabilityStagesPancreatic2025} about when a specific type of tumor can be opperated based on the relationship between the tumor and nearby blood vessels, as well as the presence of metastasis. In the case of PDAC it is as follows:
+\begin{enumerate}
+    \item \textbf{Resectable} no arterial involvement and ≤180° portomesenteric venous involvement;\cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Borderline Resectable} ≤180° arterial involvement and/or ≤270° portomesenteric venous involvement; \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Locally Advanced} >180° arterial involvement and/or >270° portomesenteric venous involvement. \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Metastatic}, the tumor has spread to other parts of the body.
+\end{enumerate}
+\cite{stoopResectabilityStagesPancreatic2025}
+\subsection{Imaging and Segmentation of Pancreatic Cancer}
+\subsubsection{Types of imaging techniques}
+\subsubsection{The role of segmentation}
+\subsubsection{The relevance of imaging for diagnosis and treatment}
+Being able to accurately segment this medical images is crucal for both the diagnosis and the treatment of pancreatic cancer.
+
+Regarding the diagnosis, given the already mentioned asintomatic nature of the disease until advanced stages, the only current reliable way to detect pancreatic cancer is through imaging techniques.
+
+But it might be consired even more relevant for the treatment phase, where non of all the 3 mentioned treatments can be carried away without a prior precise mapping of the tumor and its relationship with nearby structures. In fact, the resectability classification is based on the relationship between the tumor and nearby blood vessels, therefore it is impossible to classify a tumor without a prior segmentation of the tumor and those vessels. Moreover:
+\begin{itemize}
+    \item In the case of the surgery, it is crucial to know in advance the exact location, size and relationship with nearby structures of the tumor to be able to plan the surgery (should the pantient take a prior chemotherapy?, where should we to cut?, what should we remove?, what to preserve…) and therefore increase the chances of a successful surgery and reduce the risk of complications.
+    \item In the case of chemotherapy, even if it is a systematic intravenous treatment, is still relevant to know the exact location and size of the tumor. That way it can be decided whether the patient should take it, and if that is the case, how much and for how long. For example if the tumor is next to the superior mesenteric artery it would be considered borderline resectable and therefore the patient would be a good candidate for neoadjuvant chemotherapy to try to shrink the tumor before surgery.
+    \item In the case of radiotherapy, knowing the exact location and size is even more crucial, as it consists in precisely targeting the tumor with high-energy rays while minimizing the exposure of healthy tissues. A slight inaccuracy in the tumor segmentation could lead to a significant decrease in the effectiveness of the treatment and an increase in the risk of side effects.
+\end{itemize}
+But, essentially, we need to map the tumor and adjacent structures precisely to first, decide which is the most effective treatment and second, to be able to plan and conduct that treatment in the best possible way.
+
+
+\subsubsection{The role of segmentation}
+Once understood the challenge of pancreatic tumor detection we have to now understand the role that segmentation plays in this problem.
+
+The CT images do not have any inherent meaning. Not only they are not easily interpretable by a non-expert (as it can be seen in \ref{fig:low_contrast_challenge_kidney}, where, if the tumor was not highlighted, we would not have spotted it) but even being properly trained for “pattern recognition” in CT scans, most of the time we would not be able to find what we are searching for without prior adjustments. This is because unlike in conventional images where the color-meaning association by itself it not so crucial. I.e.: To distinguish two different traffic signs in an image, we could change the color depth from 24-bits (~17 million colors) to 8 bits (256 colors). We could even use a black and white version of the same version and we would still recognize them without any problem. In CT images, what see as a gray color scale is actually the Hounsfield unit (HU) which is a measure of the density of the tissue, therefore slight differences in the HU can change dramatically the meaning of that value, that is why to be able to view the organ, tissue, lession (like the tumor in our case)\dots, we need to adjust the contrast window to the precise values where the differences between the different tissues are more noticeable. In addition, the anatomical complexity and variability of the area makes it even more difficult to find the tumor without any previous adjustment. To figure \ref{fig:HU_contrast_window} has been included to illustrate this point.
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/HU-contrast-window-default.png}
+        \caption{Default contrast window (-1000 to 1000 HU)}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter1/HU-contrast-window-enhanced.png}
+        \caption{Abdominal contrast window (center 40 HU, width 400 HU)}
+    \end{subfigure}
+    \caption{Self made comparison of the same axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} with default and abdominal contrast window.}
+    \label{fig:HU_contrast_window}
+\end{figure}
+
+\subsection{Technical background}
+
+In essence a semantic segmentation just defines a classification of a series of possible labels to each pixel (for 2d) or voxel (for 3d). Mathematically it can be express as function $f(x)$ that maps a set of coordinates to a set of labels:
+\begin{equation*}
+    f: \mathbb{R}^3 \rightarrow \{0, 1, \dots, C\}
+\end{equation*}
 \section{General Segmentation}
 \section{Segmentation in Medical Images}
 \section{Segmentation of the Pancreas}
 \section{General Deep Learning}
 \section{Deep Learning for Medical Image Segmentation}
 \section{Semi-automatic approaches}
-Problem sota and solution sota
-vs
-problem-solution, problem-solution...
-
-Main problem: Cancer de pancreas - mu malo mu malo mu malo
-Solution:
-- Surgery (subproblema de la anotomía del cancer ¿es apto? ¿si lo es, cómo hacemos la cirugía?)<-- Segmentación
-- Radiotherapy (muy dañina por los organos cercanos, importante precisión) <-- Segmentación
-- Quimioterapia 
-- Inmunoterapia / Targeted Inhibitors
-- En el caso de gente con predisposición casi absoluta, el diagnóstico precoz
-+
-- Diagnóstico y evaluación previo, sobretodo para la gente con predisposición
-- Monitorización precisa de la evolución de la lesión, para evaluar la respuesta a los tratamientos y tomar decisiones informadas sobre cambios en el plan de tratamiento. <-- Segmentación es mucho más precisa que otras métricas como el mayor diametro de la lesión, que es lo que se suele usar
-
-
---- Segmentación = Importante y útil para solución de la enfermedad ---
-Solución clásica: Segmentación manual por radiólogos expertos
-Problemas de la segmentación manual:
-- Segmentación es muy lenta
-- Segmentación es dificil y por tanto es propensa a errores, incluso para radiólogos expertos --> Lo de la gente propensa 
-- Coste de oportunidad del tiempo de los radiólogos
-- Coste económico del tiempo de los radiólogos
-- 
-
-Maximizar ganancias minimizar costes
-Tenemos un problema y queremos invertir en una solución pero tenemos recursos limitados, por lo que debemos maximizar los beneficios aportados por dichos recursos o, de ser posible, reducir los costes de una solución dada.
-
-Algoritmo:
-\begin{algorithm}[H]
-\caption{FindOptimalImplementation(Problem $P$, Implementation Space $I$)}
-\begin{algorithmic}
-\State ${i^*, C} \gets \emptyset$
-    \If{$I = \emptyset$}
-        \State \textbf{Return: } ($\emptyset$, Cost($P$))
-    \EndIf
-    \For{$i \in I$}
-        \State $i_i, C_i \gets \emptyset$
-        \For{$p \in i.P$}
-            \State ${p.i, p.C} \gets$ FindOptimalImplementation($i.P$, $I_i$)
-            \State $C_i \gets C_i + p.C$
-            \State $i_i \gets i_i \cup p.i$
-        \EndFor
-        \If{$C_i < C$}
-            \State $C \gets C_i$
-            \State $i^* \gets i_i$
-        \EndIf
-    \EndFor
-\State \textbf{Return: } ($i^*$, $C$)
-\end{algorithmic}
-\end{algorithm}
