@@ -109,6 +109,7 @@ setuptools = "*"
 
 [tool.pixi.pypi-dependencies]
 panther-dkfz = { path = ".", editable = true }
+ipykernel = "*"
 
 [tool.pixi.environments]
 default = { solve-group = "default" }
