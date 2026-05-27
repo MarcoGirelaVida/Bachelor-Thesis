@@ -1,5 +1,10 @@
 \chapter{Background and Literature Review}
 \section{Medical and problem-wise background}
+The relevance of this section lies in:
+\begin{enumerate}
+    \item It provides a general overview of the pancreas and pancreatic cancer main characteristics, treatment state of the art and challenges. This is crucial to explain both the relevance of this work and to understand some decision made during the methodology chapter.
+    \item It provides a summary of the main concepts and categories needed to understand the characeteristics of the dataset (resectability stages, contrast phases, cancer types). Specially relevant for understanding the dat-aset structure and for the result's analysis where we d iscuss the results against each of these categories.
+\end{enumerate}
 \subsection{The pancreas Anatomy and Physiology}
 The pancreas is a glandular organ located in the upper left abdomen, behind the peritoneum (a thin membrane that wraps most of the digestive system). It is usually 15-20cm long, weights between 50-125g and has an average volume of $73cm^3$\cite{GraysAnatomy2015} to put this into perspective see the table \ref{tab:organ_sizes}.
 
@@ -54,6 +59,23 @@ Physiology wise, the pancreas is a very important organ. It has both exocrine an
 \paragraph{Other types} There are several other types of pancreatic cancer (Pancreatoblastoma, Acinar cell carcinoma...) but they are much less common and they are not present in our dataset.
 
 From now on, when we talk about pancreatic cancer we will be referring to PDAC unless specified otherwise.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter2/rtum0013d.png}
+        \caption{PDAC}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter2/rtum0053d.png}
+        \caption{pNET}
+    \end{subfigure}
+    \caption{Self made 3d comparison of a PDAC (rtum001) and a pNET (rtum005) from the private dataset to illustrate the differences between both types of tumors (yellow). PDAC is larger and more infiltrated. pNET can be found in any part of the pancreas (in this case the tail) while PDAC is more common in the head, next to the vessels (like in this case). Both are surrounded by the pancreas (green) and nearby vessels (red and blue).}
+    \label{fig:tumor_type_comparison}
+\end{figure}
+
 \subsection{Pancreatic Cancer from an Epidemiological Perspective — World, Europe and Spain}
 Cancer is the first cause of premature (< 70 years) mortality in 57 out of 183 countries and second in 55 additional countries, being the most affected those considered most developed (those with HDI > 0.8). \cite{sungGlobalCancerStatistics2021}
 \begin{figure}[htbp]
@@ -116,15 +138,15 @@ This can be explained by a number of factors.
     \centering
     \begin{subfigure}{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-wmask.png}
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum82-wmask.png}
         \caption{With segmentation}
     \end{subfigure}
     \begin{subfigure}{0.45\textwidth}
         \centering
-        \includegraphics[width=\textwidth]{figure/Chapter1/rtum006-womask.png}
+        \includegraphics[width=\textwidth]{figure/Chapter1/rtum82-womask.png}
         \caption{Without segmentation}
     \end{subfigure}
-    \caption{Self made axial cut of a pancreatic tumor from the private dataset (rtum006). Tumor in yellow, pancreas green and vessels red and blue}
+    \caption{Self made axial cut of an advanced borderline resectable pancreatic tumor (PDAC) from the private dataset (rtum82) to ilustrate the difficulty of pancreatic tumor detection even in ideal conditions. Tumor in yellow, pancreas green and vessels red and blue}
     \label{fig:low_contrast_challenge}
 \end{figure}
 \begin{figure}
@@ -139,29 +161,96 @@ This can be explained by a number of factors.
         \includegraphics[width=\textwidth]{figure/Chapter1/kidney-womask.png}
         \caption{Without segmentation}
     \end{subfigure}
-    \caption{Self made axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023}. Kidney in green and tumor in yellow}
+    \caption{Self made axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} to ilustrate its easy visualization compared to the pancreatic tumor even being smaller. Kidney in green and tumor in yellow}
     \label{fig:low_contrast_challenge_kidney}
 \end{figure}
 \subsection{Treatments and their limitations}
 Currently, there are 3 techniques to treat pancreatic cancer:
-\begin{itemize}
+\begin{enumerate}
     \item \textbf{Surgery}: It is the only curative treatment for pancreatic cancer, but it is only possible in a small percentage of patients (15-20\%) due to the late diagnosis and the anatomical complexity of the area. The most common surgical procedure is the Whipple procedure (pancreaticoduodenectomy) which involves removing the head of the pancreas, part of the small intestine, gallbladder and bile duct.
     \item \textbf{Chemotherapy}: It is used to shrink tumors before surgery (neoadjuvant therapy) or to kill any remaining cancer cells after surgery (adjuvant therapy). It can also be used as a palliative treatment to relieve symptoms and improve quality of life in patients with advanced pancreatic cancer.
-    \item \textbf{Radiotherapy}: It uses high-energy rays to kill cancer cells. It can be used in combination with chemotherapy (chemoradiation) or as a palliative treatment to relieve symptoms in patients with advanced pancreatic cancer.
-\end{itemize}
+    \item \textbf{Radiotherapy}: It seeks the same purspose as chemotheray (pre-/post-surgery treatment or paliative treatment), and indeed many times they are combined. But the mechanism is quite differnet, it uses extremelly precisse high-energy rays (radiation) to kill cancer cells. 
+\end{enumerate}
 
 % Resectability classification
-The pancreatic adenocarcinoma is categorized by “resectability” stages. This classification is a surgeons' consensus \cite{stoopResectabilityStagesPancreatic2025} about when a specific type of tumor can be opperated based on the relationship between the tumor and nearby blood vessels, as well as the presence of metastasis. In the case of PDAC it is as follows:
+The pancreatic adenocarcinoma is categorized by “resectability” stages. This classification is a surgeons' consensus formalized in \textcite{stoopResectabilityStagesPancreatic2025} about when a specific type of tumor can be opperated based on the relationship between the tumor and nearby blood vessels, as well as the presence of metastasis. In the case of PDAC it is as follows:
 \begin{enumerate}
-    \item \textbf{Resectable} no arterial involvement and ≤180° portomesenteric venous involvement;\cite{stoopResectabilityStagesPancreatic2025}
-    \item \textbf{Borderline Resectable} ≤180° arterial involvement and/or ≤270° portomesenteric venous involvement; \cite{stoopResectabilityStagesPancreatic2025}
-    \item \textbf{Locally Advanced} >180° arterial involvement and/or >270° portomesenteric venous involvement. \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Resectable} no arterial involvement and $\leq$180° portomesenteric venous involvement; (that is, the tumor is far from the arteries and is not too close to the veins) \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Borderline Resectable} $\leq$180° arterial involvement and/or $\leq$270° portomesenteric venous involvement; (the tumor is close to but not surrounding the arteries and/or lightly surrounding the veins) \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Locally Advanced} $>$180° arterial involvement and/or $>$270° portomesenteric venous involvement. (it is either or both lightly surounding the arteries or extremelly surounding the veins)\cite{stoopResectabilityStagesPancreatic2025}
     \item \textbf{Metastatic}, the tumor has spread to other parts of the body.
 \end{enumerate}
-\cite{stoopResectabilityStagesPancreatic2025}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter2/rtum0053d-resectable.png}
+        \caption{Resectable (rtum001)}
+    \end{subfigure}
+    \begin{subfigure}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figure/Chapter2/rtum0813d}
+        \caption{Borderline Resectable (rtum081)}
+    \end{subfigure}
+    \caption{Self made 3d comparison of a resectable and a borderline resectable tumor (yellow) from the private dataset. The resectable tumor is far from the nearby vessels (red and blue) while the borderline resectable is close to them but not surrounding them.}
+    \label{fig:resectability_3d}
+\end{figure}
+
 \subsection{Imaging and Segmentation of Pancreatic Cancer}
-\subsubsection{Types of imaging techniques}
-\subsubsection{The role of segmentation}
+\subsubsection{Imaging techniques used for pancreatic cancer}
+In radiology, at least regarding the diagnosis of pancreatic cancer, there are 4 main imaging techniques:
+\paragraph{Computarized Tomography Scans (CT Scans)} This technique consists of an X-ray beam source and a curved detector that both spins around the patient and moves horizontally simultaneously, acquiring multiple X-ray images from multiple slices of the body. Then, a computer processes those images to create cross-sectional images (slices) of the body, which can be viewed in different planes (axial, sagittal, coronal) or even in 3D reconstructions. It is the most commonly used imaging (and the one used in our dataset) technique for pancreatic cancer diagnosis and staging due to its wide availability, speed, and ability to provide detailed images with a high spacial resolution (even 0.400-0.500 mm \cite{schuijfCTImagingUltrahighresolution2022}) of the pancreas, tumor and surrounding structures.
+
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.4\textwidth}
+    \includegraphics[width=\textwidth]{figure/Chapter2/ct-scan.png}
+    \caption{Illustration of the CT scan technique. \cite{manmadhacharyCTImagingParameters2019}}
+    \label{fig:ct_scan}
+    \end{subfigure}
+    \begin{subfigure}{0.5\textwidth}
+    \includegraphics[width=\textwidth]{figure/Chapter2/endoscopic.png}
+    \caption{Illustration of the endoscopic ultrasound technique.}
+    \label{fig:endoscopic_ultrasound}
+    \end{subfigure}
+\end{figure}
+\paragraph{Magnetic Resonance Imaging (MRI)} This technique uses strong magnetic fields and radio waves to create detailed images of the body's internal structures. It is particularly useful for visualizing soft tissues and it is safer than CT scans as it does not use ionizing radiation. However, it is less commonly used for pancreatic cancer diagnosis due to its higher cost, longer acquisition time, lower spacial resolution and higher motion sensitivity.
+\paragraph{Endoscopic Ultrasound (EUS)} This technique involves inserting a thin, flexible tube with a small ultrasound probe at the end into the digestive tract. It allows for high-resolution images but is more invasive than CT or MRI and is usually reserved just for cases where CT or MRI results are inconclusive or when a biopsy is needed.
+\paragraph{Positron Emission Tomography - CT (PET-CT)} This technique combines PET imaging, which shows metabolic activity in the body, with CT imaging. The main contribution of the PET scan is to help differentiate between benign and malignant lesions, as well as to detect metastasis. However, it is not commonly used for initial diagnosis of pancreatic cancer due to its high cost and limited availability.
+
+\begin{table}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Technique} & \textbf{Advantages} & \textbf{Disadvantages} \\
+\midrule
+CT Scan &  Availability, speed, high resolution & Radiation, less contrast in soft tissues \\
+MRI & No radiation, soft tissues contrast & Expensive, more time, motion sensitive\\
+EUS & High-resolution, allows biopsy & Invasive, require operator\\
+PET-CT & Help differentiate benign-malign & Expensive, less available \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the main imaging techniques used for pancreatic cancer diagnosis and staging.}
+\label{tab:imaging_techniques}
+\end{table}
+\subsubsection{Contrast Enhanced CT Scans}
+In clinical practice, pancreatic CT is almost always performed with intravenous iodinated contrast to improve the visibility of the tumour and its relationship with surrounding vessels. Depending on the timing of image acquisition after contrast injection, three main phases are distinguished:
+\begin{itemize}
+    \item \textbf{Arterial phase} ($\sim$25--35\,s post-injection) \cite{murphyContrastPhasesRadiology}: arterial structures are maximally enhanced. The pancreatic parenchyma begins to enhance, and hyper-vascular tumours such as pNETs are often best visualized in this phase.
+    \item \textbf{Portal (venous) phase} ($\sim$60--70\,s) \cite{murphyContrastPhasesRadiology}: portal vein and hepatic veins are well enhanced. The pancreatic parenchyma reaches near-peak enhancement, and hypo-vascular tumours such as PDAC appear as hypodense areas — making this the most commonly used phase for PDAC detection and staging.
+    \item \textbf{Double}: Is not a phase itself but a combination of the arterial and portal phases, where both are acquired and evaluated together to provide complementary information about the tumor and its relationship with nearby structures. Most of the CT scans in our dataset used this technique.
+\end{itemize}
+To understand it intuitively we can imagine this technique as using an internal dye that goes through the blood vessels, first the arteries and then the veins, and therefore highlights different parts depending on when we see it.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figure/Chapter2/ct_phases.png}
+    \caption{Representative axial slices for each of these three phases. \cite{hartungAbdominalCTPhases2024}}
+    \label{fig:ct_phases}
+\end{figure}
+
+\subsubsection{Segmentation definition and relevance}
 \subsubsection{The relevance of imaging for diagnosis and treatment}
 Being able to accurately segment this medical images is crucal for both the diagnosis and the treatment of pancreatic cancer.
 
@@ -171,10 +260,15 @@ But it might be consired even more relevant for the treatment phase, where non o
 \begin{itemize}
     \item In the case of the surgery, it is crucial to know in advance the exact location, size and relationship with nearby structures of the tumor to be able to plan the surgery (should the pantient take a prior chemotherapy?, where should we to cut?, what should we remove?, what to preserve…) and therefore increase the chances of a successful surgery and reduce the risk of complications.
     \item In the case of chemotherapy, even if it is a systematic intravenous treatment, is still relevant to know the exact location and size of the tumor. That way it can be decided whether the patient should take it, and if that is the case, how much and for how long. For example if the tumor is next to the superior mesenteric artery it would be considered borderline resectable and therefore the patient would be a good candidate for neoadjuvant chemotherapy to try to shrink the tumor before surgery.
-    \item In the case of radiotherapy, knowing the exact location and size is even more crucial, as it consists in precisely targeting the tumor with high-energy rays while minimizing the exposure of healthy tissues. A slight inaccuracy in the tumor segmentation could lead to a significant decrease in the effectiveness of the treatment and an increase in the risk of side effects.
+    \item In the case of radiotherapy, knowing the exact location and size is even more crucial. The main caviat of this treatment is that the radiation does not distinguish between healthy and neoplastic (cancerous) cells, therefore using a single directional radiation beam would be extremelly harmful, instead many smaller beams from different directions are used to converge on the tumor and minimize the exposure of healthy tissues (see figure \ref{fig:radiotherapy} to ilustrate this concept). However, using this converging rays technique provoques that a slight inaccuracy in the tumor segmentation could lead to a significant decrease in the effectiveness of the treatment and an increase in the risk of side effects.
 \end{itemize}
 But, essentially, we need to map the tumor and adjacent structures precisely to first, decide which is the most effective treatment and second, to be able to plan and conduct that treatment in the best possible way.
-
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth]{figure/Chapter2/radiotheraphy.png}
+    \caption{Illustration of the converging rays technique used in radiotherapy to minimize the exposure of healthy tissues. \cite{bartkoskiAnalysisNovelXray2021}}
+    \label{fig:radiotherapy}
+\end{figure}
 
 \subsubsection{The role of segmentation}
 Once understood the challenge of pancreatic tumor detection we have to now understand the role that segmentation plays in this problem.
