@@ -20,6 +20,22 @@ METADATA_PATH = DATA_DIR / "metadata" / "dataset-metadata.json"
 
 LABEL_PANCREAS = 1
 LABEL_TUMOR = 2
+LABEL_VEINS = 3
+LABEL_ARTERIES = 4
+
+TISSUES = {
+    "pancreas": LABEL_PANCREAS,
+    "tumor": LABEL_TUMOR,
+    "veins": LABEL_VEINS,
+    "arteries": LABEL_ARTERIES,
+}
+
+
+def _hu_stats(img_data: np.ndarray, mask: np.ndarray) -> tuple[float | None, float | None]:
+    voxels = img_data[mask]
+    if voxels.size == 0:
+        return None, None
+    return round(float(voxels.mean()), 1), round(float(voxels.var()), 1)
 
 
 def compute_metrics(case_id: str) -> dict:
@@ -55,13 +71,12 @@ def compute_metrics(case_id: str) -> dict:
         tumor_bbox_mm = None
         tumor_slice_span = 0
 
-    # HU statistics — tumor vs surrounding pancreas
-    mean_tumor_hu = (
-        round(float(img_data[tumor_mask].mean()), 1) if tumor_voxels > 0 else None
-    )
-    mean_pancreas_hu = (
-        round(float(img_data[pancreas_mask].mean()), 1) if pancreas_voxels > 0 else None
-    )
+    # HU statistics for all labelled tissues
+    hu_stats = {}
+    for tissue, label_id in TISSUES.items():
+        mean_hu, var_hu = _hu_stats(img_data, lbl_data == label_id)
+        hu_stats[f"mean_{tissue}_hu"] = mean_hu
+        hu_stats[f"var_{tissue}_hu"] = var_hu
 
     # Isotropy: isotropic if in-plane vs through-plane ratio < 1.5
     isotropic = bool(spacing.max() / spacing.min() < 1.5)
@@ -74,9 +89,55 @@ def compute_metrics(case_id: str) -> dict:
         "tumor_pancreas_ratio": tumor_pancreas_ratio,
         "tumor_bbox_mm": tumor_bbox_mm,
         "tumor_slice_span": tumor_slice_span,
-        "mean_tumor_hu": mean_tumor_hu,
-        "mean_pancreas_hu": mean_pancreas_hu,
+        **hu_stats,
     }
+
+
+def print_summary(metadata: dict) -> None:
+    import statistics
+
+    tissue_fields = {t: (f"mean_{t}_hu", f"var_{t}_hu") for t in TISSUES}
+
+    # Collect per-tissue values grouped by tumor type and phase
+    groups: dict[tuple, dict[str, list]] = {}
+    for case in metadata.values():
+        key_type = case.get("type", "unknown")
+        key_phase = case.get("phase", "unknown")
+        key = (key_type, key_phase)
+        if key not in groups:
+            groups[key] = {t: [] for t in TISSUES}
+        for tissue, (mean_field, _) in tissue_fields.items():
+            v = case.get(mean_field)
+            if v is not None:
+                groups[key][tissue].append(v)
+
+    # Dataset-wide aggregates (all cases pooled)
+    all_vals: dict[str, list] = {t: [] for t in TISSUES}
+    for case in metadata.values():
+        for tissue, (mean_field, _) in tissue_fields.items():
+            v = case.get(mean_field)
+            if v is not None:
+                all_vals[tissue].append(v)
+
+    print("\n── Dataset-wide HU summary (mean ± std across cases) ─────────────────")
+    header = f"{'Tissue':<12}" + "".join(f"{'mean HU':>10}{'std HU':>10}")
+    print(f"{'Tissue':<12}{'mean HU':>10}{'std HU':>10}{'n cases':>9}")
+    print("-" * 41)
+    for tissue, vals in all_vals.items():
+        if vals:
+            print(f"{tissue:<12}{statistics.mean(vals):>10.1f}{statistics.stdev(vals):>10.1f}{len(vals):>9}")
+
+    print("\n── HU per tissue × tumor type × CT phase ─────────────────────────────")
+    type_phases = sorted(groups.keys())
+    for tissue in TISSUES:
+        print(f"\n  {tissue.upper()}")
+        print(f"  {'Type':<22}{'Phase':<12}{'mean HU':>10}{'std HU':>10}{'n':>5}")
+        print("  " + "-" * 59)
+        for (ttype, phase) in type_phases:
+            vals = groups[(ttype, phase)][tissue]
+            if vals:
+                std = statistics.stdev(vals) if len(vals) > 1 else 0.0
+                print(f"  {ttype:<22}{phase:<12}{statistics.mean(vals):>10.1f}{std:>10.1f}{len(vals):>5}")
 
 
 def main():
@@ -92,9 +153,12 @@ def main():
             computed = compute_metrics(case_id)
             # Preserve all existing radiologist fields, only add/update computed ones
             metadata[case_id].update(computed)
-            print(f"  tumor={computed['tumor_volume_ml']:.1f}mL  "
-                  f"pancreas={computed['pancreas_volume_ml']:.1f}mL  "
-                  f"ratio={computed['tumor_pancreas_ratio']}")
+            hu_str = "  ".join(
+                f"{t}={computed[f'mean_{t}_hu']}HU"
+                for t in TISSUES
+                if computed.get(f"mean_{t}_hu") is not None
+            )
+            print(f"  {hu_str}")
         except FileNotFoundError as e:
             print(f"  SKIP — {e}")
 
@@ -102,6 +166,7 @@ def main():
         json.dump(metadata, f, indent=2)
 
     print(f"\nUpdated {METADATA_PATH}")
+    print_summary(metadata)
 
 
 if __name__ == "__main__":
