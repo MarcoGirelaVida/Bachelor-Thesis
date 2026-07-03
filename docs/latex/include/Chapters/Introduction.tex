@@ -1,1 +1,34 @@
-\chapter{Introducción}
+\chapter{Introduction}
+\section{Context}
+% Pancreatic cancer is very bad (provide data)
+% Segmentation is very important for that
+% Manual segmentation is time consuming and requires expertise
+% Alvaro did a great work ¿?
+\section{Motivation}
+% Deep learning is useful but still a challenge
+% Human-in-the-loop and explainable AI are needed
+% How can we combine them? 
+% Explainable AI for medical images
+% Human-in-the-loop for medical images
+\section{Objectives}
+% 1. Improve results from alvaro, specially in tumor
+% 2. Integrate human-in-the-loop techniques
+% 3. Implement explainable AI techniques
+% 4. 
+The main objective of this project is to present both a multi-label (pancreas, pancreatic tumors and veins and arteries) deep learning based segmentation pipeline for abdominal CT volumes in combination of explainability and human-in-the-loop techniques that together should lead to a potential hybrid interface capable of combining the expertice from the human and the speed from the machine to improve segmentation accuracy per unit of time.
+This can be divided in several sub-objectives:
+\begin{enumerate}
+    \item Improve the deep learning model accuracy obtained by \textcite{lopezAnalisisAvanzadoImagenes} in the segmentation of pancreatic tumors from the Hospital Universitario Clínico San Cecilio private dataset. While the previous work already achieved a mean DICE score above 0.7 for pancreas and vessels, the tumor accuracy remained around 0.5. Therefore, the most critical goal would be reach a mean DICE score of at least 0.7 in the tumor label to be able to consider the model potentially useful in clinical practice. With that said, the results in pancreas and vessels could and should also be improved ideally above  a mean dice of 0.9, but they are not as critical as the tumor segmentation for the clinical outcome.
+    \item Integrate human-in-the-loop techniques to improve the knowledge transference between radiologist and machine. A reasonable goal would be that the presence of the expert should improve the baseline results by at least 10\% in terms of average DICE score.
+    \item Implement explainable-AI techniques that would allow the radiologist to understand the model's predictions and potentially correct them. Given the already explainable nature of segmentation masks, a realistic goal in this regard would be to quantify as accurately as possible the model's boundaries certainty to quickly identify inacuracies and make the best use of radiologist attention and therefore improve radiologist-machine collaboration efficiency.
+\end{enumerate}
+
+
+\section{Contribution}
+\section{Scope and Limitations} % maybe
+\begin{enumerate}
+    \item This project does not pretend to provide a usable interface for the doctor. This is not a software engineering project, is a research project to evaluate the effectivity of different knowledge transfer techniques in this specific context.
+    \item This project does not pretend to achieve an AI model that is superior to a human expert as with the current dataset is effectivelly impossible. We are rather searching for a somewhat good baseline model that, combined with human feedback, could accelerate the segmentation process with minimal supervision.
+    \item This project does not pretend to provide a model that generalizes to other hospitals or scanners, neither other organs/structures. This is a research project to evaluate the effectivity of different knowledge transfer techniques in this specific context.
+\end{enumerate}
+\section{Outline} % Estructura del trabajo

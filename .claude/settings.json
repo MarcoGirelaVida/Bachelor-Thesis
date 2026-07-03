@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Read(//home/mgirela/.cache/**)",
+      "Read(//tmp/**)",
+      "Read(//mnt/homeGPU/mgirela/TFG/**)",
+      "WebSearch",
+      "Skill(schedule)",
+      "Skill(schedule:*)",
+      "Skill(update-config)",
+      "Skill(update-config:*)"
+    ],
+    "additionalDirectories": [
+      "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/nnUNetTrainer1e3_250e_DA5Segord0__nnUNetResEncUNetLPlans__3d_fullres__fold0__checkpoint_best"
+    ]
+  }
+}

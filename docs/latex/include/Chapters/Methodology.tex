@@ -1,1 +1,404 @@
 \chapter{Methodology}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% WRITING GUIDE FOR THIS CHAPTER
+%
+% Answer ONE question per section: "how did you do X?"
+% NOT why it matters (Introduction), NOT what happened (Analysis).
+% Someone should be able to reproduce your work from this chapter alone.
+%
+% Order follows the pipeline: data → preprocessing → model → experiments → evaluation
+% ─────────────────────────────────────────────────────────────────────────────
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Dataset}
+% ══════════════════════════════════════════════════════════════════════════════
+
+% Describe: where it comes from, what it contains, and its key properties.
+% You do NOT need to justify why pancreatic cancer matters here — that was Background.
+% Focus on the facts a reader needs to understand your experiments.
+% - Story of the dataset: source, two batches
+% - Fixed parameters / formats: Dicom -> nifty, labels, voxel spacing / resolution (if fixed)
+% - Classifications made by the radiologist, (tumour type, contrast phase, difficulty)
+% - Variable parameters: number of cases, proportion of different tumour types, contrast phases, difficulty levels, distribution of voxel spacing, resolution, labels sizes, contrast differences...
+% - ¿Validation split? (folds, stratification, etc.)
+\subsection{Dataset Context}
+The dataset used in this work is a private clinical collection provided by the
+Hospital Universitario Clínico San Cecilio (Granada, Spain), originally compiled
+as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.
+It consists of 116 abdominal CT volumes acquired across multiple patients and
+contrast phases, of which 88 are used for training and 28 constitute a
+held-out test set that is never used during model development.
+
+% TODO: add ethics/anonymisation statement if required by your faculty
+
+\subsection{Image Format}
+
+Each volume is a standard DICOM-exported NIfTI file (\texttt{.nii.gz}).
+In-plane resolution is approximately $0.75 \times 0.75$\,mm (range
+$0.65$--$0.85$\,mm), with slice thickness around $1.0$--$1.3$\,mm.
+In-plane matrix size is $512 \times 512$ pixels; the number of axial
+slices varies across cases (approximately 85--120 slices per volume).
+
+\subsection{Annotations}
+
+Each volume is accompanied by a manual segmentation mask with four
+foreground labels:
+\begin{enumerate}
+    \item \textbf{Pancreas} --- the full gland parenchyma.
+    \item \textbf{Tumour} --- pancreatic tumour, present only in positive cases.
+    \item \textbf{Veins} --- portal and mesenteric venous structures.
+    \item \textbf{Arteries} --- coeliac axis, superior mesenteric artery and branches.
+\end{enumerate}
+Annotations were produced by trained radiologists at the hospital and
+constitute the ground truth for all evaluation reported in this work.
+
+\subsection{Dataset Stratification}
+
+% Explain your stratified k-fold and the metadata categories.
+% This matters because you report per-category results in Analysis.
+
+Cases in the training set (88 volumes) are annotated with three clinical
+metadata attributes used for stratified splitting and subgroup analysis:
+
+\begin{itemize}
+    \item \textbf{Tumour type:} adenocarcinoma (ADC, $n=43$), borderline
+          resectable ADC ($n=30$), neuroendocrine tumour (TNE, $n=9$),
+          and other ($n=4$).
+    \item \textbf{Contrast phase:} portal ($n=28$), arterial ($n=19$),
+          and dual-phase ($n=41$).
+    \item \textbf{Segmentation difficulty:} easy ($n=49$), medium ($n=35$),
+          difficult ($n=4$), as rated by the annotating radiologist.
+\end{itemize}
+
+A stratified 4-fold cross-validation split was constructed using these
+attributes to ensure balanced representation across folds.
+Each fold uses 66 cases for training and 22 for internal validation.
+All experiments in this work use fold~0 unless stated otherwise.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Preprocessing and Dataset Variants}
+\label{sec:preprocessing}
+% - talk about the different dataset
+% - talk about the different isotropic spacing
+% - the rest (normalisation...) mention the nn-unet strategy
+% ══════════════════════════════════════════════════════════════════════════════
+
+% Frame this as: "we investigated three input field-of-view strategies".
+% The motivation: smaller FOV → smaller patches → more context per voxel.
+% But too tight → risk of clipping vessels at borders (your DS003 finding).
+
+One of the preprocessing axes explored in this work is the \emph{field of view}
+(FOV) presented to the network during training.
+Since all CT volumes are acquired at full body width ($512 \times 512$ in-plane),
+a large fraction of each slice is background air and non-relevant structures.
+We investigated three FOV strategies, creating three independent dataset variants:
+
+\begin{description}
+    \item[Dataset\,001 --- Full resolution (DS001).]
+        Raw volumes are used without spatial cropping.
+        In-plane size remains $512 \times 512$\,px.
+        This is the most conservative option: no information is discarded,
+        but the network must learn to ignore large regions of irrelevant tissue.
+
+    \item[Dataset\,002 --- Body crop (DS002).]
+        Each volume is cropped in the axial plane by removing rows and columns
+        whose mean Hounsfield Unit falls below $-500$\,HU (predominantly air
+        and the scanner table).
+        This retains all soft tissue while eliminating background,
+        reducing the typical in-plane size to approximately $460 \times 350$\,px.
+
+    \item[Dataset\,003 --- Label crop (DS003).]
+        Each volume is cropped to the bounding box of the ground-truth
+        segmentation mask with a 30-voxel margin on all sides,
+        giving a typical in-plane size of approximately $200 \times 160$\,px.
+        This provides the tightest FOV and maximises the fraction of the
+        patch occupied by annotated structures, but vessel segments
+        extending beyond the bounding box are truncated.
+\end{description}
+
+Importantly, preprocessing is applied only during training.
+At inference time, all models receive full-resolution images
+($512 \times 512$); nnU-Net's sliding-window predictor handles arbitrary
+input sizes via patch-based tiling, so no test-time cropping is required.
+This ensures all models are evaluated under identical conditions
+regardless of the FOV used during training.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Segmentation Framework}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{nnU-Net}
+
+% One paragraph is enough; it is a well-known framework.
+
+All segmentation models in this work are built on nnU-Net
+\cite{isenseeNnUNetSelfconfiguringMethodDeep2021},
+a self-configuring framework for biomedical image segmentation.
+Given a training dataset, nnU-Net automatically determines the optimal
+preprocessing pipeline, patch size, batch size, network topology, and
+training schedule through a set of heuristic rules derived from the
+dataset fingerprint.
+This removes the need for manual hyperparameter search and provides
+a strong, reproducible baseline.
+We use the \texttt{3d\_fullres} configuration throughout, which operates
+on full-resolution 3-D patches at the native voxel spacing of each dataset.
+
+\subsection{Network Architecture}
+
+% Explain ResEncUNetL vs default nnUNetPlans.
+
+The default nnU-Net architecture uses a plain encoder--decoder U-Net
+with strided convolutions.
+For most experiments in this work we instead use the
+\emph{Residual Encoder U-Net Large} (\texttt{nnUNetResEncUNetLPlans}),
+a larger architecture with residual connections in the encoder introduced
+by \textcite{isenseeNnUNetRevisited2024} and adopted by the winning
+solution of the PANTHER challenge.
+Compared to the default, ResEncUNetL has substantially greater
+representational capacity at the cost of higher memory requirements,
+which motivated the choice of a single GPU and a smaller batch size
+in the fine-tuning experiments.
+
+The default architecture (\texttt{nnUNetPlans}) is used only for the
+DiceFocal baseline experiment (Section~\ref{sec:experiments}), to
+establish a reference comparable to the previous work by
+\textcite{lopezAnalisisAvanzadoImagenes}.
+
+\subsection{Transfer Learning}
+
+% Explain the pretrained checkpoint and why it matters for a small dataset.
+
+Training deep networks from scratch on 88 cases is prone to overfitting.
+To mitigate this, all ResEncUNetL experiments initialise their weights
+from a checkpoint pretrained on a large pancreas CT collection
+(\texttt{Dataset999}), comprising data from the PANTHER challenge,
+as provided by \textcite{lopezAnalisisAvanzadoImagenes}.
+This checkpoint was trained on all available cases (\texttt{fold\_all})
+for 250 epochs.
+
+Fine-tuning is then performed on our 88-case dataset for up to 250 epochs
+with a learning rate of $10^{-3}$, lower than the nnU-Net default of
+$10^{-2}$.
+The reduced learning rate prevents the pretrained features from being
+overwritten in the early fine-tuning epochs, a common failure mode
+when adapting large pretrained networks to small target datasets.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Design}
+\label{sec:experiments}
+% ══════════════════════════════════════════════════════════════════════════════
+
+To identify the combination of architecture, augmentation, and preprocessing
+that maximises segmentation performance on this small private dataset,
+we conducted a series of controlled experiments varying one factor at a time.
+Table~\ref{tab:experiments} summarises all configurations.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of all experiments. All runs use fold~0 and \texttt{checkpoint\_best}
+unless noted. \emph{ep.}\ = training epochs at best checkpoint.}
+\label{tab:experiments}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Name} & \textbf{Architecture} & \textbf{Dataset} & \textbf{Augmentation} & \textbf{Pretrained} & \textbf{ep.} \\
+\midrule
+DiceFocal baseline      & nnUNetPlans  & DS002 & Default    & No  & 910 \\
+Finetune (fold\,3)$^\dagger$ & ResEncUNetL  & DS002 & Default    & Yes & 137 \\
+DA5                     & ResEncUNetL  & DS002 & DA5        & Yes & 157$^\ddagger$ \\
+DA5ord0                 & ResEncUNetL  & DS002 & DA5 (ord0) & Yes & 250 \\
+DA5Segord0 -- DS002     & ResEncUNetL  & DS002 & DA5Segord0 & Yes & 250 \\
+DA5Segord0 -- DS001     & ResEncUNetL  & DS001 & DA5Segord0 & Yes & 250 \\
+DA5Segord0 -- DS003     & ResEncUNetL  & DS003 & DA5Segord0 & Yes & 116$^\ddagger$ \\
+\bottomrule
+\end{tabular}}
+\smallskip
+\begin{flushleft}
+\small
+$^\dagger$ This run used fold~3 instead of fold~0 due to a configuration
+error; test-set metrics remain comparable because the held-out test set
+is independent of the fold split.\\
+$^\ddagger$ Training was interrupted before completing 250 epochs;
+the best checkpoint prior to interruption was used.
+\end{flushleft}
+\end{table}
+
+\subsection{Baseline}
+
+The DiceFocal baseline uses the default nnU-Net architecture trained from
+scratch on DS002 with the standard augmentation pipeline and DiceFocal
+loss \cite{% TODO: dicefocal loss citation}.
+This closely reproduces the approach of \textcite{lopezAnalisisAvanzadoImagenes}
+and serves as the lower bound for all subsequent experiments.
+
+\subsection{Data Augmentation Strategies}
+
+% The key question this ablation answers:
+% does interpolation order during spatial augmentation matter?
+
+All fine-tuning experiments use the \emph{DA5} augmentation pipeline
+\cite{isenseeNnUNetRevisited2024}, a more aggressive regime than the
+nnU-Net default that includes elastic deformations, Gaussian noise and
+blur, brightness and contrast perturbations, and simulated low-resolution
+artefacts.
+We investigated three variants that differ only in the interpolation
+order applied when spatially transforming training samples:
+
+\begin{description}
+    \item[DA5.] Cubic interpolation for the CT image (\texttt{order\_data\,=\,3})
+        and linear interpolation for the segmentation mask (\texttt{order\_seg\,=\,1}).
+
+    \item[DA5ord0.] Nearest-neighbour interpolation for both image and mask
+        (\texttt{order\_data\,=\,0, order\_seg\,=\,0}).
+        Avoids interpolation artefacts at the cost of blockier augmented images.
+
+    \item[DA5Segord0.] Cubic interpolation for the image (\texttt{order\_data\,=\,3})
+        and nearest-neighbour for the mask (\texttt{order\_seg\,=\,0}).
+        This preserves smooth CT appearance while ensuring label boundaries
+        remain strictly categorical, avoiding fractional-label voxels
+        at structure borders.
+\end{description}
+
+\subsection{Field-of-View Ablation}
+
+Using the augmentation strategy that performed best in the above ablation,
+we compared model performance across the three dataset variants (DS001,
+DS002, DS003) described in Section~\ref{sec:preprocessing}, to assess
+whether reducing the training FOV benefits or harms segmentation accuracy.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Uncertainty Quantification}
+\label{sec:uncertainty}
+% ══════════════════════════════════════════════════════════════════════════════
+
+% This is your most original contribution. Spend more words here than anywhere else.
+% Structure: motivation → what you produce → how → clinical meaning
+
+Segmentation models produce a single deterministic mask and provide no
+indication of where the prediction may be unreliable.
+For clinical use, knowing \emph{where} the model is uncertain is at least
+as valuable as its mean accuracy: a radiologist can direct their attention
+to high-uncertainty regions rather than reviewing the entire volume.
+
+To address this, we developed an uncertainty-aware inference pipeline
+built on \emph{test-time augmentation} (TTA), which produces a per-voxel
+uncertainty map alongside the standard segmentation for each input volume.
+
+\subsection{Test-Time Augmentation Ensemble}
+
+At inference time, each volume is passed through the network in eight
+orientations obtained by applying all combinations of axial, coronal,
+and sagittal flips ($2^3 = 8$).
+The resulting eight softmax probability volumes are aligned back to the
+original orientation and averaged.
+The argmax of the mean softmax is used as the final segmentation mask,
+equivalent to a majority-vote ensemble over geometric transformations.
+
+\subsection{Appearance Perturbation Passes}
+
+In addition to the geometric TTA, four additional forward passes are
+performed with intensity perturbations applied to the input: brightness
+and contrast shifts and simulated low-resolution artefacts.
+These \emph{appearance TTA} passes capture uncertainty arising from
+ambiguous CT appearance --- for example, tumour tissue that is isodense
+with surrounding parenchyma.
+
+\subsection{Uncertainty Maps}
+
+Three complementary uncertainty signals are computed per foreground class
+from the full ensemble of 12 passes (8 geometric + 4 appearance):
+
+\begin{description}
+    \item[Augmentation variance (\textit{aug\_var}).] Voxel-wise variance
+        across the 8 geometrically-augmented softmax outputs.
+        High variance indicates that the prediction changes substantially
+        depending on viewing orientation, reflecting low geometric confidence.
+
+    \item[Patch variance (\textit{patch\_var}).] Variance across overlapping
+        patch predictions from the sliding-window inference.
+        Regions near patch boundaries or with limited receptive-field coverage
+        exhibit higher variance.
+
+    \item[Appearance variance (\textit{app\_var}).] Variance across the 4
+        intensity-perturbed passes, capturing sensitivity to CT acquisition
+        conditions.
+\end{description}
+
+\subsection{Focus Score}
+
+The three per-class uncertainty maps are combined into a single scalar
+field, the \emph{focus score} $f \in [0, 1]$, summarising the overall
+spatial distribution of model uncertainty.
+% TODO: describe the exact aggregation formula from predict_with_uncertainty.py
+% (how are the three maps combined? are they weighted? is boundary distance used?)
+This score can be overlaid directly on the CT volume, providing a
+radiologist with a heat map of the regions most in need of review.
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Evaluation Protocol}
+\label{sec:evaluation}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Metrics}
+
+Five metrics are reported per foreground class and per experiment:
+
+\begin{description}
+    \item[Dice Similarity Coefficient (DSC).] Harmonic mean of precision and
+        recall on the binary mask, ranging from 0 to 1.
+        The primary metric for inter-experiment comparison, consistent with
+        prior work on pancreatic segmentation.
+
+    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] Fraction of predicted
+        surface points within 5\,mm of the ground-truth surface and vice versa
+        \cite{nikolovMeasuringPerformanceBiomedical2021}.
+        More informative than DSC for thin structures such as vessels.
+
+    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The 95th percentile
+        of surface-to-surface distances in mm.
+        Penalises large spatial outliers while being robust to annotation noise.
+
+    \item[Mean Average Surface Distance (MASD).] Symmetric mean of average
+        surface distances in both directions, complementing Dice with a
+        spatial measure.
+
+    \item[Volume RMSE (VolRMSE).] Root mean square error of predicted vs
+        ground-truth label volume in mm$^3$, relevant for tumour burden
+        estimation in treatment planning.
+\end{description}
+
+\subsection{Evaluation Subsets}
+
+Two evaluation subsets are used and reported separately throughout:
+
+\begin{description}
+    \item[Test set (28 cases).] The held-out cases never used during any
+        stage of training or model selection.
+        All inter-experiment comparisons are based exclusively on test-set
+        metrics as these are the only unbiased estimates of generalisation.
+
+    \item[Internal validation (trainval, 22 cases).] The fold-0 validation
+        subset of the training collection, excluded from gradient updates
+        but part of the same distribution.
+        Reported as a secondary reference and for subgroup analysis
+        (per difficulty, tumour type, and contrast phase), but not used
+        for cross-experiment comparison.
+\end{description}
+
+\subsection{External Baseline: TotalSegmentator}
+
+As an external reference, we evaluate TotalSegmentator
+\cite{wasserthalTotalSegmentatorRobustSegmentation2023},
+a general-purpose abdominal CT segmentation tool trained on a large
+publicly available dataset.
+It is applied directly to our test set without any fine-tuning,
+representing the performance achievable with an out-of-the-box solution
+and motivating the need for domain-specific adaptation on the
+hospital's own private data.
