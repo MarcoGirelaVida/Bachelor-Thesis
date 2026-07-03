@@ -37,7 +37,7 @@ if [[ ! -f "${CONFIG_FILE}" ]]; then
     exit 1
 fi
 
-VALID_STEPS="train infer evaluate all"
+VALID_STEPS="train infer evaluate infer_uncertainty infer_evaluate all"
 if [[ ! " ${VALID_STEPS} " =~ " ${STEP} " ]]; then
     echo "[ERROR] Unknown step: '${STEP}'. Must be one of: ${VALID_STEPS}"
     exit 1
@@ -96,21 +96,40 @@ submit_job() {
                 --time="${INFER_TIME}"
             )
             ;;
-        evaluate)
+        infer_uncertainty)
             resource_args=(
-                --nodelist="${EVAL_NODE}"
+                --nodelist="${INFER_NODE}"
+                --gres="gpu:1"
+                --mem="${INFER_MEM}"
+                --time="${INFER_TIME}"
+            )
+            ;;
+        evaluate)
+            # Evaluate is CPU-only — no GPU needed. Leave EVAL_NODE empty to let
+            # SLURM place it on any free node (so it never waits on a GPU node).
+            resource_args=(
                 --mem="${EVAL_MEM}"
                 --time="${EVAL_TIME}"
             )
+            if [[ -n "${EVAL_NODE:-}" ]]; then
+                resource_args+=(--nodelist="${EVAL_NODE}")
+            fi
             ;;
     esac
+
+    # Redirect temp to the shared filesystem. Some compute nodes (e.g. atenea)
+    # have a full local /tmp, which makes pixi environment activation crash with
+    # "No space left on device" before the job even starts. Pointing TMPDIR at the
+    # (large) shared FS avoids depending on any node's /tmp.
+    local shared_tmp="${PROJECT_ROOT}/experiments/tmp"
+    mkdir -p "${shared_tmp}"
 
     local job_id
     job_id=$(sbatch \
         --parsable \
         "${resource_args[@]}" \
         "${dep_args[@]}" \
-        --export=ALL,CONFIG_FILE="${CONFIG_FILE_ABS}" \
+        --export=ALL,CONFIG_FILE="${CONFIG_FILE_ABS}",TMPDIR="${shared_tmp}" \
         --chdir="${PROJECT_ROOT}" \
         "${script}")
 
@@ -132,6 +151,23 @@ case "${STEP}" in
     evaluate)
         JOB_ID=$(submit_job "evaluate" "")
         echo "[evaluate] → SLURM job ${JOB_ID}"
+        ;;
+
+    infer_uncertainty)
+        JOB_ID=$(submit_job "infer_uncertainty" "")
+        echo "[infer_uncertainty] → SLURM job ${JOB_ID}"
+        ;;
+
+    infer_evaluate)
+        JOB_INFER=$(submit_job "infer" "")
+        echo "[infer]    → SLURM job ${JOB_INFER}"
+
+        JOB_EVAL=$(submit_job "evaluate" "afterok:${JOB_INFER}")
+        echo "[evaluate] → SLURM job ${JOB_EVAL}  (depends on ${JOB_INFER})"
+
+        echo ""
+        echo "Inference + evaluation submitted (no training). Monitor with:"
+        echo "  squeue -u \$(whoami)"
         ;;
 
     all)

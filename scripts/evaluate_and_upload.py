@@ -226,6 +226,8 @@ def main() -> None:
                         help="Comma-separated foreground labels to evaluate.")
     parser.add_argument("--no_upload",  action="store_true",
                         help="Skip MLflow upload (dry-run mode).")
+    parser.add_argument("--fresh_run",  action="store_true",
+                        help="Create a new MLflow run instead of resuming from .mlflow_run_id.")
     parser.add_argument("--dataset_name", default=None,
                         help="nnUNet dataset directory name (e.g. Dataset001_PancreasMultilabel). "
                              "Used to locate the fold directory for .mlflow_run_id.")
@@ -410,40 +412,82 @@ def main() -> None:
         sys.exit(1)
 
     run_id_file = fold_dir / ".mlflow_run_id"
-    if not run_id_file.exists():
-        print(
-            f"\n[ERROR] .mlflow_run_id not found in:\n  {fold_dir}\n"
-            "  Training must complete (and create this file) before evaluation can upload.\n"
-            "  Re-run with --no_upload to still save the JSON results.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-
-    run_id      = run_id_file.read_text().strip()
     mlflow_uri  = os.environ.get(
         "MLFLOW_TRACKING_URI",
         f"file://{PROJECT_ROOT}/experiments/mlruns",
     )
     mlflow.set_tracking_uri(mlflow_uri)
 
-    print(f"\n[4/4] Uploading to MLflow run {run_id}...")
+    if args.fresh_run:
+        exp_name = args.dataset_name or fold_dir.parents[1].name
+        mlflow.set_experiment(exp_name)
+        run_name = f"{args.trainer}__{args.plans}__{args.config}__fold{args.fold}"
+        ctx = mlflow.start_run(run_name=run_name)
+        print(f"\n[4/4] Creating fresh MLflow run in experiment '{exp_name}'...")
+    else:
+        if not run_id_file.exists():
+            print(
+                f"\n[ERROR] .mlflow_run_id not found in:\n  {fold_dir}\n"
+                "  Use --fresh_run to create a new run, or --no_upload to skip MLflow.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        run_id = run_id_file.read_text().strip()
+        ctx = mlflow.start_run(run_id=run_id)
+        print(f"\n[4/4] Uploading to MLflow run {run_id}...")
 
-    with mlflow.start_run(run_id=run_id):
-        # Collect all flat metrics
+    with ctx as active_run:
+        # Only the two unbiased aggregate subsets go to MLflow as metrics — everything
+        # else (trainset_*, per-category breakdowns) stays in the JSON artifacts.
+        # See scripts/mlflow_run_meta.py for the canonical schema.
+        from mlflow_run_meta import (MLFLOW_EVAL_SUBSETS, measure_checkpoint,
+                                     resolve_split_tags, architecture_extra_tag)
+
         all_metrics: dict = {}
-        for subset_key, subset_data in subsets.items():
-            agg = subset_data.get("agg")
-            flat = to_mlflow_metrics(agg, prefix=subset_key)
-            all_metrics.update(flat)
+        for subset_key in MLFLOW_EVAL_SUBSETS:
+            agg = subsets.get(subset_key, {}).get("agg")
+            if agg is not None:
+                all_metrics.update(to_mlflow_metrics(agg, prefix=subset_key))
 
         mlflow.log_metrics(all_metrics)
-        print(f"  Logged {len(all_metrics)} metrics.")
+        print(f"  Logged {len(all_metrics)} metrics (test + trainval aggregates only).")
 
-        # Upload all evaluation JSONs as artifacts
+        # Categorical tags for filtering (overwritable, no conflict risk)
+        tags = {
+            "trainer":    args.trainer,
+            "plans":      args.plans,
+            "config":     args.config,
+            "fold":       str(args.fold),
+            "checkpoint": args.checkpoint,
+            "dataset":    args.dataset_name or "",
+        }
+
+        # Measured architecture + split provenance (the enrichment the rebuild added).
+        # evaluate runs after training, so the checkpoint exists here.
+        ckpt_path = fold_dir / f"{args.checkpoint}.pth"
+        if ckpt_path.exists():
+            meas = measure_checkpoint(ckpt_path)
+            pretrained = "DiceFocal" not in args.trainer
+            tags["extra_uninitialised_stage"] = architecture_extra_tag(meas["n_stages"], pretrained)
+            # total_params_M is not logged by the training mixin → add it (param, immutable).
+            try:
+                mlflow.log_param("total_params_M", meas["params_M"])
+                mlflow.log_param("encoder_stages", meas["n_stages"])
+            except Exception:
+                pass  # already logged on a previous evaluate of the same run
+        tags.update(resolve_split_tags(fold_dir, args.fold))
+        mlflow.set_tags(tags)
+
+        # Upload all evaluation JSONs as artifacts (full per-category data lives here)
         mlflow.log_artifacts(str(eval_out_dir), artifact_path="eval")
         print(f"  Artifacts uploaded from {eval_out_dir}")
 
-    print(f"\n[OK] Done. MLflow run: {run_id}")
+        if args.fresh_run:
+            new_run_id = active_run.info.run_id
+            run_id_file.write_text(new_run_id)
+            print(f"  .mlflow_run_id updated: {run_id_file}")
+
+    print(f"\n[OK] Done. MLflow run: {active_run.info.run_id}")
     print(f"     View with: pixi run mlflow ui --backend-store-uri {PROJECT_ROOT}/experiments/mlruns")
 
 

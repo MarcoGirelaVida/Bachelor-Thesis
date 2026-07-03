@@ -111,16 +111,26 @@ def main() -> None:
         )
 
     # ── Write splits_final.json ───────────────────────────────────────────────
-    # nnU-Net expects a list of dicts, one per fold. We write a single-fold list
-    # so that -f 0 uses our custom split.
-    splits_out = [{"train": train_cases, "val": val_cases}]
+    # nnU-Net expects a list of dicts, one per fold, and selects fold N as
+    # splits_final[N]. We therefore write ALL folds from kfold_cv.json in numeric
+    # order so that `nnUNetv2_train -f N` picks the correct stratified fold for ANY
+    # N — not just 0.
+    #
+    # NOTE: the previous version wrote a single-fold list (only the requested
+    # fold, at index 0). That silently broke every FOLD != 0: nnU-Net could not
+    # find splits_final[N], so it fell back to its own random (seeded) 80:20 split,
+    # producing a *leaked, non-stratified* validation set. Several early runs
+    # (e.g. finetune_panther_fold3) were trained that way — see
+    # experiments/mlruns_archive/.
+    all_folds = sorted(kfold.keys(), key=int)
+    splits_out = [{"train": kfold[f]["train"], "val": kfold[f]["val"]} for f in all_folds]
     out_path = preprocessed_dir / "splits_final.json"
 
     with open(out_path, "w") as f:
         json.dump(splits_out, f, indent=2)
 
-    print(f"[OK]   splits_final.json written → {out_path}")
-    print(f"       fold 0: train={len(train_cases)}, val={len(val_cases)}")
+    print(f"[OK]   splits_final.json written ({len(splits_out)} folds) → {out_path}")
+    print(f"       requested fold {args.fold}: train={len(train_cases)}, val={len(val_cases)}")
 
 
 if __name__ == "__main__":
