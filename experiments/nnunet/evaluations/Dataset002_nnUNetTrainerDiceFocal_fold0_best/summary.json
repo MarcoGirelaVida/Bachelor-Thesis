@@ -1,0 +1,700 @@
+{
+    "foreground_mean": {
+        "Dice": 0.8197187322294607,
+        "FN": 5862.089285714286,
+        "FP": 5114.357142857143,
+        "IoU": 0.7221622804519003,
+        "TN": 14264846.392857142,
+        "TP": 40666.66071428571,
+        "n_pred": 45781.017857142855,
+        "n_ref": 46528.75
+    },
+    "mean": {
+        "1": {
+            "Dice": 0.8552980536396377,
+            "FN": 6964.857142857143,
+            "FP": 7176.785714285715,
+            "IoU": 0.7545824909648461,
+            "TN": 14247666.0,
+            "TP": 54681.857142857145,
+            "n_pred": 61858.642857142855,
+            "n_ref": 61646.71428571428
+        },
+        "2": {
+            "Dice": 0.6397275155788329,
+            "FN": 3079.6428571428573,
+            "FP": 1795.5714285714287,
+            "IoU": 0.5213608810312337,
+            "TN": 14305671.92857143,
+            "TP": 5942.357142857143,
+            "n_pred": 7737.928571428572,
+            "n_ref": 9022.0
+        },
+        "3": {
+            "Dice": 0.9029640078963149,
+            "FN": 4890.285714285715,
+            "FP": 4280.857142857143,
+            "IoU": 0.8245542405074292,
+            "TN": 14261939.07142857,
+            "TP": 45379.28571428572,
+            "n_pred": 49660.142857142855,
+            "n_ref": 50269.57142857143
+        },
+        "4": {
+            "Dice": 0.880885351803057,
+            "FN": 8513.57142857143,
+            "FP": 7204.214285714285,
+            "IoU": 0.7881515093040921,
+            "TN": 14244108.57142857,
+            "TP": 56663.142857142855,
+            "n_pred": 63867.357142857145,
+            "n_ref": 65176.71428571428
+        }
+    },
+    "metric_per_case": [
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7753433059597233,
+                    "FN": 6560,
+                    "FP": 6626,
+                    "IoU": 0.6331107401224263,
+                    "TN": 14479106,
+                    "TP": 22754,
+                    "n_pred": 29380,
+                    "n_ref": 29314
+                },
+                "2": {
+                    "Dice": 0.4999614584136283,
+                    "FN": 7,
+                    "FP": 6480,
+                    "IoU": 0.3332990750256937,
+                    "TN": 14505316,
+                    "TP": 3243,
+                    "n_pred": 9723,
+                    "n_ref": 3250
+                },
+                "3": {
+                    "Dice": 0.8641416267507083,
+                    "FN": 3236,
+                    "FP": 8705,
+                    "IoU": 0.7607828996133582,
+                    "TN": 14465129,
+                    "TP": 37976,
+                    "n_pred": 46681,
+                    "n_ref": 41212
+                },
+                "4": {
+                    "Dice": 0.849618802340059,
+                    "FN": 3172,
+                    "FP": 14462,
+                    "IoU": 0.7385541454157277,
+                    "TN": 14447598,
+                    "TP": 49814,
+                    "n_pred": 64276,
+                    "n_ref": 52986
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum001.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum001.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8700766039871413,
+                    "FN": 12971,
+                    "FP": 9298,
+                    "IoU": 0.7700314968761295,
+                    "TN": 18009373,
+                    "TP": 74566,
+                    "n_pred": 83864,
+                    "n_ref": 87537
+                },
+                "2": {
+                    "Dice": 0.7150461415006019,
+                    "FN": 2857,
+                    "FP": 7796,
+                    "IoU": 0.5564761230692369,
+                    "TN": 18082189,
+                    "TP": 13366,
+                    "n_pred": 21162,
+                    "n_ref": 16223
+                },
+                "3": {
+                    "Dice": 0.9168757841907151,
+                    "FN": 6682,
+                    "FP": 6038,
+                    "IoU": 0.8465102809151462,
+                    "TN": 18023336,
+                    "TP": 70152,
+                    "n_pred": 76190,
+                    "n_ref": 76834
+                },
+                "4": {
+                    "Dice": 0.8361058665031315,
+                    "FN": 18471,
+                    "FP": 15470,
+                    "IoU": 0.7183693451491918,
+                    "TN": 17985692,
+                    "TP": 86575,
+                    "n_pred": 102045,
+                    "n_ref": 105046
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum003.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum003.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9109755551909797,
+                    "FN": 1896,
+                    "FP": 4073,
+                    "IoU": 0.8365060669971788,
+                    "TN": 8749201,
+                    "TP": 30540,
+                    "n_pred": 34613,
+                    "n_ref": 32436
+                },
+                "2": {
+                    "Dice": 0.8221925133689839,
+                    "FN": 174,
+                    "FP": 92,
+                    "IoU": 0.6980703745743473,
+                    "TN": 8784829,
+                    "TP": 615,
+                    "n_pred": 707,
+                    "n_ref": 789
+                },
+                "3": {
+                    "Dice": 0.8824929771937342,
+                    "FN": 648,
+                    "FP": 4288,
+                    "IoU": 0.7896979250990585,
+                    "TN": 8762239,
+                    "TP": 18535,
+                    "n_pred": 22823,
+                    "n_ref": 19183
+                },
+                "4": {
+                    "Dice": 0.8962671991924335,
+                    "FN": 2373,
+                    "FP": 2354,
+                    "IoU": 0.8120327660251312,
+                    "TN": 8760562,
+                    "TP": 20421,
+                    "n_pred": 22775,
+                    "n_ref": 22794
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum013.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum013.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7959333659970602,
+                    "FN": 3850,
+                    "FP": 14476,
+                    "IoU": 0.6610376398779247,
+                    "TN": 13041017,
+                    "TP": 35739,
+                    "n_pred": 50215,
+                    "n_ref": 39589
+                },
+                "2": {
+                    "Dice": 0.017885220125786163,
+                    "FN": 9908,
+                    "FP": 86,
+                    "IoU": 0.0090233019335647,
+                    "TN": 13084997,
+                    "TP": 91,
+                    "n_pred": 177,
+                    "n_ref": 9999
+                },
+                "3": {
+                    "Dice": 0.84032713039295,
+                    "FN": 5201,
+                    "FP": 9403,
+                    "IoU": 0.7246242905360814,
+                    "TN": 13042049,
+                    "TP": 38429,
+                    "n_pred": 47832,
+                    "n_ref": 43630
+                },
+                "4": {
+                    "Dice": 0.8439125687739505,
+                    "FN": 3908,
+                    "FP": 10674,
+                    "IoU": 0.7299729639642977,
+                    "TN": 13041080,
+                    "TP": 39420,
+                    "n_pred": 50094,
+                    "n_ref": 43328
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum019.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum019.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8070175438596491,
+                    "FN": 1219,
+                    "FP": 6151,
+                    "IoU": 0.6764705882352942,
+                    "TN": 8108420,
+                    "TP": 15410,
+                    "n_pred": 21561,
+                    "n_ref": 16629
+                },
+                "2": {
+                    "Dice": 0.8845762711864407,
+                    "FN": 636,
+                    "FP": 726,
+                    "IoU": 0.7930405713417413,
+                    "TN": 8124619,
+                    "TP": 5219,
+                    "n_pred": 5945,
+                    "n_ref": 5855
+                },
+                "3": {
+                    "Dice": 0.8944569771189171,
+                    "FN": 2576,
+                    "FP": 1354,
+                    "IoU": 0.8090657338580381,
+                    "TN": 8110617,
+                    "TP": 16653,
+                    "n_pred": 18007,
+                    "n_ref": 19229
+                },
+                "4": {
+                    "Dice": 0.9043926741983018,
+                    "FN": 3463,
+                    "FP": 1987,
+                    "IoU": 0.8254715470586351,
+                    "TN": 8099973,
+                    "TP": 25777,
+                    "n_pred": 27764,
+                    "n_ref": 29240
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum020.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum020.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.949953245926427,
+                    "FN": 4793,
+                    "FP": 5269,
+                    "IoU": 0.9046770938923994,
+                    "TN": 20623411,
+                    "TP": 95495,
+                    "n_pred": 100764,
+                    "n_ref": 100288
+                },
+                "2": {
+                    "Dice": 0.9713135830072667,
+                    "FN": 602,
+                    "FP": 681,
+                    "IoU": 0.944227090940706,
+                    "TN": 20705964,
+                    "TP": 21721,
+                    "n_pred": 22402,
+                    "n_ref": 22323
+                },
+                "3": {
+                    "Dice": 0.9638950958485241,
+                    "FN": 3313,
+                    "FP": 2213,
+                    "IoU": 0.9303064699205449,
+                    "TN": 20649678,
+                    "TP": 73764,
+                    "n_pred": 75977,
+                    "n_ref": 77077
+                },
+                "4": {
+                    "Dice": 0.9372006424707755,
+                    "FN": 5539,
+                    "FP": 3180,
+                    "IoU": 0.8818227408883287,
+                    "TN": 20655189,
+                    "TP": 65060,
+                    "n_pred": 68240,
+                    "n_ref": 70599
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum026.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum026.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8554987344387623,
+                    "FN": 9674,
+                    "FP": 4313,
+                    "IoU": 0.7474860536910328,
+                    "TN": 17218369,
+                    "TP": 41404,
+                    "n_pred": 45717,
+                    "n_ref": 51078
+                },
+                "2": {
+                    "Dice": 0.8420597144093466,
+                    "FN": 736,
+                    "FP": 1819,
+                    "IoU": 0.727204783258595,
+                    "TN": 17264394,
+                    "TP": 6811,
+                    "n_pred": 8630,
+                    "n_ref": 7547
+                },
+                "3": {
+                    "Dice": 0.8877138262098543,
+                    "FN": 5730,
+                    "FP": 3486,
+                    "IoU": 0.7980984094991894,
+                    "TN": 17228114,
+                    "TP": 36430,
+                    "n_pred": 39916,
+                    "n_ref": 42160
+                },
+                "4": {
+                    "Dice": 0.9040412964458805,
+                    "FN": 10923,
+                    "FP": 4283,
+                    "IoU": 0.8248862785743076,
+                    "TN": 17186925,
+                    "TP": 71629,
+                    "n_pred": 75912,
+                    "n_ref": 82552
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum033.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum033.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.6755161759657354,
+                    "FN": 1144,
+                    "FP": 18705,
+                    "IoU": 0.5100222167366082,
+                    "TN": 13621490,
+                    "TP": 20661,
+                    "n_pred": 39366,
+                    "n_ref": 21805
+                },
+                "2": {
+                    "Dice": 0.47001711312122374,
+                    "FN": 14854,
+                    "FP": 321,
+                    "IoU": 0.30720416362308256,
+                    "TN": 13640096,
+                    "TP": 6729,
+                    "n_pred": 7050,
+                    "n_ref": 21583
+                },
+                "3": {
+                    "Dice": 0.9225814893431421,
+                    "FN": 8307,
+                    "FP": 2343,
+                    "IoU": 0.8562888795930209,
+                    "TN": 13587893,
+                    "TP": 63457,
+                    "n_pred": 65800,
+                    "n_ref": 71764
+                },
+                "4": {
+                    "Dice": 0.8758696859458751,
+                    "FN": 8351,
+                    "FP": 11542,
+                    "IoU": 0.7791531595541543,
+                    "TN": 13571924,
+                    "TP": 70183,
+                    "n_pred": 81725,
+                    "n_ref": 78534
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum058.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum058.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9348768889450675,
+                    "FN": 9364,
+                    "FP": 5577,
+                    "IoU": 0.8777172133830944,
+                    "TN": 15575316,
+                    "TP": 107243,
+                    "n_pred": 112820,
+                    "n_ref": 116607
+                },
+                "2": {
+                    "Dice": 0.45656215144379725,
+                    "FN": 1193,
+                    "FP": 3192,
+                    "IoU": 0.2958085755580536,
+                    "TN": 15691273,
+                    "TP": 1842,
+                    "n_pred": 5034,
+                    "n_ref": 3035
+                },
+                "3": {
+                    "Dice": 0.9320597155362889,
+                    "FN": 4913,
+                    "FP": 3174,
+                    "IoU": 0.8727638886703692,
+                    "TN": 15633941,
+                    "TP": 55472,
+                    "n_pred": 58646,
+                    "n_ref": 60385
+                },
+                "4": {
+                    "Dice": 0.8675514752353392,
+                    "FN": 8358,
+                    "FP": 11551,
+                    "IoU": 0.7660846884105649,
+                    "TN": 15612388,
+                    "TP": 65203,
+                    "n_pred": 76754,
+                    "n_ref": 73561
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum069.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum069.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7744645107097858,
+                    "FN": 2133,
+                    "FP": 5922,
+                    "IoU": 0.6319396847155586,
+                    "TN": 17499927,
+                    "TP": 13830,
+                    "n_pred": 19752,
+                    "n_ref": 15963
+                },
+                "2": {
+                    "Dice": 0.619263862332696,
+                    "FN": 2944,
+                    "FP": 242,
+                    "IoU": 0.44850268305348795,
+                    "TN": 17516035,
+                    "TP": 2591,
+                    "n_pred": 2833,
+                    "n_ref": 5535
+                },
+                "3": {
+                    "Dice": 0.9058369038421016,
+                    "FN": 4050,
+                    "FP": 2653,
+                    "IoU": 0.8278810599835661,
+                    "TN": 17482868,
+                    "TP": 32241,
+                    "n_pred": 34894,
+                    "n_ref": 36291
+                },
+                "4": {
+                    "Dice": 0.8933543420160357,
+                    "FN": 7358,
+                    "FP": 3336,
+                    "IoU": 0.8072632242948544,
+                    "TN": 17466327,
+                    "TP": 44791,
+                    "n_pred": 48127,
+                    "n_ref": 52149
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum070.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum070.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9168433428417239,
+                    "FN": 13360,
+                    "FP": 3898,
+                    "IoU": 0.8464549765563137,
+                    "TN": 17824643,
+                    "TP": 95139,
+                    "n_pred": 99037,
+                    "n_ref": 108499
+                },
+                "2": {
+                    "Dice": 0.8517460317460317,
+                    "FN": 2674,
+                    "FP": 128,
+                    "IoU": 0.7417749516173625,
+                    "TN": 17926189,
+                    "TP": 8049,
+                    "n_pred": 8177,
+                    "n_ref": 10723
+                },
+                "3": {
+                    "Dice": 0.9114716883081362,
+                    "FN": 10101,
+                    "FP": 2846,
+                    "IoU": 0.837343115946581,
+                    "TN": 17857443,
+                    "TP": 66650,
+                    "n_pred": 69496,
+                    "n_ref": 76751
+                },
+                "4": {
+                    "Dice": 0.8783626745295291,
+                    "FN": 16966,
+                    "FP": 4073,
+                    "IoU": 0.7831075647924786,
+                    "TN": 17840038,
+                    "TP": 75963,
+                    "n_pred": 80036,
+                    "n_ref": 92929
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum071.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum071.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9264761770086701,
+                    "FN": 5226,
+                    "FP": 3093,
+                    "IoU": 0.863023397493949,
+                    "TN": 9553802,
+                    "TP": 52414,
+                    "n_pred": 55507,
+                    "n_ref": 57640
+                },
+                "2": {
+                    "Dice": 0.842047087432298,
+                    "FN": 114,
+                    "FP": 1315,
+                    "IoU": 0.7271859488354334,
+                    "TN": 9609297,
+                    "TP": 3809,
+                    "n_pred": 5124,
+                    "n_ref": 3923
+                },
+                "3": {
+                    "Dice": 0.9247479692006456,
+                    "FN": 3966,
+                    "FP": 1722,
+                    "IoU": 0.8600290375765928,
+                    "TN": 9573898,
+                    "TP": 34949,
+                    "n_pred": 36671,
+                    "n_ref": 38915
+                },
+                "4": {
+                    "Dice": 0.8721438333750409,
+                    "FN": 9777,
+                    "FP": 3507,
+                    "IoU": 0.773275759075626,
+                    "TN": 9555944,
+                    "TP": 45307,
+                    "n_pred": 48814,
+                    "n_ref": 55084
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum079.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum079.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8839489913057407,
+                    "FN": 6492,
+                    "FP": 6549,
+                    "IoU": 0.7920327874081043,
+                    "TN": 12372405,
+                    "TP": 49666,
+                    "n_pred": 56215,
+                    "n_ref": 56158
+                },
+                "2": {
+                    "Dice": 0.7464818854527567,
+                    "FN": 3667,
+                    "FP": 2260,
+                    "IoU": 0.5955094519893537,
+                    "TN": 12420459,
+                    "TP": 8726,
+                    "n_pred": 10986,
+                    "n_ref": 12393
+                },
+                "3": {
+                    "Dice": 0.9259275785903929,
+                    "FN": 3108,
+                    "FP": 3532,
+                    "IoU": 0.8620718306640909,
+                    "TN": 12386971,
+                    "TP": 41501,
+                    "n_pred": 45033,
+                    "n_ref": 44609
+                },
+                "4": {
+                    "Dice": 0.904640215198386,
+                    "FN": 6828,
+                    "FP": 5225,
+                    "IoU": 0.8258840864440079,
+                    "TN": 12365888,
+                    "TP": 57171,
+                    "n_pred": 62396,
+                    "n_ref": 63999
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum082.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum082.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.897248308818463,
+                    "FN": 18826,
+                    "FP": 6525,
+                    "IoU": 0.8136449175218324,
+                    "TN": 12790844,
+                    "TP": 110685,
+                    "n_pred": 117210,
+                    "n_ref": 129511
+                },
+                "2": {
+                    "Dice": 0.21703218456280263,
+                    "FN": 2749,
+                    "FP": 0,
+                    "IoU": 0.12172523961661341,
+                    "TN": 12923750,
+                    "TP": 381,
+                    "n_pred": 381,
+                    "n_ref": 3130
+                },
+                "3": {
+                    "Dice": 0.8689673480222989,
+                    "FN": 6633,
+                    "FP": 8175,
+                    "IoU": 0.7682955452283716,
+                    "TN": 12862971,
+                    "TP": 49101,
+                    "n_pred": 57276,
+                    "n_ref": 55734
+                },
+                "4": {
+                    "Dice": 0.8689336490180604,
+                    "FN": 13703,
+                    "FP": 9215,
+                    "IoU": 0.768242860609983,
+                    "TN": 12827992,
+                    "TP": 75970,
+                    "n_pred": 85185,
+                    "n_ref": 89673
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/predictions/Dataset002_nnUNetTrainerDiceFocal_fold0_best/rtum087.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/data/cropped/labelsTr/rtum087.nii.gz"
+        }
+    ]
+}

@@ -103,12 +103,11 @@ data/kits/
 !data/metadata/**
 
 # -------------------- Experiments (generated artifacts) --------------------
-experiments/
+# Ignore generated artifacts (images, checkpoints, predictions) but keep the
+# lightweight JSON configs/metrics and the full MLflow store. The re-include
+# rules live at the BOTTOM of this file so they win over the *.pth/*.log rules.
+experiments/**
 !experiments/.gitkeep
-
-# MLflow tracking store (lives inside experiments/, already covered above,
-# but listed explicitly for clarity)
-experiments/mlruns/
 
 # -------------------- Models (binary weights) --------------------
 *.pth
@@ -126,3 +125,13 @@ wandb/
 # Telegram thread_id mappings are stored in MLflow experiment tags (no local file needed).
 configs/bot_config.json
 configs/credentials.json
+
+# -------------------- Keep experiment JSONs + full MLflow store --------------------
+# (Last in the file so these negations override the generic *.pth / *.log rules above.)
+# git can't un-ignore a file inside an ignored dir, so re-include the directory tree first.
+!experiments/**/
+# All JSON under experiments/: nnU-Net plans, dataset.json, dataset_fingerprint.json,
+# splits_final.json, eval metrics, validation summaries.
+!experiments/**/*.json
+# The entire MLflow tracking store (meta.yaml, metrics, params, tags, artifacts).
+!experiments/mlruns/**
