@@ -26,10 +26,10 @@ EXPERIMENT_NAME="baseline_classic_iso_ds001_fold0"
 DATASET_ID=1
 DATASET_NAME="Dataset001_PancreasMultilabel"
 
-CONFIG="3d_fullres"
+CONFIG="3d_fullres_iso"
 FOLD=0                         # stratified fold 0 from data/metadata/splits/kfold_cv.json
 TRAINER="nnUNetTrainer_250epochs"
-PLANS="nnUNetPlans_24G_iso"    # base PlainConvUNet, 1x1x1 isotropic, 24 GB plan
+PLANS="nnUNetBaselinesPlans"   # consolidated plans; config 3d_fullres_iso = 1x1x1 PlainConvUNet
 
 PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"

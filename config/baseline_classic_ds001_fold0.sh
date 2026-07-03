@@ -31,7 +31,7 @@ DATASET_NAME="Dataset001_PancreasMultilabel"
 CONFIG="3d_fullres"
 FOLD=0                         # stratified fold 0 from data/metadata/splits/kfold_cv.json
 TRAINER="nnUNetTrainer_250epochs"
-PLANS="nnUNetPlans_24G"        # base PlainConvUNet, re-planned for 24 GB
+PLANS="nnUNetBaselinesPlans"   # consolidated plans; config 3d_fullres = median PlainConvUNet (24 GB)
 
 # Train from scratch — no pretrained weights.
 PRETRAINED_WEIGHTS=""

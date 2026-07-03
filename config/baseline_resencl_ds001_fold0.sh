@@ -24,10 +24,10 @@ EXPERIMENT_NAME="baseline_resencl_ds001_fold0"
 DATASET_ID=1
 DATASET_NAME="Dataset001_PancreasMultilabel"
 
-CONFIG="3d_fullres"
+CONFIG="3d_fullres_resenc"
 FOLD=0
 TRAINER="nnUNetTrainer_250epochs"
-PLANS="nnUNetResEncLPlans_24G"
+PLANS="nnUNetBaselinesPlans"   # consolidated plans; config 3d_fullres_resenc = median ResEnc-L
 
 PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
