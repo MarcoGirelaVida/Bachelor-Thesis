@@ -43,7 +43,6 @@ dependencies = [
     "batchgeneratorsv2>=0.3.0",
     "einops",
     "blosc2>=3.0.0b1",
-    "mlflow>=2.13,<3",
     "surface-distance", "totalsegmentator>=2.13.0,<3",
 ]
 
@@ -76,7 +75,7 @@ nnUNetv2_convert_MSD_dataset = "nnunetv2.dataset_conversion.convert_MSD_dataset:
 
 [project.optional-dependencies] 
 dev = [
-    "black",
+    "mlflow>=2.13,<3",
     "ruff",
     "pre-commit"
 ]
