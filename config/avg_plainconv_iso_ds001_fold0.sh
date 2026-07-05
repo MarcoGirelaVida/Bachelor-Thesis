@@ -19,11 +19,12 @@ PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="zeus"
-INFER_NODE="zeus"
+TRAIN_NODE="zeus"          # policy: 8GB pseudo-2D plainconv on zeus, keep 24GB nodes for ResEnc
+INFER_NODE="atenea"        # inference on the shitty nodes only
 EVAL_NODE=""
 
 N_GPUS=1
+TRAIN_CPUS=8               # pseudo-2D DA is light; 8 cores is plenty
 TRAIN_MEM="40G"
 INFER_MEM="32G"
 EVAL_MEM="16G"

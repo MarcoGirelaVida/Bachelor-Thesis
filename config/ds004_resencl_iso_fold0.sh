@@ -18,11 +18,13 @@ PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="hera"
+TRAIN_NODE="hera"          # 24GB. iso ResEnc = full-3D DA (CPU-heavy) → needs many cores
 INFER_NODE="atenea"
 EVAL_NODE=""
 
 N_GPUS=1
+TRAIN_CPUS=16              # full-3D DA is CPU-bound; feed the ~12 DA workers real cores
+export nnUNet_n_proc_DA=16
 TRAIN_MEM="48G"
 INFER_MEM="32G"
 EVAL_MEM="16G"

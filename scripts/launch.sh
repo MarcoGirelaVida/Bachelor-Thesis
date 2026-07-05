@@ -81,9 +81,13 @@ submit_job() {
     local resource_args=()
     case "${step}" in
         train)
+            # --cpus-per-task is critical: nnU-Net spawns ~12 DA worker processes per GPU
+            # (get_allowed_n_proc_DA), but SLURM defaults to NumCPUs=2 → the GPU starves on
+            # CPU-bound augmentation (worst for full-3D-DA / isotropic / DA5 runs). Give cores.
             resource_args=(
                 --nodelist="${TRAIN_NODE}"
                 --gres="gpu:${N_GPUS}"
+                --cpus-per-task="${TRAIN_CPUS:-12}"
                 --mem="${TRAIN_MEM}"
                 --time="${TRAIN_TIME}"
             )
@@ -92,6 +96,7 @@ submit_job() {
             resource_args=(
                 --nodelist="${INFER_NODE}"
                 --gres="gpu:1"
+                --cpus-per-task="${INFER_CPUS:-8}"
                 --mem="${INFER_MEM}"
                 --time="${INFER_TIME}"
             )

@@ -18,11 +18,13 @@ PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="dionisio"
+TRAIN_NODE="dionisio"      # policy: heaviest DA (DA5 + full-3D iso) on dionisio (best CPU, 64 cores)
 INFER_NODE="atenea"
 EVAL_NODE=""
 
 N_GPUS=1
+TRAIN_CPUS=20              # DA5 + full-3D iso is the most CPU-hungry run → most cores + workers
+export nnUNet_n_proc_DA=20
 TRAIN_MEM="48G"
 INFER_MEM="32G"
 EVAL_MEM="16G"
