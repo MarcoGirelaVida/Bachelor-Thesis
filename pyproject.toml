@@ -73,9 +73,8 @@ nnUNetv2_evaluate_folder = "nnunetv2.evaluation.evaluate_predictions:evaluate_fo
 nnUNetv2_evaluate_simple = "nnunetv2.evaluation.evaluate_predictions:evaluate_simple_entry_point"
 nnUNetv2_convert_MSD_dataset = "nnunetv2.dataset_conversion.convert_MSD_dataset:entry_point"
 
-[project.optional-dependencies] 
+[project.optional-dependencies]
 dev = [
-    "mlflow>=2.13,<3",
     "ruff",
     "pre-commit"
 ]
@@ -109,6 +108,14 @@ setuptools = "*"
 [tool.pixi.pypi-dependencies]
 panther-dkfz = { path = ".", editable = true }
 ipykernel = "*"
+# mlflow is a RUNTIME dependency (trainer mlflow_mixin, evaluate_and_upload.py,
+# rebuild_mlflow_runs.py) — it must live in the default env, not just `dev`.
+# It was moved to `dev` during a W&B compatibility experiment, which silently
+# disabled all MLflow logging (default env is what every pipeline step runs in).
+mlflow = ">=2.13,<3"
+# wandb runs IN PARALLEL to mlflow (custom wandb_mixin, same lifecycle hooks).
+# Opt-in per run via env vars: nnUNet_wandb_enabled / _project / _mode.
+wandb = ">=0.17"
 
 [tool.pixi.environments]
 default = { solve-group = "default" }

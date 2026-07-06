@@ -47,18 +47,23 @@ def crop_nifti(img, bbox):
 def process_dataset(raw_dir, output_dir):
     print(f"Creating cropped dataset in {output_dir}...")
     
-    subdirs = ['imagesTr', 'labelsTr', 'imagesTs']
+    subdirs = ['imagesTr', 'labelsTr', 'imagesTs', 'labelsTs']
     for subdir in subdirs:
         os.makedirs(os.path.join(output_dir, subdir), exist_ok=True)
         
     images_tr_dir = os.path.join(raw_dir, 'imagesTr')
     labels_tr_dir = os.path.join(raw_dir, 'labelsTr')
     images_ts_dir = os.path.join(raw_dir, 'imagesTs')
+    labels_ts_dir = os.path.join(raw_dir, 'labelsTs')
     
     # 1. Process Training Data
     if os.path.exists(images_tr_dir):
         files = [f for f in sorted(os.listdir(images_tr_dir)) if f.endswith('.nii.gz')]
         for f in tqdm(files, desc="Cropping Training Data"):
+            if os.path.exists(os.path.join(output_dir, 'imagesTr', f.replace('.nii.gz', '_0000.nii.gz'))) and os.path.exists(os.path.join(output_dir, 'labelsTr', f.replace('.nii.gz', '_0000.nii.gz'))):
+                print(f"Skipping {f} as it is already processed.")
+                continue  # Skip if already processed
+            print(f"Processing {f}...")
             img_path = os.path.join(images_tr_dir, f)
             lbl_path = os.path.join(labels_tr_dir, f)
             
@@ -67,25 +72,37 @@ def process_dataset(raw_dir, output_dir):
             
             # Crop image
             cropped_img = crop_nifti(img, bbox)
-            nib.save(cropped_img, os.path.join(output_dir, 'imagesTr', f))
+            # Add the _0000 suffix required by nnunet to the names
+            nib.save(cropped_img, os.path.join(output_dir, 'imagesTr', f.replace('.nii.gz', '_0000.nii.gz')))
             
             # Crop label if exists
             if os.path.exists(lbl_path):
                 lbl = nib.load(lbl_path)
                 cropped_lbl = crop_nifti(lbl, bbox)
-                nib.save(cropped_lbl, os.path.join(output_dir, 'labelsTr', f))
+                nib.save(cropped_lbl, os.path.join(output_dir, 'labelsTr', f.replace('.nii.gz', '_0000.nii.gz')))
                 
     # 2. Process Test Data
     if os.path.exists(images_ts_dir):
         files = [f for f in sorted(os.listdir(images_ts_dir)) if f.endswith('.nii.gz')]
         for f in tqdm(files, desc="Cropping Test Data"):
+            if os.path.exists(os.path.join(output_dir, 'imagesTs', f.replace('.nii.gz', '_0000.nii.gz'))) and os.path.exists(os.path.join(output_dir, 'labelsTs', f.replace('.nii.gz', '_0000.nii.gz'))):
+                print(f"Skipping {f} as it is already processed.")
+                continue  # Skip if already processed
+            print(f"Processing {f}...")
             img_path = os.path.join(images_ts_dir, f)
+            lbl_path = os.path.join(labels_ts_dir, f)
             
             img = nib.load(img_path)
             bbox = get_body_bounding_box(img.get_fdata())
-            
+
             cropped_img = crop_nifti(img, bbox)
-            nib.save(cropped_img, os.path.join(output_dir, 'imagesTs', f))
+            nib.save(cropped_img, os.path.join(output_dir, 'imagesTs', f.replace('.nii.gz', '_0000.nii.gz')))
+
+            # Crop matching test label with the SAME body bbox (if GT exists)
+            if os.path.exists(lbl_path):
+                lbl = nib.load(lbl_path)
+                cropped_lbl = crop_nifti(lbl, bbox)
+                nib.save(cropped_lbl, os.path.join(output_dir, 'labelsTs', f.replace('.nii.gz', '_0000.nii.gz')))
             
     print("Dataset successfully cropped and saved.")
 
