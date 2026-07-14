@@ -18,7 +18,7 @@ PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="dionisio"
+TRAIN_NODE="hera"          # plain trainer (no heavy DA) → hera; frees dionisio for DA5-iso, runs in parallel
 INFER_NODE="atenea"
 EVAL_NODE=""
 

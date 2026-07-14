@@ -1,24 +1,19 @@
 [project]
-name = "panther-dkfz"
+name = "TFG"
 version = "0.1.0"
-description = "A deep learning model for segmenting pancreatic ductal adenocarcinoma lesions for PANTHER Challenge Task 1 and Task 2."
+description = "Bachelor Thesis Pancreatic Tumor Segmentation Experimentation with nnU-Net and panther challenge codebase on a propietary dataset provided "
 requires-python = "==3.10.*"
-readme = "readme.md"
-license = { text = "Apache-2.0" }
+readme = "README.md"
+license = { text = "GNU General Public License v3.0" }
 authors = [
-    { name = "Maximilian Rokuss", email = "maximilian.rokuss@dkfz-heidelberg.de"},
-    { name = "Omer Faruk Durugol", email = "omer.durugol@std.medipol.edu.tr"},
-    { name = "German Cancer Research Center" }
+    { name = "Marco Girela Vida", email = "marcogirelavida@gmail.com"},
+    { name = "Universidad de Granada" }
 ]
 keywords = [
     'deep learning',
-    'image segmentation',
-    'semantic segmentation',
-    'medical image analysis',
     'medical image segmentation',
-    'tumor lesion',
-    'pancreatic ductal adenocarcinoma',
-    'pancreatic lesion'
+    'semantic segmentation',
+    'pancreatic cancer'
 ]
 dependencies = [
     "torch>=2.1.2,!=2.9.*",
@@ -47,8 +42,8 @@ dependencies = [
 ]
 
 [project.urls]
-homepage = "https://github.com/MIC-DKFZ/panther"
-repository = "https://github.com/MIC-DKFZ/panther"
+homepage = "https://github.com/MarcoGirelaVida/TFG"
+repository = "https://github.com/MarcoGirelaVida/TFG"
 
 [project.scripts]
 nnUNetv2_plan_and_preprocess = "nnunetv2.experiment_planning.plan_and_preprocess_entrypoints:plan_and_preprocess_entry"
@@ -106,7 +101,7 @@ torchvision = "*"
 setuptools = "*"
 
 [tool.pixi.pypi-dependencies]
-panther-dkfz = { path = ".", editable = true }
+TFG = { path = ".", editable = true }
 ipykernel = "*"
 # mlflow is a RUNTIME dependency (trainer mlflow_mixin, evaluate_and_upload.py,
 # rebuild_mlflow_runs.py) — it must live in the default env, not just `dev`.
