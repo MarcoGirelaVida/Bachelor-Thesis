@@ -11,12 +11,6 @@
 # Both use --save_probabilities (saves .npz softmax outputs alongside .nii.gz).
 # TTA (test-time augmentation via mirroring) is enabled by default in nnU-Net.
 #
-# Note on raw image format:
-#   data/raw/ uses rtumXXX.nii.gz (no _0000 channel suffix).
-#   nnUNetv2_predict requires rtumXXX_0000.nii.gz.
-#   This script creates temporary symlink staging directories to bridge the gap,
-#   then removes them after inference completes.
-# ──────────────────────────────────────────────────────────────────────────────
 #SBATCH --job-name=nnunet_infer
 #SBATCH --output=experiments/nnunet/logs/infer_%j.out
 #SBATCH --error=experiments/nnunet/logs/infer_%j.err
@@ -41,16 +35,23 @@ fi
 source "${CONFIG_FILE}"
 
 # Derive the run tag — used to name output directories
-CKPT_NAME="$(basename "${CHECKPOINT}" .pth)"
-RUN_TAG="${DATASET_NAME}__${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
+# Take only best or last, strip both "checkpoint_" and ".pth" from the checkpoint filename
+CKPT_NAME="$(basename "${CHECKPOINT}")"
+CKPT_NAME="${CKPT_NAME/checkpoint_/}"
+CKPT_NAME="${CKPT_NAME/.pth/}"
+RUN_TAG="DS${DATASET_ID}__${TRAINER}__${PLANS}__${CONFIG}__f${FOLD}__${CKPT_NAME}"
 
-# Input: raw images (no _0000 suffix)
-RAW_TEST="${PROJECT_ROOT}/data/raw/imagesTs"
-RAW_TRAIN="${PROJECT_ROOT}/data/raw/imagesTr"
-
-# Staging: nnUNet-format symlinks (rtumXXX_0000.nii.gz)
-STAGING_TEST="${PROJECT_ROOT}/experiments/nnunet/staging/${RUN_TAG}_test"
-STAGING_TRAIN="${PROJECT_ROOT}/experiments/nnunet/staging/${RUN_TAG}_train"
+# Input: raw images 
+# Check whether the user indicated a custom input directory (e.g. for inference on new data). If not, use the default nnU-Net raw data structure.
+INPUT_TEST="${1:-${nnUNet_raw}/${DATASET_NAME}/imagesTs}"
+INPUT_TRAIN="${2:-${nnUNet_raw}/${DATASET_NAME}/imagesTr}"
+# Check input integrity
+if [[ ! -d "${INPUT_TEST}" || ! -d "${INPUT_TRAIN}" ]]; then
+    echo "[ERROR] Input directories not found:"
+    echo "  Test : ${INPUT_TEST}"
+    echo "  Train: ${INPUT_TRAIN}"
+    exit 1
+fi
 
 # Output predictions
 OUTPUT_TEST="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/test"
@@ -75,36 +76,12 @@ if torch.cuda.is_available():
     print(f'  GPU: {torch.cuda.get_device_name(0)}')
 "
 
-# ── Helper: create symlink staging directory ──────────────────────────────────
-make_staging_dir() {
-    local src_dir="$1"
-    local staging_dir="$2"
-    rm -rf "${staging_dir}"
-    mkdir -p "${staging_dir}"
-    for f in "${src_dir}"/*.nii.gz; do
-        local case_id
-        case_id="$(basename "${f}" .nii.gz)"
-        ln -s "${f}" "${staging_dir}/${case_id}_0000.nii.gz"
-    done
-    local n
-    n="$(ls "${staging_dir}" | wc -l)"
-    echo "  Created staging dir: ${staging_dir} (${n} symlinks)"
-}
-
-# ── Helper: cleanup ───────────────────────────────────────────────────────────
-cleanup_staging() {
-    rm -rf "${STAGING_TEST}" "${STAGING_TRAIN}"
-    echo "  Staging dirs removed."
-}
-trap cleanup_staging EXIT
-
 # ── Step 1: Inference on held-out test set (28 cases) ────────────────────────
 echo ""
 echo "[1/2] Inference on held-out test set (data/raw/imagesTs)..."
-make_staging_dir "${RAW_TEST}" "${STAGING_TEST}"
 
 ${PIXI} run nnUNetv2_predict \
-    -i  "${STAGING_TEST}" \
+    -i  "${INPUT_TEST}" \
     -o  "${OUTPUT_TEST}" \
     -d  "${DATASET_ID}" \
     -c  "${CONFIG}" \
@@ -119,10 +96,9 @@ echo "  Test predictions → ${OUTPUT_TEST}"
 # ── Step 2: Inference on full training set (88 cases) ────────────────────────
 echo ""
 echo "[2/2] Inference on full training set (data/raw/imagesTr)..."
-make_staging_dir "${RAW_TRAIN}" "${STAGING_TRAIN}"
 
 ${PIXI} run nnUNetv2_predict \
-    -i  "${STAGING_TRAIN}" \
+    -i  "${INPUT_TRAIN}" \
     -o  "${OUTPUT_TRAIN}" \
     -d  "${DATASET_ID}" \
     -c  "${CONFIG}" \

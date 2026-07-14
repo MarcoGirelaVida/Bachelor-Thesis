@@ -32,7 +32,6 @@ tail -f experiments/nnunet/logs/train_<jobid>.out     # (and .err)
 
 # Lint / format (dev env)
 bin/pixi run -e dev ruff check .
-bin/pixi run -e dev black .
 
 # Run any script/tool inside the env (repo must be first on PYTHONPATH — see below)
 export PYTHONPATH="$(pwd):${PYTHONPATH:-}"
@@ -45,16 +44,15 @@ bin/pixi run nnUNetv2_train ...
 # Sync code + MLflow artifacts between local machine and HPC (run from local)
 ./sync_hpc.sh {pull|push}
 
-# Preprocess a dataset (read-only SBATCH templates; submit directly with sbatch)
-sbatch scripts/slurm/preprocess_median_ds001.sh      # or preprocess_iso_ds001.sh, etc.
+# Preprocess a dataset
+bin/pixi run nnUNetv2_plan_and_preprocess / nnUNetv2_preprocesss ...
+#Preferably ask the user before preprocessing, he prefers to do it manually
 ```
 
 ## Environment & running things
 
 Never rely on a globally-installed `nnunetv2`. Always run through pixi **and** put the repo first
-on `PYTHONPATH` so the project's customized `nnunetv2/` wins over the installed package (the
-installed one returns torch.Tensors from the dataloader, which breaks the old batchgenerators
-transforms):
+on `PYTHONPATH` so the project's customized `nnunetv2/` wins over the installed package.
 
 ```bash
 export PYTHONPATH="$(pwd):${PYTHONPATH:-}"
@@ -63,7 +61,7 @@ bin/pixi run python scripts/...
 bin/pixi shell                  # interactive
 ```
 
-Lint/format (dev feature): `bin/pixi run -e dev ruff check .` and `bin/pixi run -e dev black .`.
+Lint/format (dev feature): `bin/pixi run -e dev ruff check .`
 
 ## The experiment pipeline (primary workflow)
 
@@ -78,8 +76,7 @@ bash scripts/launch.sh <config-file> <step>
   `EXPERIMENT_NAME`, `DATASET_ID/NAME`, `CONFIG` (e.g. `3d_fullres`), `FOLD`, `TRAINER`, `PLANS`,
   `PRETRAINED_WEIGHTS`, `CHECKPOINT`, and SLURM resources (`TRAIN_NODE`, `INFER_NODE`, `*_MEM`,
   `*_TIME`, `N_GPUS`). Read the header comment of each config — it documents the exact recipe.
-- `scripts/slurm/*.sh` — **read-only SBATCH templates** (`train.sh`, `infer.sh`, `evaluate.sh`,
-  `infer_uncertainty.sh`, `preprocess*.sh`). Do not edit these to configure a run; edit the config.
+- `scripts/slurm/*.sh` — **read-only SBATCH templates** (`train.sh`, `infer.sh`, `evaluate.sh`, `infer_uncertainty.sh`). Do not edit these to configure a run; edit the config.
 - `launch.sh` sets the nnU-Net env vars, sources the config, and `sbatch`es the template with the
   right resources. `all` / `infer_evaluate` chain jobs with `--dependency=afterok:` so they run in
   sequence. It also redirects `TMPDIR` to `experiments/tmp` (some nodes have a full local `/tmp`
@@ -100,9 +97,7 @@ experiments/nnunet/nnUNet_results
 ```
 
 Datasets live under those (e.g. `Dataset001_PancreasMultilabel` plain/uncropped, `Dataset002_*`
-cropped, `Dataset003_*`). Note two image-naming conventions: `data/raw/` uses `rtumXXX.nii.gz`
-(no channel suffix), while `nnUNetv2_predict` needs `rtumXXX_0000.nii.gz` — `infer.sh` bridges this
-with temporary symlink staging dirs that it cleans up afterward.
+cropped, `Dataset003_*`).
 
 ## Cross-validation splits (important)
 
@@ -141,10 +136,9 @@ recipes (24 GB `gpu_memory_target` re-plan vs isotropic re-plan).
 - `panther_utilities/` — dataset/label converters (MSD/PANORAMA/PANTHER formats, mha→nifti) and the
   official challenge evaluators (`evaluate_local*.py`).
 - `scripts/analysis/` + `notebooks/00–03_*.ipynb` — per-case analysis, error heatmaps, cross-run
-  comparison, thesis figures (`scripts/generate_thesis_figures.py`).
+  comparison
 - `scripts/predict_with_uncertainty.py` — MC/TTA uncertainty inference (`infer_uncertainty` step).
 - `sync_hpc.sh {pull|push|mlflow}` — rsync code + MLflow artifacts between local machine and HPC
   (run from local; respects `.sync_exclude`).
-- `panther-docs/` — upstream nnU-Net documentation (plans files, ResEnc presets, normalization,
   manual splits, region-based training, etc.).
-- `docs/latex/` — the thesis manuscript.
+- `thesis-latex/latex` — the thesis manuscript.

@@ -92,16 +92,6 @@ Thumbs.db
 # Project-specific
 # ============================================================
 
-# -------------------- Data (heavy files, NOT in git) --------------------
-data/raw/
-data/processed/
-data/cropped/
-data/kits/
-
-# BUT track metadata (splits, hu_ranges, etc.)
-!data/metadata/
-!data/metadata/**
-
 # -------------------- Experiments (generated artifacts) --------------------
 # Ignore generated artifacts (images, checkpoints, predictions) but keep the
 # lightweight JSON configs/metrics and the full MLflow store. The re-include

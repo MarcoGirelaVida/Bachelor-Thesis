@@ -72,7 +72,7 @@ submit_job() {
     local step="$1"
     local dependency="$2"   # "" for no dependency, "afterok:JOBID" otherwise
     local script="${PROJECT_ROOT}/scripts/slurm/${step}.sh"
-
+    local script_args=()  # optional arguments to pass to the script (e.g. input dirs for inference)
     local dep_args=()
     if [[ -n "${dependency}" ]]; then
         dep_args=(--dependency="${dependency}" --kill-on-invalid-dep=yes)
@@ -93,6 +93,10 @@ submit_job() {
             )
             ;;
         infer)
+            # Check if the user has initialize the INPUT_TEST and INPUT_TRAIN variables with a custom input directory for inference, in which case we pass them as arguments. Otherwise, call it without arguments so infer.sh uses the default nnU-Net raw data structure.
+            if [[ -n "${INPUT_TEST:-}" && -n "${INPUT_TRAIN:-}" ]]; then
+                script_args=("${INPUT_TEST}" "${INPUT_TRAIN}")
+            fi
             resource_args=(
                 --nodelist="${INFER_NODE}"
                 --gres="gpu:1"
@@ -136,7 +140,7 @@ submit_job() {
         "${dep_args[@]}" \
         --export=ALL,CONFIG_FILE="${CONFIG_FILE_ABS}",TMPDIR="${shared_tmp}" \
         --chdir="${PROJECT_ROOT}" \
-        "${script}")
+        "${script}" "${script_args[@]}")
 
     echo "${job_id}"
 }

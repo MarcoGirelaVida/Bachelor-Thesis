@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-KFOLD_JSON   = PROJECT_ROOT / "data" / "metadata" / "splits" / "kfold_cv.json"
+KFOLD_JSON = PROJECT_ROOT / "experiments" / "nnunet" / "nnUNet_raw" / "metadata" / "splits" / "kfold_cv.json"
 
 
 def main() -> None:
@@ -112,8 +112,7 @@ def main() -> None:
 
     # ── Write splits_final.json ───────────────────────────────────────────────
     # nnU-Net expects a list of dicts, one per fold, and selects fold N as
-    # splits_final[N]. We therefore write ALL folds from kfold_cv.json in numeric
-    # order so that `nnUNetv2_train -f N` picks the correct stratified fold for ANY
+    # splits_final[N]. We therefore write ALL folds from kfold_cv.json in numeric order so that `nnUNetv2_train -f N` picks the correct stratified fold for ANY
     # N — not just 0.
     #
     # NOTE: the previous version wrote a single-fold list (only the requested

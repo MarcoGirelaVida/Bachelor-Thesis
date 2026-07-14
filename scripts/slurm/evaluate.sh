@@ -31,8 +31,12 @@ source "${CONFIG_FILE}"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
 
-CKPT_NAME="$(basename "${CHECKPOINT}" .pth)"
-RUN_TAG="${DATASET_NAME}__${TRAINER}__${PLANS}__${CONFIG}__fold${FOLD}__${CKPT_NAME}"
+# Must match infer.sh exactly (same RUN_TAG → same predictions/ dir).
+# Strip both "checkpoint_" and ".pth" from the checkpoint filename.
+CKPT_NAME="$(basename "${CHECKPOINT}")"
+CKPT_NAME="${CKPT_NAME/checkpoint_/}"
+CKPT_NAME="${CKPT_NAME/.pth/}"
+RUN_TAG="DS${DATASET_ID}__${TRAINER}__${PLANS}__${CONFIG}__f${FOLD}__${CKPT_NAME}"
 
 PRED_TEST="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/test"
 PRED_TRAIN="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/train"
