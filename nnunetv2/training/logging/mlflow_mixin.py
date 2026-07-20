@@ -219,7 +219,9 @@ def mlflow_on_epoch_end(trainer: "nnUNetTrainer") -> None:
         return
 
     epoch = trainer.current_epoch
-    log = trainer.logger.my_fantastic_logging
+    # v2.8.1: trainer.logger is a MetaLogger wrapper; the per-epoch dict now
+    # lives on its inner LocalLogger (was directly on the logger in <=v2.6.4).
+    log = trainer.logger.local_logger.my_fantastic_logging
 
     metrics: dict = {
         "train_loss":    float(np.round(log["train_losses"][-1], 6)),

@@ -17,6 +17,10 @@ PLANS="ResEncLISO"
 PRETRAINED_WEIGHTS=""
 CHECKPOINT="checkpoint_best.pth"
 
+# This fold has no .mlflow_run_id (training predates the persistent-run-id
+# mechanism), so evaluate must open a fresh MLflow run rather than append.
+EVAL_FRESH_RUN=1
+
 # ── Compute resources ─────────────────────────────────────────────────────────
 TRAIN_NODE="hera"          # 24GB. iso ResEnc = full-3D DA (CPU-heavy) → needs many cores
 INFER_NODE="atenea"

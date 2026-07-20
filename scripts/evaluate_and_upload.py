@@ -62,10 +62,13 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from evaluate_panther_metrics import evaluate, CLASS_NAMES  # noqa: E402
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-DATA_ROOT  = PROJECT_ROOT / "data"
-SPLITS_DIR = DATA_ROOT / "metadata" / "splits"
-GT_TEST    = DATA_ROOT / "raw" / "labelsTs"
-GT_TRAIN   = DATA_ROOT / "raw" / "labelsTr"
+# The `data/` folder was moved into the nnU-Net raw tree (commit 049c5190):
+# splits now live under nnUNet_raw/metadata, and ground-truth labels are
+# per-dataset at nnUNet_raw/<DATASET_NAME>/labelsT{s,r} (GT_TEST/GT_TRAIN are
+# therefore derived inside main() once the dataset name is known).
+NNUNET_RAW = Path(os.environ.get(
+    "nnUNet_raw", PROJECT_ROOT / "experiments" / "nnunet" / "nnUNet_raw"))
+SPLITS_DIR = NNUNET_RAW / "metadata" / "splits"
 KFOLD_JSON = SPLITS_DIR / "kfold_cv.json"
 
 CATEGORY_SPLIT_FILES = {
@@ -256,13 +259,22 @@ def main() -> None:
         / f"fold_{args.fold}"
     )
 
+    # Ground-truth labels live inside the dataset's raw folder (per-dataset since
+    # the data-folder move); resolve them from the same dataset name as fold_dir.
+    gt_test  = NNUNET_RAW / dataset_dir_name / "labelsTs"
+    gt_train = NNUNET_RAW / dataset_dir_name / "labelsTr"
+    for gt, name in [(gt_test, "labelsTs"), (gt_train, "labelsTr")]:
+        if not gt.is_dir():
+            print(f"[ERROR] Ground-truth {name} not found: {gt}", file=sys.stderr)
+            sys.exit(1)
+
     # ── 1. Compute per-case metrics for both prediction sets ──────────────────
     print("\n[1/4] Computing metrics on held-out test set (28 cases)...")
-    test_results = evaluate(pred_test_dir, GT_TEST, labels, verbose=False)
+    test_results = evaluate(pred_test_dir, gt_test, labels, verbose=False)
     print(f"      → {test_results['n_cases']} cases evaluated.")
 
     print("\n[2/4] Computing metrics on full training set (88 cases)...")
-    train_results = evaluate(pred_train_dir, GT_TRAIN, labels, verbose=False)
+    train_results = evaluate(pred_train_dir, gt_train, labels, verbose=False)
     print(f"      → {train_results['n_cases']} cases evaluated.")
 
     # ── 2. Load fold and category assignments ─────────────────────────────────

@@ -66,10 +66,32 @@ def load_seg(path: Path):
     return arr, spacing
 
 
+def canonical_case_id(filename: str) -> str:
+    """Case ID for matching: strip .nii.gz and an optional trailing _0000
+    channel suffix. nnU-Net predictions are written as `<case>.nii.gz`, but some
+    raw label folders carry the image-channel suffix (`<case>_0000.nii.gz`);
+    canonicalising both sides lets them pair regardless of that inconsistency."""
+    stem = filename.replace(".nii.gz", "")
+    if stem.endswith("_0000"):
+        stem = stem[: -len("_0000")]
+    return stem
+
+
+def resolve_case_path(directory: Path, case_id: str) -> Path:
+    """Return the actual file in `directory` for a canonical `case_id`, tolerating
+    the optional `_0000` suffix (see canonical_case_id). `case_id` is already
+    canonical, so the on-disk file may be `<case_id>.nii.gz` OR `<case_id>_0000.nii.gz`."""
+    for suffix in ["", "_0000"]:
+        candidate = directory / f"{case_id}{suffix}.nii.gz"
+        if candidate.exists():
+            return candidate
+    raise NotImplementedError
+
+
 def discover_cases(pred_dir: Path, gt_dir: Path) -> list[str]:
-    """Return sorted list of case IDs present in both directories."""
-    pred_ids = {f.name.replace(".nii.gz", "") for f in pred_dir.glob("*.nii.gz")}
-    gt_ids   = {f.name.replace(".nii.gz", "") for f in gt_dir.glob("*.nii.gz")}
+    """Return sorted list of canonical case IDs present in both directories."""
+    pred_ids = {canonical_case_id(f.name) for f in pred_dir.glob("*.nii.gz")}
+    gt_ids   = {canonical_case_id(f.name) for f in gt_dir.glob("*.nii.gz")}
     matched  = sorted(pred_ids & gt_ids)
     return matched
 
@@ -180,8 +202,8 @@ def evaluate(
     per_case: dict[str, dict[int, dict]] = {}
 
     for case_id in cases:
-        pred_arr, pred_spacing = load_seg(pred_dir / f"{case_id}.nii.gz")
-        gt_arr,   gt_spacing   = load_seg(gt_dir   / f"{case_id}.nii.gz")
+        pred_arr, pred_spacing = load_seg(resolve_case_path(pred_dir, case_id))
+        gt_arr,   gt_spacing   = load_seg(resolve_case_path(gt_dir,   case_id))
 
         if pred_arr.shape != gt_arr.shape:
             raise ValueError(

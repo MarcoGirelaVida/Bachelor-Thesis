@@ -20,6 +20,11 @@ PIXI="${PROJECT_ROOT}/bin/pixi"
 # returns torch.Tensors from nnUNetDataLoader, incompatible with old batchgenerators transforms.
 export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
 
+# Disable torch.compile: the pixi env has no Triton, and on older nodes (e.g.
+# dionisio, GLIBC 2.31) the inductor backend fails with `GLIBC_2.34 not found`.
+# nnU-Net checks this env var via _do_i_compile(). See slurm-training-pitfalls #1.
+export nnUNet_compile=0
+
 # ── Set nnUNet env vars FIRST so configs can reference ${nnUNet_results} ──────
 export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
 export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"

@@ -66,6 +66,15 @@ if [[ ! -d "${PRED_TRAIN}" ]]; then
     exit 1
 fi
 
+# Opt-in: create a NEW MLflow run instead of appending to the training run.
+# Needed when the fold has no .mlflow_run_id (e.g. training predates the
+# persistent-run-id mechanism or the file was cleaned). Set EVAL_FRESH_RUN=1
+# in the config to enable.
+EVAL_EXTRA_FLAGS=()
+if [[ "${EVAL_FRESH_RUN:-0}" == "1" ]]; then
+    EVAL_EXTRA_FLAGS+=(--fresh_run)
+fi
+
 ${PIXI} run python scripts/evaluate_and_upload.py \
     --pred_test      "${PRED_TEST}" \
     --pred_train     "${PRED_TRAIN}" \
@@ -74,7 +83,8 @@ ${PIXI} run python scripts/evaluate_and_upload.py \
     --config         "${CONFIG}" \
     --plans          "${PLANS}" \
     --checkpoint     "${CKPT_NAME}" \
-    --dataset_name   "${DATASET_NAME}"
+    --dataset_name   "${DATASET_NAME}" \
+    "${EVAL_EXTRA_FLAGS[@]}"
 
 echo ""
 echo "============================================================"

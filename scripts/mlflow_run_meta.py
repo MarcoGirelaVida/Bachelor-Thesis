@@ -26,12 +26,16 @@ TAGS    (categorical / searchable):
 """
 
 import json
+import os
 from pathlib import Path
 
 import torch
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-KFOLD_JSON   = PROJECT_ROOT / "data" / "metadata" / "splits" / "kfold_cv.json"
+# Splits moved into the nnU-Net raw tree (commit 049c5190); honour $nnUNet_raw.
+_NNUNET_RAW  = Path(os.environ.get(
+    "nnUNet_raw", PROJECT_ROOT / "experiments" / "nnunet" / "nnUNet_raw"))
+KFOLD_JSON   = _NNUNET_RAW / "metadata" / "splits" / "kfold_cv.json"
 
 # Encoder stages of the pretrained backbone (Dataset999), measured.
 PRETRAINED_STAGES = 6
