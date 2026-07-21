@@ -394,6 +394,24 @@ class nnUNetTrainer1e3_200e_polylrlin(nnUNetTrainerDualVal):
         self.lr_scheduler = PolyLRScheduler_lin_warmup(self.optimizer, self.initial_lr, warmup_steps=50, max_steps=self.num_epochs)    
         return self.optimizer, self.lr_scheduler
     
+class nnUNetTrainer1e3_250e_polylrlin(nnUNetTrainerDualVal):
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
+        self.num_epochs = 250
+
+    def configure_optimizers(self):
+        self.optimizer = torch.optim.SGD(self.network.parameters(), self.initial_lr, weight_decay=self.weight_decay,
+                                    momentum=0.99, nesterov=True)
+
+        self.print_to_log_file("Using custom LR scheduler: PolyLRScheduler_lin_warmup")
+        # warmup_steps=50 → 20% of 250 epochs ramping up, protecting the pretrained
+        # encoder from the fresh seg-head's early gradients before poly decay begins.
+        self.lr_scheduler = PolyLRScheduler_lin_warmup(self.optimizer, self.initial_lr, warmup_steps=50, max_steps=self.num_epochs)
+        return self.optimizer, self.lr_scheduler
+
+
 class nnUNetTrainer1e3_300e_polylrlin(nnUNetTrainerDualVal):
     def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
                  device: torch.device = torch.device('cuda')):
@@ -517,6 +535,25 @@ class nnUNetTrainer1e3_250e_DA5(nnUNetTrainerDualVal_DA5):
 
         self.initial_lr = 1e-3
         self.num_epochs = 250
+
+
+class nnUNetTrainer1e3_250e_DA5_polylrlin(nnUNetTrainerDualVal_DA5):
+    """DA5 augmentation (from nnUNetTrainerDualVal_DA5) + linear-warmup PolyLR.
+    The warmup matters more here than for from-scratch: DA5's heavy augmentation
+    plus a fresh seg-head produces noisy early gradients on the pretrained encoder."""
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
+        self.num_epochs = 250
+
+    def configure_optimizers(self):
+        self.optimizer = torch.optim.SGD(self.network.parameters(), self.initial_lr, weight_decay=self.weight_decay,
+                                    momentum=0.99, nesterov=True)
+
+        self.print_to_log_file("Using custom LR scheduler: PolyLRScheduler_lin_warmup")
+        self.lr_scheduler = PolyLRScheduler_lin_warmup(self.optimizer, self.initial_lr, warmup_steps=50, max_steps=self.num_epochs)
+        return self.optimizer, self.lr_scheduler
 
 
 class nnUNetTrainer1e3_300e_DA5(nnUNetTrainerDualVal_DA5):

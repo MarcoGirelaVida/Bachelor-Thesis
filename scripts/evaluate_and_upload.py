@@ -434,6 +434,10 @@ def main() -> None:
         exp_name = args.dataset_name or fold_dir.parents[1].name
         mlflow.set_experiment(exp_name)
         run_name = f"{args.trainer}__{args.plans}__{args.config}__fold{args.fold}"
+        # Distinguish non-best checkpoints (e.g. final) so a fresh-run eval of the
+        # final checkpoint is not name-identical to the best-checkpoint run.
+        if args.checkpoint not in ("best", "checkpoint_best"):
+            run_name += f"__{args.checkpoint}"
         ctx = mlflow.start_run(run_name=run_name)
         print(f"\n[4/4] Creating fresh MLflow run in experiment '{exp_name}'...")
     else:
