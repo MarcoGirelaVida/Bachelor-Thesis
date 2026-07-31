@@ -1,0 +1,50 @@
+{
+  "subset": "trainval_phase_arterial",
+  "note": "Fold 0 val filtered to phase=Arterial (4 cases, unbiased).",
+  "n_cases": 4,
+  "foreground_mean": {
+    "mean_dice": 0.7676582471406193,
+    "mean_nsd5": 0.8688633516320624,
+    "mean_hd95": 40.92273589027674,
+    "mean_masd": 32.70154815005239,
+    "volume_rmse": 5630.492907263406
+  },
+  "per_class": {
+    "1": {
+      "mean_dice": 0.8654355553186887,
+      "mean_nsd5": 0.9480587662110933,
+      "mean_hd95": 7.103146900119957,
+      "mean_masd": 0.9715140437896574,
+      "volume_rmse": 7532.868093418402,
+      "n_cases": 4,
+      "n_valid": 4
+    },
+    "2": {
+      "mean_dice": 0.48559476210304575,
+      "mean_nsd5": 0.647983072110017,
+      "mean_hd95": 135.04084120443162,
+      "mean_masd": 127.72285852806102,
+      "volume_rmse": 3942.4501014714256,
+      "n_cases": 4,
+      "n_valid": 4
+    },
+    "3": {
+      "mean_dice": 0.8997630907445159,
+      "mean_nsd5": 0.9480808375733143,
+      "mean_hd95": 11.422806786342996,
+      "mean_masd": 0.947083245867434,
+      "volume_rmse": 3197.046807204107,
+      "n_cases": 4,
+      "n_valid": 4
+    },
+    "4": {
+      "mean_dice": 0.8198395803962268,
+      "mean_nsd5": 0.9313307306338249,
+      "mean_hd95": 10.1241486702124,
+      "mean_masd": 1.1647367824914063,
+      "volume_rmse": 7849.606626959688,
+      "n_cases": 4,
+      "n_valid": 4
+    }
+  }
+}
