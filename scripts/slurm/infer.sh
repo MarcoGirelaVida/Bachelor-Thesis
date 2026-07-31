@@ -22,6 +22,11 @@ set -euo pipefail
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
 
+# Repo first on PYTHONPATH so the customized nnunetv2/ wins over the installed
+# package. Without this, trainers that import repo-only symbols (e.g. the finetuning
+# variants' PolyLRScheduler_lin_warmup) fail to load against the stale site-packages.
+export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
+
 export nnUNet_raw="${PROJECT_ROOT}/experiments/nnunet/nnUNet_raw"
 export nnUNet_preprocessed="${PROJECT_ROOT}/experiments/nnunet/nnUNet_preprocessed"
 export nnUNet_results="${PROJECT_ROOT}/experiments/nnunet/nnUNet_results"

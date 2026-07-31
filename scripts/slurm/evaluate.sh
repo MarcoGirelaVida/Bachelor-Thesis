@@ -31,6 +31,11 @@ source "${CONFIG_FILE}"
 PROJECT_ROOT="${SLURM_SUBMIT_DIR}"
 PIXI="${PROJECT_ROOT}/bin/pixi"
 
+# Repo first on PYTHONPATH so the customized nnunetv2/ wins over the installed
+# package (matches train.sh/infer.sh). Prevents repo-only symbols from resolving
+# against a stale site-packages install.
+export PYTHONPATH="${PROJECT_ROOT}:${PYTHONPATH:-}"
+
 # Must match infer.sh exactly (same RUN_TAG → same predictions/ dir).
 # Strip both "checkpoint_" and ".pth" from the checkpoint filename.
 CKPT_NAME="$(basename "${CHECKPOINT}")"

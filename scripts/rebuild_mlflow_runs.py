@@ -38,6 +38,37 @@ mlflow.set_tracking_uri(f"file://{PROJECT_ROOT}/experiments/mlruns")
 client = mlflow.tracking.MlflowClient()
 
 
+def recover_runtime_params(fold_dir: Path, config: str) -> dict:
+    """Recover params the live training mixin logs but that the checkpoint alone
+    lacks (spacing, gpu, ...), from the trainer's on-disk snapshots:
+
+      - fold_dir/debug.json         -> runtime facts written at train time:
+                                       gpu_name, batch_size, weight_decay,
+                                       oversample_foreground_percent, hostname, ...
+      - fold_dir.parent/plans.json  -> configurations[config]: spacing, network arch,
+                                       pool_op_kernel_sizes, n_conv_per_stage_*, ...
+
+    Keys and value FORMATS must match nnunetv2/training/logging/mlflow_mixin.py so
+    reconstructed historical runs share one schema with future live runs (see the
+    "one canonical schema, three producers" rule in scripts/mlflow_run_meta.py).
+    """
+    debug_path = fold_dir / "debug.json"
+    plans_path = fold_dir.parent / "plans.json"
+    dbg = json.load(open(debug_path)) if debug_path.exists() else {}
+    plans = json.load(open(plans_path)) if plans_path.exists() else {}
+    cfg = plans.get("configurations", {}).get(config, {})
+    out: dict = {}
+    # TODO(human): populate `out` with the recoverable params, mirroring the live
+    # mixin's keys & formats (mlflow_mixin.py ~lines 166-205). At minimum:
+    #   - "spacing": from cfg["spacing"], formatted exactly like the mixin
+    #                (str([round(float(s), 4) for s in cfg["spacing"]]))
+    #   - "gpu":     from dbg["gpu_name"]
+    # Decide which of the other config/runtime params to include for full parity
+    # (e.g. batch_size, weight_decay, oversample_foreground_percent, network arch).
+    # Guard every field: some debug.json/plans.json may lack keys.
+    return out
+
+
 def main() -> None:
     for pred_dir in sorted(PRED_ROOT.iterdir()):
         if not pred_dir.is_dir():
@@ -96,6 +127,9 @@ def main() -> None:
             if initial_lr is not None:
                 # match the live mixin's format (plain float, e.g. 0.001) for consistency
                 params["initial_lr"] = round(float(initial_lr), 6)
+            # backfill live-mixin-only params (spacing, gpu, ...) from on-disk snapshots
+            # so rebuilt runs stop missing them; explicit keys above win over recovered ones
+            params = {**recover_runtime_params(fold_dir, config), **params}
             mlflow.log_params(params)
 
             # TAGS (categorical)
