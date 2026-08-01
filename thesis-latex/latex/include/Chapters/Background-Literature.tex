@@ -360,12 +360,56 @@ But, essentially, we need to map the tumor and adjacent structures precisely to 
     \label{fig:radiotherapy}
 \end{figure}
 
-\subsection{Technical background}
+\section{Technical background}
+\subsection{Mathematical Modeling of Segmentation Problem}
+The first step in order to solve a problem with Machine Learning techniques is to stablish a mathematical model of the problem with which be able to operate:
+\begin{enumerate}
+    \item Abstraction 1: Scans as 3D Matrix: The first obvious abstraction we need is to represent the images as a matrix of values. In the case of CT scans, each voxel (3D pixel) in the image will be represented by its Hounsfield Unit (HU) value. Therefore, a CT scan can be represented as a 3D matrix $X \in \mathbb{R}^{H \times W \times D}$ where $H$ is the height, $W$ is the width, and $D$ is the depth (number of slices) of the scan.
+    \item Abstraction 2: Segmentation as Classification: The second abstraction is to represent the segmentation problem as a classification problem. We want to find an association from each voxel in the 3D matrix to a label that represents the structure it belongs to, in our case: pancreas, tumor, vein, artery, and background. Mathematically it can be express as function $f(x)$ that maps a set of coordinates to a set of labels:
+    \begin{equation*}
+        f: \mathbb{R}^3 \rightarrow \{0, 1, \dots, C\}
+    \end{equation*}
+    where $C$ is the number of classes (in our case 4: pancreas, tumor, vein, artery) and 0 represents the background.
+    Therefore, the output of the segmentation model will be of the shape:
+    \begin{equation*}
+        Y \in \{0, 1, \dots, C\}^{H \times W \times D}
+    \end{equation*}
+    Where each voxel in the output matrix $Y$ corresponds to a voxel in the input matrix $X$ and contains the predicted label for that voxel.
+\end{enumerate}
+In the literature, this model of the segmentation problem is referred as \textit{semantic segmentation} as it does not distinguish between different instances of the same class (for example, if there are two tumors in the same scan, they will be labeled with the same class label). This is in contrast to \textit{instance segmentation}, where each instance of a class is assigned a unique label. In our case, we are not interestend in semantic segmentation (nor would be capable to do it given our labels format) as distinguishing between different instances of the same structure does not provide any relevant information for the diagnosis or treatment of pancreatic cancer.
 
-In essence a semantic segmentation just defines a classification of a series of possible labels to each pixel (for 2d) or voxel (for 3d). Mathematically it can be express as function $f(x)$ that maps a set of coordinates to a set of labels:
-\begin{equation*}
-    f: \mathbb{R}^3 \rightarrow \{0, 1, \dots, C\}
-\end{equation*}
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[every node/.style={draw=none}]
+        % Input: CT Scan
+        \node (ctscan) [minimum height=2.5cm] {\includegraphics[height=2.5cm]{figure/Chapter1/rtum006-womask.png}};
+        \node (ctscan_label) [below=0.3cm of ctscan] {$X \in \mathbb{R}^{H \times W \times D}$};
+
+        % Arrow 1
+        \node (arrow1) [right=0.3cm of ctscan, minimum width=0pt] {$\rightarrow$};
+
+        % Classification Model
+        \node (model) [right=0.8cm of arrow1, draw, rounded corners, fill=white, align=center, minimum width=2cm, minimum height=1cm] {Classification\\Model};
+        \node (model_f) [below=0.3cm of model] {$f$};
+
+        % Arrow 2
+        \node (arrow2) [right=0.3cm of model, minimum width=0pt] {$\rightarrow$};
+
+        % Output: Segmentation
+        \node (seg) [right=0.8cm of arrow2, minimum height=2.5cm] {\includegraphics[height=2.5cm]{figure/Chapter2/rtum0813d-crop.png}};
+        \node (seg_label) [below=0.3cm of seg] {$Y \in \{0, 1, \dots, C\}^{H \times W \times D}$};
+    \end{tikzpicture}
+    \caption{Diagram illustrating the mathematical model of the segmentation problem. Self-made.}
+    \label{fig:segmentation_pipeline}
+\end{figure}
+
+\section{State of the Art in Medical Semantic Segmentation}
+\subsection{Alvaro's Work on this Dataset}
+The only and therefore most valuable work that worked on exactly the same problem (same dataset, same labels, same computational resources, same goal) is the one done by \textcite{lopezAnalisisAvanzadoImagenes} during his Bachelor Thesis in 2025 which served as the motivation to this Thesis as a continuation. It is worth to dedicate a subsection to summarize the scope and results of his research.
+
+His strategy was empirically testing multiple generally manually setted configurations
+\subsection{nn-Unet framework}
+
 \section{General Segmentation}
 \section{Segmentation in Medical Images}
 \section{Segmentation of the Pancreas}
