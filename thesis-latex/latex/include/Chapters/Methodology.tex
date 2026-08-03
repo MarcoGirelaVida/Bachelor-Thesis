@@ -26,10 +26,7 @@
 \subsection{Dataset Context}
 The dataset used in this work is a private clinical collection provided by the
 Hospital Universitario Clínico San Cecilio (Granada, Spain), originally compiled
-as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.
-It consists of 116 abdominal CT volumes acquired across multiple patients and
-contrast phases, of which 88 are used for training and 28 constitute a
-held-out test set that is never used during model development.
+as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.                          
 
 % TODO: add ethics/anonymisation statement if required by your faculty
 
@@ -430,5 +427,24 @@ Indeed, the results as we will see in the next chapter, proved that that concern
     \item In response to the re-distributed train-test split. It would have being technically ideally, but doing so would not have let us compare Alvaro's results. That comparison is an essential part of this thesis as we are building on his work and he did a significant amount of valuable experiments \textit{on the exact same problem}. Modifing a significant part of the evaluation without re-doing the experiments would invalidate almost any performance difference claim. This is specially true if we take into account that the performance gains between models are usually very small (<5\%) when comparing already state-of-the-art settings and given the high variability characteristic of the original test set.
     \item The extra 28 cases might be somewhat unbalanced, slightly harder, and proner to variability, but the difference is still bearable. The results, even with more variability and some unexected results, clearly correlate with validation. High performance gains in validation are reflected in test.
     \item Having a slightly unbalanced and harder test set, even if not representative of the underlying distribution, might be a \textit{valid and even possitive} evaluation strategy as long as we conceive it as \textit{evaluating the model behavor against a subset of harder unknown cases produced by the same distribution} (like a worst case scenario) rather than a simulation of the real distribution like usual test sets do. This is specially relevant in the context of pancreatic cancer, where sensitivity (performing decently even in the most difficult cases) is way more relevant than precission: A highly sensitive model can perform reliable screenings without supervision which would save radiologist a lot of time (the main goal), and spend the extra time refining the segmentation if needed for treatments like surgery.
-    \item And finally, a maybe more controversial statement: Having a proper test set is not \textit{so} relevant. The decissions regarding architecture selection, preprocessing settings, hyperparameters election etc. Are not (and should never be) taken by the test results but by the evaluation results. The test results are only relevant in the final analysis stage, where we validate wether your choosen model has actually generalized using unknown data from ideally, the same distribution. Having a non-representative test set leads to an unreliable evaluation of the final model performance (which indeed we can diagnose like we did before comparing with a proper validation set), but does not invalidate the model and more importantly, the model selection methodology.
+    \item And finally, a maybe more controversial statement: Having a proper test set is not \textit{so} relevant. The decissions regarding architecture selection, preprocessing settings, hyperparameters election etc. Are not (and should never be) taken by the test results but by the evaluation results. The test results are only relevant in the final analysis stage, where we validate wether your choosen model has actually generalized using unknown data from ideally, the same distribution. Having a non-representative test set leads to an unreliable evaluation of the final model performance (which indeed we can diagnose like we did before comparing with a proper validation set), but does ot invalidate the model and more importantly, the model selection methodology.
 \end{enumerate}
+
+
+
+\section{Implementation}
+Due to the continuist nature of the project, the codebase was never developed from scratch but from mix of already mature codebases with personal modifications. This lead to major design and compatibility challenges that can be reflected by the multiple radical updates it suffers:
+
+\paragraph{Alvaro's Partial Fork} At first it was partial fork of \textcite{lopezAnalisisAvanzadoImagenes} codebase, taking the overall training pipeline and removing all the manual architectures as well as experiment's specific scripts and code. With this codebase just a few methodologically flawed (and thus not included in the results) experiments were made.
+
+\paragraph{nn-Unet plus Alvaro's hybrid} After the progressive understanding of the state of the art, using nn-Unet framework as the configurations starting point seemed like the only sensible approach. This is due to the empirically and theoretically proved superiority of nn-Unet heuristic-based decissions over manual ones. In consecuence, I tried to merge the nn-unet codebase with our personal pipeline.
+
+This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally setted parameters very difficult without breaking or corrupting the heuristic decissions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10 thousand lines of complex code.
+
+\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically design for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w&b}.
+
+As an alternative, I opted for creating a fork of the MICCAI 2025 Panther challenge winner \textcite{MICDKFZPanther2026} for MRI pancreatic cancer segmentation, which is probably the best represention of the current state-of-the-art in pancreatic cancer segmentation.
+
+This codebase was at the same time a fork of nn-Unet repository with minor modifications: a few customized trainers and learning rate schedulers plus a valuable collection of evaluation scripts provided by the MICCAI challenge.
+
+This codebase was the one used for almost all the experiments. Some manually implemented loss functions and trainers were added to the 
