@@ -53,6 +53,241 @@ These are three variants of the DA5 suite that modify the interpolation strategi
     \item DA5Segord0: Uses bicubic interpolation for the image and nearest neighbour for labels. Gives us realistic smooth CT images and also ensures that label boundaries remain strictly categorical (avoiding fractional labels voxels in the borders).
 \end{itemize}
 As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using nearest neighbour interpolations reduce boundaries artifacts which leads to a better boundary detection (lower values in the distance metrics like hausdorff distance and mean average surface distance). While on the other hand, bicubic interpolations produce more realistic transformations, which leads to a more realistic anatomical understanding and therefore better results in the volume metrics (dice, surface dice).
+\section{Preprocessing}
+\subsection{Volumes Cropping}
+\subsubsection{Background}
+One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximatelly -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
+\subsubsection{Motivation, Hypothesis}
+The reasons that motivate this cropping are the following:
+\begin{enumerate}
+    \item The sliding window inference does not distinguish between air patches and tissue patches. Even if it forces a portion of foreground patches, the rest of the patches are sampled randomly. Therefore, having more airspace increase the probability of pooling mostly air patches, which does not contribute to the anatomical learning and consume training time.
+    
+    Making the network see empty patches can be useful to make it understand how to react to air. Nevertheless, cropping to the bounding box of the relevant tissue would not remove all the air voxels and therefore the network would still see some air-dominated patches from which to learn.
+    \item There is an asymmetry in the location of this airspace. Due to the nature of abdominal CT scans, the Z axis is cropped before being able to see any airspace (it is only above the head and below the feet). But in the X and Y axis the volume is surounded by air. This asymmetry can lead to a bias in the heurisitc rules of nn-Unet.
+    
+    First, by making it think that the volume has a more anisotropic nature than it actually has, making it take suboptimal decisions regarding the patch size, spacing and network architecture.
+
+    And second, making it think that a patch size covers less anatomical context than it actually does, which can lead to a suboptimal allocation of resources (patch size, spacing and network architecture) trying to compensate for an apparent lack of context. 
+\end{enumerate}
+\subsubsection{Experiment Proposal}
+\paragraph{Proposed Cropping}
+In order to fix this, we propose a method to crop the volumes to the bounding box of the relevant tissue without any prior knowledge about the volume. The method is as follows:
+\begin{itemize}
+    \item Flag the voxels that are below certain threshold and create a binary mask with them.
+    \item Apply a largest connected component analysis to the binary mask and keep only the largest component. This way we can remove airspace or low-density liquids or tissue that might be inside the body (cysts, certain type of tumors, lungs, etc.)
+    \item Compute the bounding box of the largest connected component and crop the volume to that bounding box.
+\end{itemize}
+You may think this can be a dangerous procedure: choosing a threshold that is too high can lead to removing relevant tissue. But in practice, thanks to the largest connected component step, even if we select a threshold that is way above the usual air values (e.g between 0 and -500)\footnote{Remember that 0 is the density of water, only some fat tissue and lungs have densities below it.}, the only tissue that we end up removing is, at most, part of the epidermis. Which is not anatomically relevant for the segmentation of pancreas, but in exchange, we ensure that all the air voxels get removed. 
+
+\paragraph{Labels-Based Cropping Experiment}
+We also wanted to test whether a even more aggresive cropping, removing also real tissue intentionally just to keep only the anatomically relevant tissue would be beneficial.
+
+In order to do it, we propose to crop the volumes to the bounding box of the labels with a margin of 30 voxels. This way we ensure that we keep all the relevant tissue and some context around it.
+
+This is not a methodologically sound approach, as \textit{we are doing an indirect data leakeage} from the labels to the input, but we conceved it as an upper bound of how much performance we could gain at most doing a more aggresive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
+
+In order to test this hypothesis, we trained the same model with in four cropped versions of the dataset.
+\begin{itemize}
+    \item No cropping, the original dataset.
+    \item Cropping with a threshold of -500 HU.
+    \item Cropping with a threshold of 0 HU.
+    \item Labels-based cropping with a margin of 30 voxels.
+\end{itemize}
+Even if all this cropping techniques can be applied to any new input case, we also wanted to know wether the model would be able to generalize to the original dataset if it was trained with a cropped version of it. Therefore, we tested the four models both on their respective cropped versions of the test set and on the original test set without any cropping.
+Figure~\ref{fig:cropping_comparison} illustrates the effect of the four strategies on a single axial slice, and Table~\ref{tab:cropping_volumes} quantifies it over the whole training set.
+
+You might see in Table~\ref{tab:cropping_volumes} that, as predicted, cropping the volumes also makes the volumes more isotropic, since all the air is found in the in-plane axis.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/cropping_comparison.png}
+\caption{Same axial slice of patient \texttt{rtum017} under the four cropping
+strategies. All panels are rendered at the same physical scale and intensity window.
+\\ The $-500$\,HU threshold keeps the whole subcutaneous fat (which is useless for the segmentation) while the $0$\,HU threshold crops this fat, producing a noticeably smaller bounding box.\\ This case was specifically selected as the one
+maximising the volume cropped in each step for illustrative purposes.}
+\label{fig:cropping_comparison}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Dataset} & \textbf{Mean Size} & \textbf{Volume} & \textbf{Factor} & \textbf{Anisotropy} \\
+ & \textbf{(Z,Y,X)} & \textbf{(MVox)} & \textbf{smaller} & \textbf{(min/max)} \\
+\midrule
+DS001 (Original)        & 100x512x512 & 26.3 & ---                              & \cellcolor{blue!10}0.278 \\
+DS002 (Crop $-500$\,HU) & 100x329x443 & 14.6 & $1.8\times$   & \cellcolor{blue!35}0.323 \\
+DS004 (Crop $0$\,HU)    & 100x298x397 & 12.0 & $2.2\times$   & \cellcolor{blue!58}0.361 \\
+DS003 (Label crop)      & 100x168x227 &  3.9 & $6.8\times$                      & 0.625 \\
+\bottomrule
+\end{tabular}
+\caption{Mean field of view of each dataset variant, averaged over the 88 training cases.\\
+\emph{Volume} is the mean number of voxels per volume in megavoxels, and \emph{factor smaller} is the resulting volume saving with respect to the uncropped DS001. \emph{Anisotropy} is the ratio between the smallest and the largest axis (in mm).}
+\label{tab:cropping_volumes}
+\end{table}
+\subsection{Spacing}
+\subsubsection{Background and Motivation}
+What makes a dataset anisotropic or isotropic in practice is not so much the spacing or size of the volume, but rather wether the network sees, approximately, the same ammount of anatomical context in each axis. If a patch has the same size in each axis, but the spacing is too different, the network will see a disproportionatelly ammount of broad context in one axis and a lot of narrow context in the others.
+
+Ideally a dataset would have equal spacing in all axis and we would take patches with the same size in each axis. In practice, at least abdominal CT scans tend to have a coarse spacing in the Z axis and a fine spacing in the X and Y axis, which lead to multiple problems:
+\begin{enumerate}
+    \item If we use 3D convolutions directly thorough all the encoder stages, the anisotropic nature of the volumes makes the network see a different context in each axis. This lead to a corrupted features extraction, combining information from different anatomical context.
+    \item If the smallest axis is too small, the pooling operations of each encoder stage can end up with a feature map that is too small in that axis or even disappear.
+    \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021}.
+    \item If we decide to resample the volumes to simulate an isotropic nature, we are introducing interpolation artifacts. In highly anisotropic volumes where there is a big distance between slices, or in cases where the Z intensities evolve too fast or not linearly, this information will be mostly fake and can be detrimental for the segmentation.
+\end{enumerate}
+
+\subsubsection{Hypothesis}
+Knowing that what we actually need is having the same ammount of anatomical context in each axis, we can do some tricks to try to fix this problem, there are two main approaches:
+\begin{enumerate}
+    \item Resample (doing interpolation) the volumes and labels to a different spacing, close to isotropic, and then take patches with approximatelly the same size.
+    
+    This way we would be using the same amount of information in each axis. Although part of the fine information in the coarse axis is approximated. If that information actually progress similarly to the interpolation prediction, then most of it will be true, otherwise we would be introducing fake information.
+
+    \item Don't resample (or at least not too much) and, at the fine levels, assume the lack of information of the coarse axis: The network does not downsample at those levels, effectively it behaves like a 2D convolution.
+    
+    On the other size, balance it in the coarse levels by making the patches bigger in the fine levels, so that the patches cover the same anatomical context in each axis. All the information used in this method will be real, but the network would be less powerful in the fine levels, where it will not be able to use 3D context that, if interpolated, could be useful.
+\end{enumerate}
+
+Both approaches are valid, and indeed we can see both cases in the literature. See \textcite{isenseeNnUNetRevisitedCall2024} and \textcite{MICDKFZPanther2026} for the first case, while the own nn-Unet framework automatically decides the second approach if the dataset is considered anisotropic. \textcite{lopezAnalisisAvanzadoImagenes} used the first approach during his work.
+
+Another relevant factor that motivates this experiment is that the pretrained weights we are using were trained with isotropic volumes, and therefore, the network learned to extract features from isotropic volumes. If we use anisotropic volumes, the network need to learn how to use its knowledge with anisotropic volumes, which can be detrimental for the performance. Therefore, we hypothesize that in those cases using isotropic volumes will be more beneficial than using anisotropic ones.
+\subsubsection{Experiment}
+There is no rule a priori to know which approach is better, it depends on how smoothly the real tisse evolves, how much information are we trying to recover, in case of the tissue evolving smoothly, which interpolation method is more accurate etc. Answering those questions require a deep understanding of the anatomy and the physics of the CT scanner, and even in those cases probably the answer wouldn't be satisfactory. Therefore, the easier approach is to test empirically which techniques works better for our specific case.
+
+In order to do it, we trained the same model with the following settings:
+\begin{enumerate}
+    \item Force the resample the volumes to a spacing of $1.0 \times 1.0 \times 1.0$ mm and let nn-unet decide the patch size. Letting nn-unet is better than forcing an equal size because it also takes into account the hole volume size (and therefore how much context are we covering), V-RAM capacity, batch size etc.
+    \item Use the median spacing of the dataset and let nn-unet decide the patch size.
+\end{enumerate}
+
+The resulting spacings and patch sizes for the 4 versions of the datasets where this comparison was done where:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\multirow{2}{*}{\textbf{Dataset}} & \multicolumn{2}{c}{\textbf{Median spacing}} & \multicolumn{2}{c}{\textbf{Isotropic spacing}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+ & \textbf{Spacing} & \textbf{Patch size} & \textbf{Spacing} & \textbf{Patch size} \\
+\midrule
+DS001 (Original)        & 1.02x0.81x0.81 &  64x320x320  & 1x1x1 & 112x256x256 \\
+DS002 (Crop $-500$\,HU) & 1.02x0.81x0.81 & 112x320x320 & 1x1x1 & 112x256x256 \\
+DS003 (Label crop)      & 1.02x0.81x0.81 &  96x128x192  & 1x1x1 & 128x160x192 \\
+DS004 (Crop, $0$\,HU)   & 1.02x0.81x0.81 &  96x224x320  & 1x1x1 & 112x256x256 \\
+\bottomrule
+\end{tabular}
+\caption{Spacing (Z\,$\times$\,Y\,$\times$\,X, mm) and 3D full-resolution patch size (Z\,$\times$\,Y\,$\times$\,X, voxels). Comparing the median-spacing configuration against the isotropic ($1\times1\times1$\,mm) re-plan.}
+\label{tab:spacing_patch_sizes}
+\end{table}
+
+Aditionally, we also tested the effect of using isotropic and anisotropic spacing in the pretrained weights configuration, to see if the pretrained weights are more sensitive perform worse when they use a spacing where the network was not trained on.
+
+\section{Model Architecture} %ResEnc vs nn-unet default
+\section{Pretraining and Finetunning}
+The most relevant factor that can affect the performance of a deep learning model is the amount of information it has seen during training. Specifically for pancreatic cancer segmentation, due to the heterogeneity of the tumors, complex borders and the low contrast they have with the surrounding tissue, seeing more cases is crucial.
+
+The goal of this project is still maximizing the performance of the segmentation pipeline specifically for the Hospital San Cecilio's radiology department. Nevertheless, the anatomical knowledge, relationships and characteristics of the tumors are independendent of the machine that acquired the images, the contrast phase, the patient or the hospital. Therefore, we can use any other dataset that contains pancreatic cancer cases to pretrain our model and then finetune it with our specific dataset so it performs better there.
+
+We could compile a dataset with all the pancreatic cancer cases we can find in the literature, but it would be a very time consuming task both in human and computational terms.
+
+Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, a=s the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
+
+Fortunately, thanks to the standarization provided by nn-unet (as well as the shift from the ''architecture tweaking'' obsession it produced), we found that the open weights provided by \textcite{MICDKFZPanther2026} matched the Residual Encoder architecture we used in our experiments with same stages.
+
+This pretrained weights were at the same time initialized with a foundation model (\textcite{ulrichMultiTalentMultidataset2023}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore aquiring a deep anatomical understanding of the abdominal region.
+
+After that, they additionally pretrained the model with 765 CT scans from MSD and PANORAMA datasets that contained pancreatic cancer cases.
+
+The weights we start from are therefore the product of three consecutive training stages, summarised in Table~\ref{tab:pretraining_stages}: only the last one is ours, but the first two are inherited implicitly through the checkpoint.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llccp{4.1cm}}
+\toprule
+& \textbf{Stage} & \textbf{Cases} & \textbf{Labels} & \textbf{Role} \\
+\midrule
+1 & MultiTalentV2      & 18,000 & multi-organ & Generic anatomical foundation. Trained over 40 abdominal organ segmentation datasets spanning MRI, PET and CT. Not pancreas-specific. \\
+\addlinespace
+2 & MSD + PANORAMA     & 765  & pancreas, tumour & Pancreatic-cancer-specific CT. Teaches the tumour appearance and its relation to adjacent structures. \\
+\addlinespace
+3 & Ours & 88   & pancreas, tumour, veins, arteries & Target domain. Adds the two vascular structures, absent from previous stages. \\
+\bottomrule
+\end{tabular}
+\caption{The three pretraining stages behind our pretrained models. Stages 1 and 2 are inherited implicitly from the checkpoint published by \textcite{MICDKFZPanther2026}: stage~2 is the
+\texttt{PancCTMultiTalentV2} checkpoint, at the same time previously initialised from the MultiTalentV2 weights
+\cite{ulrichMultiTalentV2ChallengeEdition2024}.\\
+Note that no stage before ours annotates veins or arteries, so those two classes are learnt entirely from our 88 cases.}
+\label{tab:pretraining_stages}
+\end{table}
+
+\subsubsection{Experiment}
+In order to test the benefits of using pretrained weights, we trained the same model with the following configurations:
+\begin{enumerate}
+    \item Randomly initialized weights.
+    \item Pretrained weights from \textcite{MICDKFZPanther2026}. 
+\end{enumerate}
+
+On top of that we tested multiple learning rates and schedulers on the pretrained weights configuration as we explain in the next sections.
+
+In the case of the randomly initialized weights, we used the default learning rate of 0.01 and polynomial learning rate scheduler provided by nn-unet by default.
+
+Both configurations where tested with the same base settings (see experimental setup section) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
+\section{Optimization Loop}
+\subsection{Learning Rate Scheduler}
+\subsection{Loss Functions}
+\subsection{Foreground Labels Oversampling}
+By default, nn-unet algorithm for patches sampling is as follows:
+\begin{enumerate}
+    \item Randomly select a foreground label with uniform probability.
+    \item Randomly select a voxel with that label with uniform probability.
+    \item Center the patch in that voxel and crop it from the volume.
+\end{enumerate}
+
+For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumor label. Good results in adjacent structer were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the adition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
+
+The problem with this patch pooling strategy is that the tumor labels gets sampled with the same probability as the other labels, being, with significant difference, the hardest to segment. This lead to the following question: Would it be better to increase the tumor label oversample probability (compared to adjacent structures) in order to improve its segmentation?
+
+To answer this question, we tested the following oversampling strategies:
+\begin{itemize}
+    \item Default: Tumor label oversampling probability is effectively 12.5\%. Due to the batch 2, the foreground oversampling probability is effectively 50\% instead of 33\%. There are 4 labels, hence each one have the same probability of 12.5\%.
+    \item 3x: Tumor label oversampling probability 50\% in the forced foreground patches, thus effectively 25\% of the total patches.
+    \item 5x: Tumor label oversampling probability 62.5\% in the forced foreground patches, thus effectively 31.25\% of the total patches.
+\end{itemize}
+% This should go in experiments set up
+\subsection{Training Time and Stopping Criteria}
+During his experiments, \textcite{lopezAnalisisAvanzadoImagenes} used pacient early stopping criteria, which is a common approach, but for deep learning specifically, using a fixed number of epochs, in combination with an annealed scheduler that reduces the learning rate to a very low value, and afterward select the checkpoint with the best validation metrics, usually provides better results and mostly guarantees convergence (with the given resources). This is clearly stated in \textcite{isenseeNnUNetSelfconfiguringMethod2021} and we can also see that is a clear standar in the state of the art like \textcite{durugolMultiStageFineTuningEnsembling2025}.
+
+Regarding training time, we used two different training times 250 and 1000 epochs. In both cases an epoch is defined as 250 forward passes. 250 epochs, even if suboptimal and not always convergent if starting from scratch, is usually enough for the model to reach a good performance that let us compare substantially different configurations. 1000 epochs is the recommended amount by nn-unet and is almost always enough for convergence in ''average'' datasets and architectures. In our case, we used 250 for exploratory experiments with weights randomly initiallize and all the configurations that used pretrained weights. On the other hand, we used 1000 for already mature configurations that started from scratch.
+\section{Postprocessing}
+After training the models, a new question arises: How can we get the best possible performance from the trained models?. To answer this question we did a series of postprocessing experiments that are described in the following subsections:
+\subsection{Largest Connected Component}
+The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
+
+Anatomically usually there is only one component for most of the structures that we are trying to segment (one pancreas, one tumor...) in some cases, two different structures are always joined, like the pancreas and tumor. Therefore, in medical image segmentation is a common practice to use this prior knowledge in postprocessing to remove any other disconnected component as, it is likely to be a false positive. However, even if uncommon, multiple independent pancreatic tumors can exist, so this postprocessing step could be detrimental for those cases.
+
+We tested multiple configurations:
+\begin{itemize}
+    \item Baseline, no largest connected component removal.
+    \item Largest connected component of the tumor label only.
+    \item Largest connected component of the pancreas label only.
+    \item Largest connected component of tumor and pancreas labels together (considering them as a single label). This assumes that the tumor and pancreas are always connected, although that does not mean that the tumor is a single component.
+    \item Largest connected component of tumor, pancreas and veins labels together (considering them as a single label). This assumes that the tumor, pancreas, and veins are all connected creating a huge connected component. Anatomically is not necesarily true, but in CT scans of patiens with pancreatic cancer it usually is.
+    \item Largest connected component of tumor, pancreas, veins, and arteries labels independently. This assumes that the tumor, pancreas, veins, and arteries are each one single connected component, which anatomically is true, but in CT scans, due to the limited field of view, some of those structures can be cut and therefore appear as disconnected components.
+    \item Largest connected component of tumor and pancreas labels together, and afterward, largest connected component of the remaining tumor label as a single label. This configuration assumes that first, the tumor, and pancreas are always connected, and second, that inside the pancreas, there is only one tumor.
+\end{itemize}
+\subsection{Models Ensembles}
+\subsection{Test Time Augmentation}
+Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that does not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
+
+In our case, in order to test wether using test time augmentation was actually beneficial, we tested the following configurations:
+\begin{enumerate}
+    \item Baseline, inference without any test time augmentation.
+    \item Basic Test Time Augmentation: We just use mirroring augmentation (all axis or just in-plane axis depending on the isotropic or anisotropic nature of the dataset as we did in the data augmentation), then we average the results of the different orientations.
+\end{enumerate}
+\subsection{Selection of configuration depending on the data}
+Another answer that arised with the isotropic assumed 
 \section{Computational Resources}
 The ultimate question we are trying to answer is ''which is the best deep learning pipeline configuration for improving the efficiency of Hospital San Cecilio's radiology department segmentations of pancreatic cancer cases?''.
 
