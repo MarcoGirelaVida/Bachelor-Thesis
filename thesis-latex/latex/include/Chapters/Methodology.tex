@@ -14,7 +14,7 @@ In order to answer which data augmentation pipeline is more beneficial. We teste
 \subsection{Default nn-unet suite for 3D Isotropic Data}
 One dataset is considered isotropic if the obtained patch lengh of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch lengh.
 
-The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021}:
+The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021b}:
 \begin{enumerate}
     \item Rotation: The rotation applies with a probability of 0.2 ($X \sim \text{Bernoulli}(0.2)$). If the rotation applies, then the angle of rotation is pooled from three uniform distributions ranging from -30 to 30 ($X \sim \mathcal{U}(-30, 30)$)
     \item Scaling: Applies with probability of 0.2. The scaling factor comes from a uniform distribution ranging from 0.7 to 1.4. (Greater than one means zoom in and less than one is zoom out). Actually, rotation and scaling, if both are triggered, are applied at the same time.
@@ -133,7 +133,7 @@ Ideally a dataset would have equal spacing in all axis and we would take patches
 \begin{enumerate}
     \item If we use 3D convolutions directly thorough all the encoder stages, the anisotropic nature of the volumes makes the network see a different context in each axis. This lead to a corrupted features extraction, combining information from different anatomical context.
     \item If the smallest axis is too small, the pooling operations of each encoder stage can end up with a feature map that is too small in that axis or even disappear.
-    \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021}.
+    \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021b}.
     \item If we decide to resample the volumes to simulate an isotropic nature, we are introducing interpolation artifacts. In highly anisotropic volumes where there is a big distance between slices, or in cases where the Z intensities evolve too fast or not linearly, this information will be mostly fake and can be detrimental for the segmentation.
 \end{enumerate}
 
@@ -183,7 +183,69 @@ DS004 (Crop, $0$\,HU)   & 1.02x0.81x0.81 &  96x224x320  & 1x1x1 & 112x256x256 \\
 
 Aditionally, we also tested the effect of using isotropic and anisotropic spacing in the pretrained weights configuration, to see if the pretrained weights are more sensitive perform worse when they use a spacing where the network was not trained on.
 
-\section{Model Architecture} %ResEnc vs nn-unet default
+\section{Network Architecture}
+
+\subsubsection{Background}
+% Explain ResEncUNetL vs default nnUNetPlans.
+
+Nn-unet proved that the architecture is a secondary factor compared to a proper overall configuration. Nevertheless, over years some architectures have been proven to be better than others independently of the configuration, amount of data and other factors.
+
+The current state-of-the-art architecture for pancreatic cancer segmentation is the \emph{Residual Encoder U-Net Large} (\texttt{nnUNetResEncUNetLPlans}), a larger architecture with residual connections in the encoder introduced by \textcite{isenseeAttemptBeating3D2019a}, tested extensively by \textcite{isenseeNnUNetRevisitedCall2024} and adopted by the winning solution of the PANTHER challenge.
+
+The performance is not extraordinary better than the default nn-unet architecture, but it is consistently better in almost all datasets making use of the same or even less computational resources.
+
+There are plenty other architectures, specially attention based. Some of them with pretty good results. In some cases, for certain datasets. even better than ResEncUNetL, but requiring substantially more computational resources while providing only marginally (if any) better results. Therefore, we decided to use ResEncUNetL as the architecture for our experiments.
+
+In the following Table~\ref{tab:architecture_comparison} you can see the full comparison of the architectures tested by \textcite{isenseeNnUNetRevisitedCall2024} with multiple datasets and ensuring equal conditions. As you can see, no architecture provides significant differences if configured properly, MedNeXt architectures sometimes perform slightly better by using between 2x or 4x more training time than Residual Encoder, and Residual encoder configurations beat the plain architecture in all datasets.
+
+\begin{table}[htbp]
+\centering
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccccc|ccc}
+\toprule
+ & \textbf{BTCV} & \textbf{ACDC} & \textbf{LiTS} & \textbf{BraTS} & \textbf{KiTS} & \textbf{AMOS} & \textbf{VRAM} & \textbf{RT} & \textbf{Arch.} \\
+ & $n$=30 & $n$=200 & $n$=131 & $n$=1251 & $n$=489 & $n$=360 & [GB] & [h] & \\
+\midrule
+nnU-Net (org.) & \cellcolor[HTML]{CEE78C} 83.08 & \cellcolor[HTML]{B7E88F} 91.54 & \cellcolor[HTML]{C1E78E} 80.09 & \cellcolor[HTML]{AFE890} 91.24 & \cellcolor[HTML]{B0E890} 86.04 & \cellcolor[HTML]{BCE78F} 88.64 & 7.70 & 9 & CNN \\
+nnU-Net ResEnc M & \cellcolor[HTML]{C9E78D} 83.31 & \cellcolor[HTML]{AFE890} 91.99 & \cellcolor[HTML]{B8E88F} 80.75 & \cellcolor[HTML]{AFE890} 91.26 & \cellcolor[HTML]{ACE891} 86.79 & \cellcolor[HTML]{B9E88F} 88.77 & 9.10 & 12 & CNN \\
+nnU-Net ResEnc L & \cellcolor[HTML]{C7E78D} 83.35 & \cellcolor[HTML]{B4E890} 91.69 & \cellcolor[HTML]{ACE891} 81.60 & \cellcolor[HTML]{B5E890} 91.13 & \cellcolor[HTML]{A5E892} 88.17 & \cellcolor[HTML]{AAE891} 89.41 & 22.70 & 35 & CNN \\
+nnU-Net ResEnc XL & \cellcolor[HTML]{C9E78D} 83.28 & \cellcolor[HTML]{B9E88F} 91.48 & \cellcolor[HTML]{B2E890} 81.19 & \cellcolor[HTML]{B2E890} 91.18 & \cellcolor[HTML]{A3E892} \textbf{88.67} & \cellcolor[HTML]{A4E892} 89.68 & 36.60 & 66 & CNN \\
+\midrule
+MedNeXt L k3 & \cellcolor[HTML]{AAE891} 84.70 & \cellcolor[HTML]{A3E892} \textbf{92.65} & \cellcolor[HTML]{A5E892} 82.14 & \cellcolor[HTML]{AAE891} 91.35 & \cellcolor[HTML]{A4E892} 88.25 & \cellcolor[HTML]{A5E892} 89.62 & 17.30 & 68 & CNN \\
+MedNeXt L k5 & \cellcolor[HTML]{A3E892} \textbf{85.04} & \cellcolor[HTML]{A3E892} 92.62 & \cellcolor[HTML]{A3E892} \textbf{82.34} & \cellcolor[HTML]{A3E892} \textbf{91.50} & \cellcolor[HTML]{A7E891} 87.74 & \cellcolor[HTML]{A3E892} \textbf{89.73} & 18.00 & 233 & CNN \\
+\midrule
+STU-Net S & \cellcolor[HTML]{D0E78C} 82.92 & \cellcolor[HTML]{C1E78E} 91.04 & \cellcolor[HTML]{D6E78B} 78.50 & \cellcolor[HTML]{D1E78C} 90.55 & \cellcolor[HTML]{B6E890} 84.93 & \cellcolor[HTML]{C8E78D} 88.08 & 5.20 & 10 & CNN \\
+STU-Net B & \cellcolor[HTML]{CEE78C} 83.05 & \cellcolor[HTML]{BCE78F} 91.30 & \cellcolor[HTML]{CDE78D} 79.19 & \cellcolor[HTML]{C3E78E} 90.85 & \cellcolor[HTML]{AFE890} 86.32 & \cellcolor[HTML]{BFE78E} 88.46 & 8.80 & 15 & CNN \\
+STU-Net L & \cellcolor[HTML]{C7E78D} 83.36 & \cellcolor[HTML]{BCE78F} 91.31 & \cellcolor[HTML]{BEE78F} 80.31 & \cellcolor[HTML]{AFE890} 91.26 & \cellcolor[HTML]{B1E890} 85.84 & \cellcolor[HTML]{ACE891} 89.34 & 26.50 & 51 & CNN \\
+\midrule
+SwinUNETR & \cellcolor[HTML]{FFCA8F} 78.89 & \cellcolor[HTML]{BCE78F} 91.29 & \cellcolor[HTML]{F1E688} 76.50 & \cellcolor[HTML]{CBE78D} 90.68 & \cellcolor[HTML]{C9E78D} 81.27 & \cellcolor[HTML]{FFCA8F} 83.81 & 13.10 & 15 & TF \\
+SwinUNETRV2 & \cellcolor[HTML]{FEE686} 80.85 & \cellcolor[HTML]{AFE890} 92.01 & \cellcolor[HTML]{DFE78A} 77.85 & \cellcolor[HTML]{C8E78D} 90.74 & \cellcolor[HTML]{BAE78F} 84.14 & \cellcolor[HTML]{F2E688} 86.24 & 13.40 & 15 & TF \\
+nnFormer & \cellcolor[HTML]{FDE686} 80.86 & \cellcolor[HTML]{A7E891} 92.40 & \cellcolor[HTML]{E5E789} 77.40 & \cellcolor[HTML]{E2E78A} 90.22 & \cellcolor[HTML]{E5E789} 75.85 & \cellcolor[HTML]{FFA79B} 81.55 & 5.70 & 8 & TF \\
+CoTr & \cellcolor[HTML]{E6E789} 81.95 & \cellcolor[HTML]{C9E78D} 90.56 & \cellcolor[HTML]{CEE78C} 79.10 & \cellcolor[HTML]{C9E78D} 90.73 & \cellcolor[HTML]{B8E88F} 84.59 & \cellcolor[HTML]{C9E78D} 88.02 & 8.20 & 18 & TF \\
+\midrule
+No-Mamba Base & \cellcolor[HTML]{C0E78E} 83.69 & \cellcolor[HTML]{B1E890} 91.89 & \cellcolor[HTML]{BAE78F} 80.57 & \cellcolor[HTML]{AFE890} 91.26 & \cellcolor[HTML]{B1E890} 85.98 & \cellcolor[HTML]{B2E890} 89.04 & 12.0 & 24 & CNN \\
+U-Mamba Bot & \cellcolor[HTML]{C4E78E} 83.51 & \cellcolor[HTML]{B3E890} 91.79 & \cellcolor[HTML]{BDE78F} 80.40 & \cellcolor[HTML]{AFE890} 91.26 & \cellcolor[HTML]{AFE890} 86.22 & \cellcolor[HTML]{B0E890} 89.13 & 12.40 & 24 & Mam \\
+U-Mamba Enc & \cellcolor[HTML]{DCE78B} 82.41 & \cellcolor[HTML]{BDE78F} 91.22 & \cellcolor[HTML]{BEE78E} 80.27 & \cellcolor[HTML]{C0E78E} 90.91 & \cellcolor[HTML]{AFE890} 86.34 & \cellcolor[HTML]{C1E78E} 88.38 & 24.90 & 47 & Mam \\
+\midrule
+A3DS SegResNet & \cellcolor[HTML]{FFE487} 80.69 & \cellcolor[HTML]{C7E78D} 90.69 & \cellcolor[HTML]{CBE78D} 79.28 & \cellcolor[HTML]{C6E78D} 90.79 & \cellcolor[HTML]{C9E78D} 81.11 & \cellcolor[HTML]{DAE78B} 87.27 & 20.00 & 22 & CNN \\
+A3DS DiNTS & \cellcolor[HTML]{FFBF93} 78.18 & \cellcolor[HTML]{FFAA9A} 82.97 & \cellcolor[HTML]{FFAB9A} 69.05 & \cellcolor[HTML]{FFA79B} 87.75 & \cellcolor[HTML]{FFD28D} 65.28 & \cellcolor[HTML]{FFB397} 82.35 & 29.20 & 16 & CNN \\
+A3DS SwinUNETR & \cellcolor[HTML]{FFA79B} 76.54 & \cellcolor[HTML]{FFA79B} 82.68 & \cellcolor[HTML]{FFA79B} 68.59 & \cellcolor[HTML]{F2E688} 89.90 & \cellcolor[HTML]{FFA79B} 52.82 & \cellcolor[HTML]{FFDD89} 85.05 & 34.50 & 9 & TF \\
+\bottomrule
+
+\end{tabular}
+\caption{
+\textbf{Table took directly from \textcite{isenseeNnUNetRevisitedCall2024} (CC BY 4.0).}\\
+Benchmark of prevalent 3D medical image segmentation methods, measured as
+DSC\,[\%] and averaged over a five-fold cross-validation on six public datasets ($n$ = number of cases in the dataset). Cell colours are normalised per column (greener is better) and the best value of each column is in bold.\\
+\emph{VRAM} and \emph{RT} (runtime, in GPU hours on an A100 40\,GB PCIe) quantify the
+training cost; \emph{Arch.} is the architecture family (\emph{TF}: Transformer,
+\emph{Mam}: Mamba); \emph{nnU} indicates whether the method is implemented inside the
+nnU-Net framework, and \emph{A3DS} denotes methods run through Auto3DSeg.}
+\label{tab:architecture_benchmark}
+\end{table}
+
+
+\subsubsection{} 
 \section{Pretraining and Finetunning}
 The most relevant factor that can affect the performance of a deep learning model is the amount of information it has seen during training. Specifically for pancreatic cancer segmentation, due to the heterogeneity of the tumors, complex borders and the low contrast they have with the surrounding tissue, seeing more cases is crucial.
 
@@ -195,7 +257,7 @@ Using pretrained weights is the best option when available. We save ourselves th
 
 Fortunately, thanks to the standarization provided by nn-unet (as well as the shift from the ''architecture tweaking'' obsession it produced), we found that the open weights provided by \textcite{MICDKFZPanther2026} matched the Residual Encoder architecture we used in our experiments with same stages.
 
-This pretrained weights were at the same time initialized with a foundation model (\textcite{ulrichMultiTalentMultidataset2023}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore aquiring a deep anatomical understanding of the abdominal region.
+This pretrained weights were at the same time initialized with a foundation model (\textcite{ulrichMultiTalentV2ChallengeEdition2024}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore aquiring a deep anatomical understanding of the abdominal region.
 
 After that, they additionally pretrained the model with 765 CT scans from MSD and PANORAMA datasets that contained pancreatic cancer cases.
 
@@ -236,7 +298,179 @@ In the case of the randomly initialized weights, we used the default learning ra
 Both configurations where tested with the same base settings (see experimental setup section) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
 \section{Optimization Loop}
 \subsection{Learning Rate Scheduler}
+\subsubsection{Background}
+By default, nn-unet uses plain stochastic gradient descent (with Nesterov momentum $ = 0.99$, weight decay $= 3\cdot10^{-5}$, initial learning rate $= 10^{-2}$) and polynomial decay scheduler \cite{isenseeNnUNetSelfconfiguringMethod2021b}.
+
+Internally, the learning rate is computed at epoch $t$ with the following formula:
+\[ lr_t = lr_0 \left(1 - \frac{t}{T}\right)^{0.9} \]
+$T$ is the total number of epochs.
+
+This schedule is ideal for training from scratch. The first steps are big, which provides exploration. While at the end, increasingly smaller steps guarantees convergence at least at a local stable minimum.
+
+Nevertheless, when using pretrained weights, using agressive first steps can erase teh previous knowledge (which is precisely why we are using pretrained weights in the first place). Therefore, we need to be more careful with the first steps and avoid destroying the pretrained features.
+
+\subsubsection{Motivation and Hypothesis}
+
+The problem is specially problematic for our specific case because of two reasons:
+\begin{enumerate}
+    \item The pretrained weights did not know how to segment veins and arteries, as they do not appear in the previous pretraining stages. This will generate big gradients that are magnified if using a big learning rate. This noisy gradients of the first iterations could end up erasing the pretrained features. On top of that, if we use mommentum, it can amplify even more that noise making the optimizer take it into account during more epochs.
+    \item When using the median spacing, we are using a spacing that is different from the one used during the pretraining (where they used isotropic spacing). This requires the network to ''translate'' that knowledge to a different spacing, which again, at the beginning, can generate big, noisy gradients that can erase the pretrained useful features from the encoder specially.
+\end{enumerate}
+
+In order to tackle these problems there are mainly two approaches:
+\begin{enumerate}
+    \item Keep the scheduler but reduce the initial learning rate. This will reduce the size of the first steps and therefore the risk of erasing the pretrained features, but it will also reduce the speed of convergence or even make it minimal.
+    \item Add a warmup to the scheduler. This will keep the initial learning rate low, but it will increase it linearly during the first epochs until reaching the target learning rate. This way we can keep the convergence speed while reducing the risk of erasing pretrained features.
+\end{enumerate}
+
+But there is not a clear winner between both approaches, indeed we can find both options in the state of the art. While most of the literature uses the second one, \textcite{MICDKFZPanther2026} used the first approach and won the competition. This can be explained by multiple reasons:
+\begin{itemize}
+    \item Finetuning budget is small (250 epochs in our case). Spending 50 of them below the ideal learning rate means that a big portion of the budget don't really contribute to convergence in the new dataset, which in a short run can matter even more than forgetting a bit.
+    \item The rest of nn-unet's heuristics (batch size, momentum, weight decay, number of epochs...) were tuned around the first option, so changing the schedule can produce suboptimal results.
+\end{itemize}
+
+\subsubsection{Experiment}
+We compared the two schedules:
+\begin{enumerate}
+    \item \textbf{PolyLR (default).} The learning rate starts at $10^{-3}$ in the first epoch and decays polynomially with exponent 0.9 over the 250 epochs.
+    \item \textbf{PolyLR with linear warmup.} The learning rate grows from $lr_{max}/50$ to $lr_{max}$ during the first 50 epochs, and then starts behaving like the default polynomial decay (same parameters).
+\end{enumerate}
+Figure~\ref{fig:lr_schedules} shows how the learning rate evolves in both cases.
+
+Both the agressiviness of data augmentation and the spacing used (isotropic as the pretrained weight vs median) can influence significantly in the amount of noisy gradients. This can influence the effectiveness of the warmup, so we decided to vary the scheduler with those two factors, making 8 different runs (all of them on the $0$\,HU cropped dataset):
+\begin{itemize}
+    \item Isotropic spacing with default augmentation suite.
+    \item Isotropic spacing with DA5 (aggresive) suite.
+    \item Median spacing with default augmentation suite.
+    \item Median spacing with DA5 (aggresive)suite.
+\end{itemize}
+This way we can tell whether the effect of the warmup is consistent, or just noise that happens to favour one of the two schedules in a particular setting.
+
+Note that this comparison was only done with pretrained models. The runs starting from random weights used the default $10^{-2}$ and plain polynomial decay (there are no risk of forgetting so the warmup or reduced learning rate does not make sense).
+
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.86\textwidth,
+    height=6cm,
+    xlabel={Epoch},
+    ylabel={Learning rate ($\times 10^{-3}$)},
+    xmin=0, xmax=250,
+    ymin=0, ymax=1.08,
+    enlargelimits=false,
+    xtick={0,50,100,150,200,250},
+    ytick={0,0.25,0.5,0.75,1},
+    ymajorgrids=true,
+    grid style={draw=black!12},
+    axis lines=left,
+    axis line style={-, draw=black!55},
+    tick align=outside,
+    tick style={draw=black!55},
+    label style={font=\small},
+    tick label style={font=\small},
+    legend style={at={(0.975,0.955)}, anchor=north east,
+                  draw=black!25, fill=white, font=\small, row sep=1.5pt},
+    every axis plot/.append style={line width=1pt},
+]
+
+% Warmup phase highlighted
+\fill[DarkBlue!7] (axis cs:0,0) rectangle (axis cs:50,1.08);
+\node[anchor=south east, font=\scriptsize\itshape,
+      text=DarkBlue!75!black] at (axis cs:49,0.02) {warmup};
+
+% Default polynomial decay: lr_max * (1 - t/T)^0.9
+\addplot[DarkBlue, dashed, domain=0:249.9, samples=250] {(1-x/250)^0.9};
+\addlegendentry{PolyLR (default)}
+
+% Linear warmup + polynomial decay compressed into the remaining 200 epochs
+\addplot[mybrown, domain=0:249.9, samples=300]
+        {x < 50 ? (x+1)/50 : (1-(x-50)/200)^0.9};
+\addlegendentry{PolyLR + linear warmup}
+
+\end{axis}
+\end{tikzpicture}
+\caption{Plot showing how the two learning rate schedules compared in the experiments evolve throughout the 250 epochs of training. The warmup phase is highlighted with a light grey background.}
+\label{fig:lr_schedules}
+\end{figure}
 \subsection{Loss Functions}
+\subsubsection{Background}
+By default, nn-unet uses as training loss function the combination with equal weights of two other loss functions:
+\begin{enumerate}
+    \item Soft Dice loss (computed over the whole batch, excluding background labels).
+    \item Voxel-wise cross entropy, applied at each deep supervision level \cite{isenseeNnUNetSelfconfiguringMethod2021b} (although the deep supervision part can be disabled).
+\end{enumerate}
+
+The combination of both terms is motivated because each one provide different properties that are beneficial:
+\begin{itemize}
+    \item \textbf{Dice} it was pressented in the paper \textcite{VNetFullyConvolutional}. It is also one of the main evaluation metrics. It is computed per class and normalized by the size of the class, so a small structure counts as much as a big one. The problem is that its gradient is usually unstable when the classes are unbalanced inside the batch.
+    \item \textbf{Cross entropy} is computed per voxel. The main benefit it that it provides a smooth, well behaved gradient everywhere. Although is not a good target metric, as every voxel weighs the same, so the most common classes dominate the average.
+\end{itemize}
+\[ \mathcal{L}_{\mathrm{Dice}} = -\frac{1}{|C|} \sum_{c \in C}
+   \frac{2 \sum_{i \in V} p_{ic}\, g_{ic} + \epsilon}
+        {\sum_{i \in V} p_{ic} + \sum_{i \in V} g_{ic} + \epsilon}
+   \qquad\qquad
+   \mathcal{L}_{\mathrm{CE}} = -\frac{1}{|V|} \sum_{i \in V} \log p_{i g_i} \]
+where $p_{ic}$ is the probability predited by the network of the voxel $i$ belonging to the class $c$, $g_{ic}$ is the ground truth, $V$ are all the voxels of the batch and $C$ all the voxels of the batch different from the background class. For epsilon see below.
+
+The loss that we are optimizing is defined as the equally weighted sum of both, $\mathcal{L} = \mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{CE}}$.
+
+It is worth noting that some details of this definiton are not ''official'' but rather implementation decisions from nn-unet:
+\begin{itemize}
+    \item To compute the Dice term we use all the \textit{batch} voxels instead of the average of the independent patches that create the batch. This is done because this way, if a patch does not contain any foreground voxels, instead of producing a $0/0$ term that does not contribute to the gradient it just contributes to the denominator of the batch. So the in order to have a $0/0$ term, there shouldn't be any foreground voxels of that class in the whole batch, which is impossible because of the patch pooling policy of nn-unet.
+    \item Background label is excluded from Dice but not from cross entropy.
+    \item $\epsilon = 10^{-5}$ is just a small constant to prevent dividing by zero in case a class is not present in the batch (do not confuse with the \textit{hole foreground} missing in the batch, problem that we solve with the first point).
+\end{itemize}
+
+When deep supervision (technique presented by \textcite{leeDeeplySupervisedNets2014}) is enabled, the loss is computed at each decoder stage and then joined as $\mathcal{L} = \sum_s w_s \mathcal{L}^{(s)}$, where the weights are exponentially ($w_s \propto 2^{-s}$) proportional to the resolution (the closer to the output the higher the weight).
+
+This loss function (Cross entropy + Dice) is the main one used in the state of the art, indeed, nn-unet fix this setting independently of the dataset.
+
+\subsubsection{Motivation and Hypothesis}
+Although this default loss function does take into account the inbalanced nature of medical segmentation problems, and is expected to behave properly, we hypothesized that maybe it would be possible to find a loss funtion that we could adapt for our specific problem, specifically, there were two problems that motivated this hypothesis:
+\begin{itemize}
+    \item In cross entropy, after the first epochs the network has already learnt the easy part of the problem, so most of the voxels are already classified properly with high confidence. The problem is that they keep contributing to the average gradient, overshadowing this way the more ambiguous and difficult voxels that can be found for example at the boundaries of the tumor.
+    \item In Dice, false positives and false negatives are penalized equally. In a default setting that is fine. But we found that in our case, the error was dominated by false positive islands, so maybe we could benefit ourselves with a loss function that penalizes them harder than false negatives.
+\end{itemize}
+
+There are mainly two ways to tackle these problems modifing the loss function:
+\begin{enumerate}
+    \item \textbf{Adjust the gradient to weight more the difficult voxels.} Both the proposed loss functions do it on their own ways. Tversky focal loss does it softly, multiplying the cross entropy of each voxel by a factor that decreases proportionally to the confidence. And on the other hand, the \textit{Top-K} sorts the voxels of the batch by their cross entropy and uses only the worst $k\%$ for backpropagation.:
+    \[ \mathcal{L}_{\mathrm{Focal}} = -\frac{1}{|V|} \sum_{i \in V} (1 - p_{i g_i})^{\gamma} \log p_{i g_i}
+       \qquad\qquad
+       \mathcal{L}_{\mathrm{TopK}} = -\frac{1}{|V_k|} \sum_{i \in V_k} \log p_{i g_i} \]
+    where $V_k \subset V$ are the $k\%$ worst voxels (largest cross entropy). Note that while focal loss progresively down-weights the easy voxels, it never really discards them while Top-k does.
+    \item \textbf{Reweighting by the type of error.} That is precisely what tries to solve the second problem. The Tversky index provides a generalization of Dice index by weighting false positives and false negatives independently:
+    \[ T_c = \frac{TP_c + \epsilon}{TP_c + \alpha\, FP_c + \beta\, FN_c + \epsilon} \]
+    \[ TP_c = \sum_{i \in V} p_{ic}\, g_{ic}
+       \qquad
+       FP_c = \sum_{i \in V} p_{ic}\, (1 - g_{ic})
+       \qquad
+       FN_c = \sum_{i \in V} (1 - p_{ic})\, g_{ic} \]
+    You can note that we say is a generalization because Dice is a particular case of Tversky where $\alpha = \beta = 0.5$.
+    
+    If we use $\alpha > \beta$ we would be punishing false positives harder (which is what we want in our case) while if we do it the other way, $\beta > \alpha$ we are punishing false negatives harder.
+    
+    The \textit{Focal Tversky} loss function is the combination of this ''generalized dice'' with the focal essence, which is to concentrate the loss on the hard cases:
+    \[ \mathcal{L}_{\mathrm{FT}} = \frac{1}{|C|} \sum_{c \in C} (1 - T_c)^{\gamma} \]
+    Note that, again, the ''focal'' exponent is a another generalization on top of the Tversky loss. If we used $\gamma = 1$ we would be using the plain Tversky loss.
+\end{enumerate}
+
+Our hypothesis was that, given that the bottleneck of the whole pipeline is a single small and hard class, a loss that redistributes its attention towards the hard voxels (Top-K) or towards the hard cases and the error type that hurts us most (Focal Tversky) should improve the tumor metrics without harming the remaining classes, which are easy enough to be learnt anyway.
+
+IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives. And how did they relate to our goal metrics: tumor's Dice and HD$_{95}$. The presence of false positive islands increased significantly border-accuracy metrics like HD$_{95}$ even if the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalize false positives, but only mildly, since the difference was slight and there were still cases of undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
+
+\subsubsection{Experiment}
+The three losses were compared with the same configuration: the best finetuning configuration we had at that point (DS004, isotropic spacing, DA5 augmentation, PolyLR with linear warmup, 250 epochs, $lr = 10^{-3}$), changing only the loss function:
+\begin{enumerate}
+    \item \textbf{Dice + Cross Entropy} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{CE}}$) (default, baseline).
+    \item \textbf{Dice + Top-K 10} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{TopK}}$, $k = 10$). Shame as the default but making the cross entropy term use only the hardest 10\% voxels.
+    \item \textbf{Focal Tversky} ($\mathcal{L}_{\mathrm{FT}}$, $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$).
+\end{enumerate}
+
+In the three cases we enabled the deep supervision with the same parameters as the default (exponentially decaying weights for each stage with factor 0.5).
+
 \subsection{Foreground Labels Oversampling}
 By default, nn-unet algorithm for patches sampling is as follows:
 \begin{enumerate}
@@ -263,7 +497,7 @@ Regarding training time, we used two different training times 250 and 1000 epoch
 \section{Postprocessing}
 After training the models, a new question arises: How can we get the best possible performance from the trained models?. To answer this question we did a series of postprocessing experiments that are described in the following subsections:
 \subsection{Largest Connected Component}
-The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
+The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021b}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
 
 Anatomically usually there is only one component for most of the structures that we are trying to segment (one pancreas, one tumor...) in some cases, two different structures are always joined, like the pancreas and tumor. Therefore, in medical image segmentation is a common practice to use this prior knowledge in postprocessing to remove any other disconnected component as, it is likely to be a false positive. However, even if uncommon, multiple independent pancreatic tumors can exist, so this postprocessing step could be detrimental for those cases.
 
@@ -278,6 +512,62 @@ We tested multiple configurations:
     \item Largest connected component of tumor and pancreas labels together, and afterward, largest connected component of the remaining tumor label as a single label. This configuration assumes that first, the tumor, and pancreas are always connected, and second, that inside the pancreas, there is only one tumor.
 \end{itemize}
 \subsection{Models Ensembles}
+\subsubsection{Background}
+Ensembling means using multiple models to predict the same volume and then somehow combining their outputs into one final segmentation. This combination is usually done in two ways (at least in medical image segmentation):
+\begin{enumerate}
+    \item Averaging the softmax probability maps of each model and then taking the argmax to produce the final segmentation.
+    \item Taking only the final predictions of each model and then voting on the final segmentation (usually the voting policy is just majority vote, but we can weight each model differently depending on their performance...).
+\end{enumerate}
+Nn-unet the combination is done with the probability average. That is why we decided to run the predictions saving the probabilities on the way instead of only the final predictions so we can do experiments afterward.
+
+Note that this is the same idea we use when doing test time augmentation, but applied in the other direction: TTA joins the decisions of \textit{one} model over several views of the same input, while model ensemble combines the decisions of \textit{several} models over the same input. They can be used together (we indeed do).
+
+The most common way of building an ensemble is precisely by using the resulting models from k-fold cross validation: k-fold cross validation already produces k models, each one trained on a different subset of the data so they don't necessarily produce the same outputs, neither they know the same things (even if trained with the same setting). That is why we can make each one of the k predict the same volume and combine their outputs.
+
+\subsubsection{Why ensembles usually help}
+The short answer why averaging several models is almost always better than picking one of them is that this way, the combined errors are because of actually understanding of all of them rather than spurious individual mistakes:
+\begin{enumerate}
+    \item Each fold is trained on a different subset of 66 cases, with a different random initialization and a different stream of augmented patches. The part of the prediction that is driven by the anatomical understanding should be mostly homogeneus between all of them, while the part that is driven by the particularities of each training subset (exposure to artifacts, more difficult boundaries...).
+    \item About why using the individual probabilities instead of voting on the final masks. This way we preserve the confidence, if a member is completely sure about a voxel, it contributes much more than one that is uncertain. If we just voted we would lose that information.
+    \item In our particular case there is a more concrete reason. As we mentioned in the loss function section, we saw that much of the degradation in the boundary metrics like HD$_{95}$ comes from false positive islands far away from the real tumor, pancreas, etc. Those kind of islands are likely to be part of the first discussed type of errors: spureus rather than driven by anatomical understanding. so if one memeber invent an island, it will likely not be present in the other members predictions. In practice for our case the ensembling techniques acts as a ''false positive island filter'' just like the largest connected component postprocessing, but more sophisticated, without the risk of removing a real tumor that is disconnected from the pancreas.
+\end{enumerate}
+
+It is worth noting that using ensembles increases linearly the inference time (4 ensembles, 4x the inference time), and if we combine that with test time augmentation, it grows even more. In fact the PANTHER winners had to ''sacrifice'' test time augmentation in their final submission because of the challenge's 5 minute inference limit \cite{durugolMultiStageFineTuningEnsembling2025}. So is something worth considering if the inference time is a constraint, although it is always going to be considerably faster than a human expert.
+
+Another thing to take into account is that if we use a bad model inside the ensemble, the average will be dragged by it, so adding a clearly inferior model can make the ensemble worse than the best individual model.
+
+\subsubsection{Ensembles of specialists: the mix of experts approach}
+One interesting upgrade to the average same model folds ensemble is the mix of expert approach. We combine models that are good at \textit{different things}.
+
+The best sucessful example of this is the Panther winner: \textcite{durugolMultiStageFineTuningEnsembling2025} (which indeed highlighted this as one of their key contributions). They found an interesting trade-off between two families of metrics: the models trained with the heavily regularizing DA5ord0 scheme (nearest neighbour interpolation) obtained by far the best boundary precision, while the models trained with the standard DA5 and DA5Segord0 schemes obtained the best volumetric overlap (Dice and surface Dice) and average boundary results.
+
+In order to get benefits from both of them, instead of commiting to just one type they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble was composed by:
+\begin{itemize}
+    \item Three folds of their \textbf{all-rounder} model (1000 epochs), the one with the most balanced overall performance.
+    \item Two folds of their \textbf{volume} model.
+    \item One fold of their \textbf{boundary} model.
+\end{itemize}
+And with this combination they won the challenge, obtaining the best results in both families of metrics at once.
+
+The underlying idea is that a homogeneous ensemble mostly reduces variance, because all its members share the same systematic biases and averaging cannot remove a bias that everybody has but does not really \textit{combine the knowledege}. A heterogeneous ensemble of complementary specialists solve this and, on top of reducing the variance, combine the knowledge of each model. Specially if one of the types is uncertain in certain areas while the other is not, the average can end up better than any of its members in \textit{both} families of metrics at once.
+
+One caveat worth noticing is that selecting which folds enter the ensemble by looking at the cross-validation metrics is itself a form of fitting to the validation set, so it is to expect a drop in performance when evaluated on the test set.
+
+\subsubsection{Experiment}
+We wanted to answer two questions: whether the classic cross-fold ensemble helps at all and whether adding more members keeps helping, and whether mixing models trained with different recipes can be possitive in our specific case.
+
+All the ensembles were built averaging the probabilities and using the best checkpoint of each one, and always on the $0$\,HU cropped dataset (DS004):
+\begin{enumerate}
+    \item \textbf{Homogeneous ensembles of two folds} (folds 0 and 1), using the same base configuration with the 4 folds obtained during cross-validation. We tested this on eight different configurations: median spacing with the default augmentation on both ResEnc-L and ResEnc-M, the three DA5 resampling variants (DA5, DA5ord0 and DA5Segord0) on median spacing, the 3x tumor oversampling variant, the isotropic spacing with DA5 and warmup, and a model trained from scratch.
+    \item \textbf{Homogeneous ensembles of four folds} (folds 0 to 3), using the same base configuration with the 4 folds obtained during cross-validation. We tested this on the following configurations: median spacing with default augmentation on ResEnc-L and on ResEnc-M, and isotropic spacing with DA5 and warmup.
+    \item \textbf{A heterogeneous ensemble of eight folds}, combining the four folds of the median spacing with default augmentation and polynomial decay with the four folds of the isotropic spacing with DA5 and warmup.
+\end{enumerate}
+
+It is worth noting that actually, the two folds experimens where not intentional to answer an specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles in order to see whether the benefit of adding more members keeps growing or not.
+
+Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not found models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even if both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
+
+Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakeage, as part of the models that creates the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
 \subsection{Test Time Augmentation}
 Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that does not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
 
@@ -365,92 +655,6 @@ A stratified 4-fold cross-validation split was constructed using these
 attributes to ensure balanced representation across folds.
 Each fold uses 66 cases for training and 22 for internal validation.
 All experiments in this work use fold~0 unless stated otherwise.
-
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Preprocessing and Dataset Variants}
-\label{sec:preprocessing}
-% - talk about the different dataset
-% - talk about the different isotropic spacing
-% - the rest (normalisation...) mention the nn-unet strategy
-% ══════════════════════════════════════════════════════════════════════════════
-
-% Frame this as: "we investigated three input field-of-view strategies".
-% The motivation: smaller FOV → smaller patches → more context per voxel.
-% But too tight → risk of clipping vessels at borders (your DS003 finding).
-
-One of the preprocessing axes explored in this work is the \emph{field of view}
-(FOV) presented to the network during training.
-Since all CT volumes are acquired at full body width ($512 \times 512$ in-plane),
-a large fraction of each slice is background air and non-relevant structures.
-We investigated three FOV strategies, creating three independent dataset variants:
-
-\begin{description}
-    \item[Dataset\,001 --- Full resolution (DS001).]
-        Raw volumes are used without spatial cropping.
-        In-plane size remains $512 \times 512$\,px.
-        This is the most conservative option: no information is discarded,
-        but the network must learn to ignore large regions of irrelevant tissue.
-
-    \item[Dataset\,002 --- Body crop (DS002).]
-        Each volume is cropped in the axial plane by removing rows and columns
-        whose mean Hounsfield Unit falls below $-500$\,HU (predominantly air
-        and the scanner table).
-        This retains all soft tissue while eliminating background,
-        reducing the typical in-plane size to approximately $460 \times 350$\,px.
-
-    \item[Dataset\,003 --- Label crop (DS003).]
-        Each volume is cropped to the bounding box of the ground-truth
-        segmentation mask with a 30-voxel margin on all sides,
-        giving a typical in-plane size of approximately $200 \times 160$\,px.
-        This provides the tightest FOV and maximises the fraction of the
-        patch occupied by annotated structures, but vessel segments
-        extending beyond the bounding box are truncated.
-\end{description}
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Segmentation Framework}
-
-\subsection{Network Architecture}
-
-% Explain ResEncUNetL vs default nnUNetPlans.
-
-The default nnU-Net architecture uses a plain encoder--decoder U-Net
-with strided convolutions.
-For most experiments in this work we instead use the
-\emph{Residual Encoder U-Net Large} (\texttt{nnUNetResEncUNetLPlans}),
-a larger architecture with residual connections in the encoder introduced
-by \textcite{isenseeNnUNetRevisited2024} and adopted by the winning
-solution of the PANTHER challenge.
-Compared to the default, ResEncUNetL has substantially greater
-representational capacity at the cost of higher memory requirements,
-which motivated the choice of a single GPU and a smaller batch size
-in the fine-tuning experiments.
-
-The default architecture (\texttt{nnUNetPlans}) is used only for the
-DiceFocal baseline experiment (Section~\ref{sec:experiments}), to
-establish a reference comparable to the previous work by
-\textcite{lopezAnalisisAvanzadoImagenes}.
-
-\subsection{Transfer Learning}
-
-% Explain the pretrained checkpoint and why it matters for a small dataset.
-
-Training deep networks from scratch on 88 cases is prone to overfitting.
-To mitigate this, all ResEncUNetL experiments initialise their weights
-from a checkpoint pretrained on a large pancreas CT collection
-(\texttt{Dataset999}), comprising data from the PANTHER challenge,
-as provided by \textcite{lopezAnalisisAvanzadoImagenes}.
-This checkpoint was trained on all available cases (\texttt{fold\_all})
-for 250 epochs.
-
-Fine-tuning is then performed on our 88-case dataset for up to 250 epochs
-with a learning rate of $10^{-3}$, lower than the nnU-Net default of
-$10^{-2}$.
-The reduced learning rate prevents the pretrained features from being
-overwritten in the early fine-tuning epochs, a common failure mode
-when adapting large pretrained networks to small target datasets.
-
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Experimental Design}
@@ -560,8 +764,7 @@ Five metrics are reported per foreground class and per experiment:
         prior work on pancreatic segmentation.
 
     \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] Fraction of predicted
-        surface points within 5\,mm of the ground-truth surface and vice versa
-        \cite{nikolovMeasuringPerformanceBiomedical2021}.
+        surface points within 5\,mm of the ground-truth surface and vice versa.
         More informative than DSC for thin structures such as vessels.
 
     \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The 95th percentile
