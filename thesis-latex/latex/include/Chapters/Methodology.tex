@@ -14,7 +14,7 @@ In order to answer which data augmentation pipeline is more beneficial. We teste
 \subsection{Default nn-unet suite for 3D Isotropic Data}
 One dataset is considered isotropic if the obtained patch lengh of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch lengh.
 
-The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021b}:
+The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021}:
 \begin{enumerate}
     \item Rotation: The rotation applies with a probability of 0.2 ($X \sim \text{Bernoulli}(0.2)$). If the rotation applies, then the angle of rotation is pooled from three uniform distributions ranging from -30 to 30 ($X \sim \mathcal{U}(-30, 30)$)
     \item Scaling: Applies with probability of 0.2. The scaling factor comes from a uniform distribution ranging from 0.7 to 1.4. (Greater than one means zoom in and less than one is zoom out). Actually, rotation and scaling, if both are triggered, are applied at the same time.
@@ -133,7 +133,7 @@ Ideally a dataset would have equal spacing in all axis and we would take patches
 \begin{enumerate}
     \item If we use 3D convolutions directly thorough all the encoder stages, the anisotropic nature of the volumes makes the network see a different context in each axis. This lead to a corrupted features extraction, combining information from different anatomical context.
     \item If the smallest axis is too small, the pooling operations of each encoder stage can end up with a feature map that is too small in that axis or even disappear.
-    \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021b}.
+    \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021}.
     \item If we decide to resample the volumes to simulate an isotropic nature, we are introducing interpolation artifacts. In highly anisotropic volumes where there is a big distance between slices, or in cases where the Z intensities evolve too fast or not linearly, this information will be mostly fake and can be detrimental for the segmentation.
 \end{enumerate}
 
@@ -277,7 +277,7 @@ The weights we start from are therefore the product of three consecutive trainin
 3 & Ours & 88   & pancreas, tumour, veins, arteries & Target domain. Adds the two vascular structures, absent from previous stages. \\
 \bottomrule
 \end{tabular}
-\caption{The three pretraining stages behind our pretrained models. Stages 1 and 2 are inherited implicitly from the checkpoint published by \textcite{MICDKFZPanther2026}: stage~2 is the
+\caption{The pretraining stages explicitly or implicitly behind our pretrained models. Stages 1 and 2 are inherited implicitly from the checkpoint published by \textcite{MICDKFZPanther2026}: stage~2 is the
 \texttt{PancCTMultiTalentV2} checkpoint, at the same time previously initialised from the MultiTalentV2 weights
 \cite{ulrichMultiTalentV2ChallengeEdition2024}.\\
 Note that no stage before ours annotates veins or arteries, so those two classes are learnt entirely from our 88 cases.}
@@ -295,11 +295,11 @@ On top of that we tested multiple learning rates and schedulers on the pretraine
 
 In the case of the randomly initialized weights, we used the default learning rate of 0.01 and polynomial learning rate scheduler provided by nn-unet by default.
 
-Both configurations where tested with the same base settings (see experimental setup section) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
+Both configurations where tested with the same base settings (see Section~\ref{sec:experimental_setup}) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
 \section{Optimization Loop}
 \subsection{Learning Rate Scheduler}
 \subsubsection{Background}
-By default, nn-unet uses plain stochastic gradient descent (with Nesterov momentum $ = 0.99$, weight decay $= 3\cdot10^{-5}$, initial learning rate $= 10^{-2}$) and polynomial decay scheduler \cite{isenseeNnUNetSelfconfiguringMethod2021b}.
+By default, nn-unet uses plain stochastic gradient descent (with Nesterov momentum $ = 0.99$, weight decay $= 3\cdot10^{-5}$, initial learning rate $= 10^{-2}$) and polynomial decay scheduler \cite{isenseeNnUNetSelfconfiguringMethod2021}.
 
 Internally, the learning rate is computed at epoch $t$ with the following formula:
 \[ lr_t = lr_0 \left(1 - \frac{t}{T}\right)^{0.9} \]
@@ -399,7 +399,7 @@ Note that this comparison was only done with pretrained models. The runs startin
 By default, nn-unet uses as training loss function the combination with equal weights of two other loss functions:
 \begin{enumerate}
     \item Soft Dice loss (computed over the whole batch, excluding background labels).
-    \item Voxel-wise cross entropy, applied at each deep supervision level \cite{isenseeNnUNetSelfconfiguringMethod2021b} (although the deep supervision part can be disabled).
+    \item Voxel-wise cross entropy, applied at each deep supervision level \cite{isenseeNnUNetSelfconfiguringMethod2021} (although the deep supervision part can be disabled).
 \end{enumerate}
 
 The combination of both terms is motivated because each one provide different properties that are beneficial:
@@ -496,8 +496,37 @@ During his experiments, \textcite{lopezAnalisisAvanzadoImagenes} used pacient ea
 Regarding training time, we used two different training times 250 and 1000 epochs. In both cases an epoch is defined as 250 forward passes. 250 epochs, even if suboptimal and not always convergent if starting from scratch, is usually enough for the model to reach a good performance that let us compare substantially different configurations. 1000 epochs is the recommended amount by nn-unet and is almost always enough for convergence in ''average'' datasets and architectures. In our case, we used 250 for exploratory experiments with weights randomly initiallize and all the configurations that used pretrained weights. On the other hand, we used 1000 for already mature configurations that started from scratch.
 \section{Postprocessing}
 After training the models, a new question arises: How can we get the best possible performance from the trained models?. To answer this question we did a series of postprocessing experiments that are described in the following subsections:
+\subsection{Checkpoint Selection}
+\subsubsection{Background}
+Usually, selecting the checkpoint that best performed in the validation set is the recommended strategy. Nevetheless, this selection is driven by two assumptions:
+\begin{itemize}
+    \item The previous checkpoints (that had worse results), do have worse results because they are undertrained, they have not achieved as much convergence as the best checkpoint.
+    \item The following checkpoints (that had worse results), do have worse results because they are overfitted, they are starting to memorize the training set and therefore they are losing generalization capabilities.
+\end{itemize}
+And in practice those assuptions are mostly true, but, as everything, they have some caveats:
+\begin{enumerate}
+    \item The validation set is not perfect. In most cases is a small subset, sometimes unbalanced (even if we stratify, there are factors that we cannot control).
+    \item The validation metrics, at least in our case, are approximated, each iteration computes its metric using two randomly sampled patches, not even a whole volume, an epoch is an average of 250 iterations, which is subject to randomness (easier patches, more already seen ones, more difficult data augmentations...).
+\end{enumerate}
+Therefore, the validation metrics are not a perfect representation of the model performance, and we should not trust blindly the differences between them, specially if they are small and if we are using techniques that modify the random patches sampling or augmentations.
+
+\subsubsection{Hypothesis}
+We hypothesized that, maybe, due to the aforementioned reasons, using the \textit{last} checkpoint instead of the best one could provide better results.
+
+The reasons behind this hypothesis are the following:
+\begin{enumerate}
+    \item In none of our experiments, the validation metrics worsen significantly as the training progressed, it usually just stabilize with its natural noisy deviations.
+    \item If we compare the training loss and validation metrics as the training progresses, we could see that the progress was pretty similar, in some cases the training loss was still decreasing while the validation metrics were already stable, but in no case we saw a clear divergence between both.
+\end{enumerate}
+Therefore, the best checkpoint might be so just because of ''luck'' while the last checkpoint, which have seen more data and have converged more, could have a better understanding even if that is not reflected in the validation metrics.
+
+\subsubsection{Experiment}
+In order to test our hypothesis, we compared the results of the best checkpoint and the last checkpoint in all our experiments.
+
+Note that we did not need any additional training, as every run already saves the last checkpoint as well as the best one.  We just properly run the inference and evaluation for both checkpoints and compared the results.
+
 \subsection{Largest Connected Component}
-The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021b}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
+The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
 
 Anatomically usually there is only one component for most of the structures that we are trying to segment (one pancreas, one tumor...) in some cases, two different structures are always joined, like the pancreas and tumor. Therefore, in medical image segmentation is a common practice to use this prior knowledge in postprocessing to remove any other disconnected component as, it is likely to be a false positive. However, even if uncommon, multiple independent pancreatic tumors can exist, so this postprocessing step could be detrimental for those cases.
 
@@ -541,7 +570,7 @@ One interesting upgrade to the average same model folds ensemble is the mix of e
 
 The best sucessful example of this is the Panther winner: \textcite{durugolMultiStageFineTuningEnsembling2025} (which indeed highlighted this as one of their key contributions). They found an interesting trade-off between two families of metrics: the models trained with the heavily regularizing DA5ord0 scheme (nearest neighbour interpolation) obtained by far the best boundary precision, while the models trained with the standard DA5 and DA5Segord0 schemes obtained the best volumetric overlap (Dice and surface Dice) and average boundary results.
 
-In order to get benefits from both of them, instead of commiting to just one type they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble was composed by:
+In order to get benefits from both of them, instead of commiting to just one type they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble, sketched in Figure~\ref{fig:ensembles}, was composed by:
 \begin{itemize}
     \item Three folds of their \textbf{all-rounder} model (1000 epochs), the one with the most balanced overall performance.
     \item Two folds of their \textbf{volume} model.
@@ -567,6 +596,69 @@ It is worth noting that actually, the two folds experimens where not intentional
 
 Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not found models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even if both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
 
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+    chip/.style={draw=#1!75!black, fill=#1!15, rounded corners=1.2pt,
+                 minimum width=0.5cm, minimum height=0.5cm, inner sep=0pt},
+    chip/.default=DarkBlue,
+    rlab/.style={anchor=west, align=left, text width=4.2cm,
+                 font=\scriptsize, text=black!80},
+    ptit/.style={anchor=west, font=\small\bfseries, text=black!85},
+    nbox/.style={draw=black!45, fill=black!5, rounded corners=2pt,
+                 align=center, font=\scriptsize, text=black!80,
+                 minimum height=0.9cm},
+    arr/.style={->, draw=black!45, line width=0.55pt}
+]
+
+% ─────────── (a) Homogeneous ───────────
+\node[ptit] at (0,0.9) {(a) Homogeneous ensemble};
+\foreach \i in {0,1,2,3}{\node[chip=DarkBlue] at ({0.30+0.62*\i},0) {};}
+\node[rlab] at (2.65,0) {Same recipe, four folds};
+\draw[arr] (7.00,0) -- (7.95,0);
+\node[nbox, minimum width=1.6cm] at (8.75,0) {mean\\softmax};
+\draw[arr] (9.55,0) -- (10.05,0);
+\node[nbox, minimum width=1.7cm] at (10.90,0) {final\\prediction};
+
+\draw[black!15] (0,-0.68) -- (11.75,-0.68);
+
+% ─────────── (b) PANTHER winner ───────────
+\node[ptit] at (0,-1.15) {(b) Mix of experts --- PANTHER winner};
+\foreach \i in {0,1,2}{\node[chip=DarkBlue] at ({0.30+0.62*\i},-1.95) {};}
+\node[rlab] at (2.65,-1.95) {\textbf{Best All-rounder} (1000 epochs)\\
+    \textcolor{black!55}{\textit{most balanced overall}}};
+\foreach \i in {0,1}{\node[chip=mybrown] at ({0.30+0.62*\i},-2.90) {};}
+\node[rlab] at (2.65,-2.90) {\textbf{Best Volume} (DA5, DA5Segord0)\\
+    \textcolor{black!55}{\textit{best Dice and surface Dice}}};
+\node[chip=mygreen] at (0.30,-3.85) {};
+\node[rlab] at (2.65,-3.85) {\textbf{Best Boundary} (DA5ord0)\\
+    \textcolor{black!55}{\textit{best MASD and HD$_{95}$}}};
+\draw[arr] (7.00,-1.95) -- (7.95,-2.90);
+\draw[arr] (7.00,-2.90) -- (7.95,-2.90);
+\draw[arr] (7.00,-3.85) -- (7.95,-2.90);
+\node[nbox, minimum width=1.6cm] at (8.75,-2.90) {mean\\softmax};
+\draw[arr] (9.55,-2.90) -- (10.05,-2.90);
+\node[nbox, minimum width=1.7cm] at (10.90,-2.90) {final\\prediction};
+
+\draw[black!15] (0,-4.5) -- (11.75,-4.5);
+
+% ─────────── (c) Ours ───────────
+\node[ptit] at (0,-4.97) {(c) Our heterogeneous ensemble};
+\foreach \i in {0,1,2,3}{\node[chip=DarkBlue] at ({0.30+0.62*\i},-5.77) {};}
+\node[rlab] at (2.65,-5.77) {Median spacing, default DA, PolyLR};
+\foreach \i in {0,1,2,3}{\node[chip=mybrown] at ({0.30+0.62*\i},-6.57) {};}
+\node[rlab] at (2.65,-6.57) {Isotropic spacing, DA5, warmup};
+\draw[arr] (7.00,-5.77) -- (7.95,-6.17);
+\draw[arr] (7.00,-6.57) -- (7.95,-6.17);
+\node[nbox, minimum width=1.6cm] at (8.75,-6.17) {mean\\softmax};
+\draw[arr] (9.55,-6.17) -- (10.05,-6.17);
+\node[nbox, minimum width=1.7cm] at (10.90,-6.17) {final\\prediction};
+
+\end{tikzpicture}
+\caption{Ilustration of the different ensembles strategies, we used a) and c).\\ Although using b) would have been ideal, we did not have such models. It is still ilustrated as it was the reference used for our case}
+\label{fig:ensembles}
+\end{figure}
+
 Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakeage, as part of the models that creates the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
 \subsection{Test Time Augmentation}
 Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that does not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
@@ -577,7 +669,186 @@ In our case, in order to test wether using test time augmentation was actually b
     \item Basic Test Time Augmentation: We just use mirroring augmentation (all axis or just in-plane axis depending on the isotropic or anisotropic nature of the dataset as we did in the data augmentation), then we average the results of the different orientations.
 \end{enumerate}
 \subsection{Selection of configuration depending on the data}
-Another answer that arised with the isotropic assumed 
+\subsubsection{Background}
+While analyzing the dataset case by case in order to try to answer for a theoretical stand point which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while other that were clearly anisotropic.
+
+Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an isotropic volume lead to catastrophic results.
+
+Figure~\ref{fig:anisotropy_hist} shows this distribution and Table~\ref{tab:slice_thickness} its origin: the dataset is not a homogeneous population but a mixture of several acquisition protocols.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=11.6cm, height=5.8cm,
+    ybar stacked,
+    bar width=0.55cm,
+    xlabel={Anisotropy ratio (largest\,/\,smallest voxel spacing)},
+    ylabel={Number of cases},
+    xmin=0.98, xmax=3.70,
+    ymin=0, ymax=44,
+    enlargelimits=false,
+    xtick={1.0,1.5,2.0,2.5,3.0,3.5},
+    ytick={0,10,20,30,40},
+    ymajorgrids=true,
+    grid style={draw=black!12},
+    axis lines=left,
+    axis line style={-, draw=black!55},
+    tick align=outside,
+    tick style={draw=black!55},
+    label style={font=\small},
+    tick label style={font=\small},
+    legend style={at={(0.975,0.955)}, anchor=north east,
+                  draw=black!25, fill=white, font=\small, row sep=1.5pt},
+]
+\addplot[fill=DarkBlue!25, draw=DarkBlue!70!black, line width=0.5pt] coordinates {
+    (1.1,26) (1.3,32) (1.5,7) (1.7,4) (1.9,1) (2.1,4) (2.3,2)
+    (2.5,1) (2.7,2) (2.9,4) (3.1,1) (3.3,2) (3.5,2)};
+\addlegendentry{Training set (88)}
+\addplot[fill=mybrown!30, draw=mybrown!75!black, line width=0.5pt] coordinates {
+    (1.1,13) (1.3,8) (1.5,2) (1.7,0) (1.9,2) (2.1,0) (2.3,0)
+    (2.5,0) (2.7,0) (2.9,2) (3.1,1) (3.3,0) (3.5,0)};
+\addlegendentry{Test set (28)}
+
+\draw[dashed, draw=black!60, line width=0.6pt] (axis cs:3,0) -- (axis cs:3,29);
+\node[anchor=south east, align=right, font=\scriptsize, text=black!65]
+      at (axis cs:2.92,15) {nn-unet anisotropy\\criterion ($3\times$)};
+\end{axis}
+\end{tikzpicture}
+\caption{Distribution of the anisotropy ratio in the dataset cases. A perfectly
+isotropic volume have a ratio of $1$.\\
+We deliberately used a distribution plot of the ratio instead of counting isotropic and anisotropic cases because making such a distinction first requires an aribtrary threshold that does not really exists, and second don't reflect ''how anisotropic'' the anisotropic volumes are.}
+\label{fig:anisotropy_hist}
+\end{figure}
+
+\subsubsection{Hypothesis}
+After seeing the dataset characteristic, we hypothesized that maybe, instead of using a single type of model (isotropic or median spacing) why instead why train both and then, during inference, we select the most appropiate model depending on the input volume spacing and therefore we benefit from the most appropiate model in each case.
+
+That is not a information leak, is something that can be easily be known before the inference without knowing nothing about the ground truth, and is something quite fast to compute, so it is a reasonable approach.
+
+\subsubsection{Experiment}
+In order to test this hypothesis, we compared the results of the following configurations:
+\begin{itemize}
+    \item Baseline, median and iso spacing model runs in all the test cases independently, just like we did in the spacing experiments.
+    \item Spacing selection, before running inference, we check the ratio between the in-plane spacing and the slice thickness, and check whether it is below or above a threshold (see above). If it is below, we run the median spacing model, if it is above we run the isotropic spacing model.
+    \[\text{spacing ratio} = \frac{2s_{out}}{s_{in1}s_{in2}} \]
+    \item Oracle selection. We also wanted to know how much performance gain we could get at most if we always selected the best model for each case. Therefore, we also computed the results of an ''oracle'' selector that always picks the best model for each case. This is obviously not a realistic, but it gives us a upper bound of how much we could improve if we had a perfect selection method.
+\end{itemize}
+About the isotropic threshold, given that it is a fast experiment, we iterated over multiple values to see which one behaves the best: 1.15, 1.2, 1.3, 1.5 
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+% ══════════════════════════════════════════════════════════════════════════════
+In the following section we explain the experimental setup in which the experiments were conducted and evaluated.
+
+Here we explain all those fixed parameters that are the same for all or most of the experiments as well as the environment in which they were run and the evaluation procedure used.
+
+After that we compile the different experiments, their fixed parameters and the variable parameters that we are testing in each one of them. Finally, we explain the evaluation metrics used to compare the results.
+
+\subsection{Fixed Configuration}
+\label{subsec:fixed_config}
+Every experiment described in this chapter changes \textit{one} factor at a time. Sometimes we consider the possibility of multi-factorial relationships and in those cases we test multiple factors at the same time, but in those cases we do paired experiments ($f_1 \times f_2$ where $f_1$ and $f_2$ are the set of possible values for each independent factor).
+
+Everything listed in Table~\ref{tab:fixed_config} is held constant across most of the experiments unless the experiment is precisely the one that is testing that specific factor or stated otherwise. This way we can attribute a difference in the metrics to the factor being changed.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Framework            & nn-unet v2 (fork of \textcite{MICDKFZPanther2026}) \\
+Configuration        & \texttt{3d\_fullres} \\
+Architecture         & Residual Encoder U-Net L size (24gb of v-ram budget) \\
+Features per stage   & 32, 64, 128, 256, 320, 320 (and 320 in the 7-stage plans) \\
+Encoder stages       & 6 \footnote{Except for a few isotropic spacing and cropped datasets configurations where nn-unet decided to use 7 instead.}\\
+Batch size           & 2 \\
+Optimizer            & SGD, Nesterov momentum $0.99$ \\
+Loss function         & Dice + cross entropy\\
+Learning rate        & $1 \cdot 10^{-2}$ if from scratch, $1 \cdot 10^{-3}$ if fine-tuning \\
+Weight decay         & $3 \cdot 10^{-5}$ (linear) \\
+Deep supervision     & Enabled (with exponentially decaying weights by stage)\\
+Epoch definition     & 250 iterations \\
+Cropping Preprocessing & $0$\,HU crop \\
+Intensity normalisation & \texttt{CTNormalization} (see below) \\
+Foreground oversampling & $33\%$, in theory $50\%$ in practice due to the batch size 2 \\
+Sliding window       & $50\%$ patch overlap, Gaussian weighting \\
+Cross-validation     & Stratified 4-fold, 66 train / 22 validation \\
+Test time augmentation & Mirroring on all axes (or in-plane axes for anisotropic datasets) \\
+Postprocessing        & Largest connected component of tumor. \\
+Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note that even if 48 where available we never used more than 24}, $4 \times$ Nvidia Titan RTX (24\,GB) \\
+\bottomrule
+\end{tabular}
+\caption{Settings held constant across all the experiments. Each experiment of this chapter modifies only the factor it studies and inherits everything else from this table.}
+\label{tab:fixed_config}
+\end{table}
+
+\subsubsection{Intensity Normalisation}
+CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
+
+In our case we use the proposed normalisation technique proposed by nn-uent \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalizing over the hole dataset (rather than per case) as follows:
+\begin{enumerate}
+    \item Compute the intensity distribution of foreground voxels.
+    \item Clip every volume to the $0.5$ and $99.5$ percentiles of that distribution.
+    \item Finally apply Z-score normalisation (substract the global foreground mean and divide by it standard deviation).
+\end{enumerate}
+For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
+
+Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
+
+Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
+
+\subsubsection{Patch Sampling and Inference}
+During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
+
+That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
+
+At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlaped windows are combined with a Gaussian weighting. This way we give more relevance to the preditions that are closer to the center, where the network has more context available and therefore makes better predictions.
+
+\subsection{Baseline}
+Two reference results act as the baseline against which everything else is compared. Both are trained from randomly initialised weights on the original uncropped dataset (DS001), at the median spacing, with the default augmentation suite, the default Dice + cross entropy loss and the default learning rate schedule:
+\begin{enumerate}
+    \item Plain convolutional U-Net, the original nn-unet architecture, with its default configuration.
+    \item \textcite{lopezAnalisisAvanzadoImagenes} best model results (Attention U-Net).
+\end{enumerate}
+Both were trained for 250 and for 1000 epochs, which additionally gives us the training length comparison on a configuration that starts from scratch.
+
+\subsection{Summary of the Experiments}
+Table~\ref{tab:experiment_summary} lists a summary of all the experiments done and explained during this chapter.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{3.5cm}p{5.4cm}>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Factor studied} & \textbf{Levels compared} & \textbf{Datasets} \\
+\midrule
+Architecture        & Plain U-Net, ResEnc-M, ResEnc-L                        & DS001, DS004 \\
+Field of view       & None, $-500$\,HU, $0$\,HU, label crop                  & DS001--DS004 \\
+Spacing             & Median, isotropic $1\times1\times1$\,mm                & DS001--DS004 \\
+Data augmentation   & Default, DA5, DA5ord0, DA5Segord0                      & DS001, DS002, DS004 \\
+Initialisation      & Random, pretrained                                     & DS001, DS004 \\
+Learning rate       & PolyLR, PolyLR + warmup                                & DS004 \\
+Loss function       & Dice+CE, Dice+TopK10, Focal Tversky                    & DS004 \\
+Tumour oversampling & Default, weight 3, weight 5                            & DS004 \\
+Training length     & 250, 1000 epochs                                       & DS001, DS004 \\
+Checkpoint          & Best, last                                             & All \\
+Connected component & 7 label combinations                                   & DS004 \\
+Test time augment.  & Off, mirroring                                         & DS004 \\
+Ensembles           & 2 folds, 4 folds, heterogeneous 8 folds                & DS004 \\
+Spacing routing     & Threshold sweep, oracle                                & DS004 \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the experiments performed. Each row varies a single factor while inheriting the rest of the configuration from Table~\ref{tab:fixed_config}.}
+\label{tab:experiment_summary}
+\end{table}
+
+% TODO (flagged during review): the isotropic plans use 7 encoder stages while the
+% pretrained checkpoint provides 6. The training logs of the DS001/DS002 isotropic runs
+% record "202 key(s) missing" (encoder.stages.6) plus "41 key(s) have shape mismatch"
+% (decoder.stages.1), all randomly initialised. This partially confounds the
+% isotropic-vs-median comparison whenever pretrained weights are used, and should be
+% stated explicitly in the Spacing section.
+
+% ══════════════════════════════════════════════════════════════════════════════
 \section{Computational Resources}
 The ultimate question we are trying to answer is ''which is the best deep learning pipeline configuration for improving the efficiency of Hospital San Cecilio's radiology department segmentations of pancreatic cancer cases?''.
 
@@ -615,10 +886,15 @@ as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.
 \subsection{Image Format}
 
 Each volume is a standard DICOM-exported NIfTI file (\texttt{.nii.gz}).
-In-plane resolution is approximately $0.75 \times 0.75$\,mm (range
-$0.65$--$0.85$\,mm), with slice thickness around $1.0$--$1.3$\,mm.
-In-plane matrix size is $512 \times 512$ pixels; the number of axial
-slices varies across cases (approximately 85--120 slices per volume).
+The in-plane matrix size is $512 \times 512$ pixels in every case, and the in-plane
+resolution is always square, but its value varies noticeably across cases: from
+$0.65$ to $1.02$\,mm in the training set (median $0.81$) and from $0.53$ to $0.94$\,mm in the test set (median $0.85$).
+
+The slice thickness ranges from $0.80$ to $2.56$\,mm with a median of $1.02$\,mm, and the number of axial slices per volume goes from 41 to 152, with a median of 108.
+
+The distribution behind these numbers, and the fact that it is really a mixture of a few acquisition protocols rather than a single population, is analysed in Figure~\ref{fig:anisotropy_hist}.
+
+It is worth noting already that the test set reaches both a finer in-plane resolution and a thinner slice thickness than anything present in the training set, which is a first symptom of the distribution mismatch discussed in the evaluation section.
 
 \subsection{Annotations}
 
@@ -642,7 +918,7 @@ Cases in the training set (88 volumes) are annotated with three clinical
 metadata attributes used for stratified splitting and subgroup analysis:
 
 \begin{itemize}
-    \item \textbf{Tumour type:} adenocarcinoma (ADC, $n=43$), borderline
+    \item \textbf{Tumour type:} adenocarcinoma (ADC, $n=45$), borderline
           resectable ADC ($n=30$), neuroendocrine tumour (TNE, $n=9$),
           and other ($n=4$).
     \item \textbf{Contrast phase:} portal ($n=28$), arterial ($n=19$),
@@ -651,33 +927,228 @@ metadata attributes used for stratified splitting and subgroup analysis:
           difficult ($n=4$), as rated by the annotating radiologist.
 \end{itemize}
 
+
+The distribution of the dataset in terms of these three attributes is summarised in Table~\ref{tab:cohort_composition}.
+
+Note that the three attributes are available only for the 88 training cases. The 28 test cases were delivered by the hospital without any of them.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+\textbf{Attribute} & \textbf{Value} & \textbf{Training} & \textbf{Test} \\
+\midrule
+\multirow{4}{*}{Tumour type}
+  & Adenocarcinoma (ADC)              & 45 & --- \\
+  & Borderline resectable ADC         & 30 & --- \\
+  & Neuroendocrine tumour (TNE)       &  9 & --- \\
+  & Other                             &  4 & --- \\
+\addlinespace
+\multirow{3}{*}{Contrast phase}
+  & Dual                              & 41 & --- \\
+  & Portal                            & 28 & --- \\
+  & Arterial                          & 19 & --- \\
+\addlinespace
+\multirow{3}{*}{Difficulty}
+  & Easy                              & 49 & --- \\
+  & Medium                            & 35 & --- \\
+  & Difficult                         &  4 & --- \\
+\midrule
+\multicolumn{2}{l}{\textbf{Total}}    & \textbf{88} & \textbf{28} \\
+\bottomrule
+\end{tabular}
+\caption{Dataset composition according to the three attributes annotated by the radiologists. The \textit{other} label are single cases of other tumor types: a mucinous neoplasm, an ampulloma, a cholangiocarcinoma and a duodenal GIST.\\
+Test set does not have any attributes because the hospital did not provide them.}
+\label{tab:cohort_composition}
+\end{table}
+
+Beyond the manual annotations we can also automatically characterise the cases with properties measured directly from the images and the masks. In Table~\ref{tab:dataset_stats} we provide some metrics collected.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Property (median [IQR])} & \textbf{Training (88)} & \textbf{Test (28)} \\
+\midrule
+Pancreas volume (mL) & 53.2 [38.2, 68.1] & 59.6 [48.6, 72.2] \\
+Tumour volume (mL) & 6.9 [4.0, 14.4] & 7.2 [2.2, 19.9] \\
+Veins volume (mL) & 37.3 [31.6, 47.9] & 47.0 [36.3, 60.3] \\
+Arteries volume (mL) & 50.4 [42.7, 59.8] & 61.7 [51.3, 78.0] \\
+\addlinespace
+Mean tumour intensity (HU) & 82.4 [62.4, 97.9] & 73.9 [63.8, 101.3] \\
+Mean parenchyma intensity (HU) & 82.9 [69.6, 102.4] & 97.3 [79.6, 107.1] \\
+Tumour $-$ parenchyma (HU) & $-11.1$ [$-25.0$, 21.5] & $-17.9$ [$-34.1$, 1.9] \\
+\addlinespace
+Slice thickness (mm) & 1.02 [1.00, 1.26] & 1.01 [1.00, 1.09] \\
+In-plane spacing (mm) & 0.81 [0.76, 0.88] & 0.85 [0.81, 0.88] \\
+Anisotropy ratio & 1.28 [1.17, 1.63] & 1.21 [1.16, 1.36] \\
+Axial slices & 108 [90, 118] & 108 [92, 118] \\
+Tumour slice span & 28 [19, 34] & 24 [18, 32] \\
+\bottomrule
+\end{tabular}
+\caption{''Unsupervised'' properties measured directly from the volumes and their annotations.\\ Volumes are obtained by counting the voxels of each label and multiplying by the voxel size, and the intensities are the average Hounsfield Units over the voxels of each label.}
+\label{tab:dataset_stats}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11.6cm,height=6cm,ymin=0,ymax=120,
+  xmin=0.4,xmax=4.6, xtick={1,2,3,4},
+  xticklabels={Pancreas,Tumour,Veins,Arteries},
+  ylabel={Annotated volume (mL)}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
+\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
+\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.64,38.23) rectangle (axis cs:0.9800000000000001,68.07);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.64,53.24) -- (axis cs:0.9800000000000001,53.24);
+\draw[DarkBlue!70!black] (axis cs:0.81,68.07) -- (axis cs:0.81,112.83)  (axis cs:0.7250000000000001,112.83) -- (axis cs:0.895,112.83);
+\draw[DarkBlue!70!black] (axis cs:0.81,38.23) -- (axis cs:0.81,14.36)  (axis cs:0.7250000000000001,14.36) -- (axis cs:0.895,14.36);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,48.58) rectangle (axis cs:1.3599999999999999,72.18);
+\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,59.58) -- (axis cs:1.3599999999999999,59.58);
+\draw[mybrown!70!black] (axis cs:1.19,72.18) -- (axis cs:1.19,91.53)  (axis cs:1.105,91.53) -- (axis cs:1.275,91.53);
+\draw[mybrown!70!black] (axis cs:1.19,48.58) -- (axis cs:1.19,20.71)  (axis cs:1.105,20.71) -- (axis cs:1.275,20.71);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6400000000000001,4.03) rectangle (axis cs:1.98,14.39);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6400000000000001,6.93) -- (axis cs:1.98,6.93);
+\draw[DarkBlue!70!black] (axis cs:1.81,14.39) -- (axis cs:1.81,29.93)  (axis cs:1.725,29.93) -- (axis cs:1.895,29.93);
+\draw[DarkBlue!70!black] (axis cs:1.81,4.03) -- (axis cs:1.81,0.45)  (axis cs:1.725,0.45) -- (axis cs:1.895,0.45);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,2.20) rectangle (axis cs:2.36,19.87);
+\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,7.16) -- (axis cs:2.36,7.16);
+\draw[mybrown!70!black] (axis cs:2.19,19.87) -- (axis cs:2.19,46.37)  (axis cs:2.105,46.37) -- (axis cs:2.275,46.37);
+\draw[mybrown!70!black] (axis cs:2.19,2.20) -- (axis cs:2.19,0.51)  (axis cs:2.105,0.51) -- (axis cs:2.275,0.51);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.64,31.57) rectangle (axis cs:2.98,47.88);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.64,37.30) -- (axis cs:2.98,37.30);
+\draw[DarkBlue!70!black] (axis cs:2.81,47.88) -- (axis cs:2.81,72.35)  (axis cs:2.725,72.35) -- (axis cs:2.895,72.35);
+\draw[DarkBlue!70!black] (axis cs:2.81,31.57) -- (axis cs:2.81,22.87)  (axis cs:2.725,22.87) -- (axis cs:2.895,22.87);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,36.29) rectangle (axis cs:3.36,60.31);
+\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,46.96) -- (axis cs:3.36,46.96);
+\draw[mybrown!70!black] (axis cs:3.19,60.31) -- (axis cs:3.19,78.07)  (axis cs:3.105,78.07) -- (axis cs:3.275,78.07);
+\draw[mybrown!70!black] (axis cs:3.19,36.29) -- (axis cs:3.19,23.69)  (axis cs:3.105,23.69) -- (axis cs:3.275,23.69);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:3.64,42.71) rectangle (axis cs:3.98,59.82);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:3.64,50.36) -- (axis cs:3.98,50.36);
+\draw[DarkBlue!70!black] (axis cs:3.81,59.82) -- (axis cs:3.81,85.47)  (axis cs:3.725,85.47) -- (axis cs:3.895,85.47);
+\draw[DarkBlue!70!black] (axis cs:3.81,42.71) -- (axis cs:3.81,27.38)  (axis cs:3.725,27.38) -- (axis cs:3.895,27.38);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:4.0200000000000005,51.32) rectangle (axis cs:4.36,77.97);
+\draw[mybrown!70!black,line width=1pt] (axis cs:4.0200000000000005,61.67) -- (axis cs:4.36,61.67);
+\draw[mybrown!70!black] (axis cs:4.19,77.97) -- (axis cs:4.19,94.93)  (axis cs:4.105,94.93) -- (axis cs:4.275,94.93);
+\draw[mybrown!70!black] (axis cs:4.19,51.32) -- (axis cs:4.19,40.62)  (axis cs:4.105,40.62) -- (axis cs:4.275,40.62);
+\end{axis}\end{tikzpicture}
+\caption{Comparison training and the test set size distribution of each label. Boxes span from 25th to 75th quartile.\\
+The tumour is clearly the smallest structure ($6.9$\,mL vs $53.2$\,mL of pancreas in training). Note also that all the structures are systematically larger in test set, and tumour size is significantly more dispersed, the test set contains both smaller and larger tumours than the training set.}
+\label{fig:label_volumes}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{0.405\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm,height=6.2cm,ymin=0,ymax=120,
+  xmin=0.4,xmax=3.6,xtick={1,2,3},
+  xticklabels={Easy\\($n=49$),Medium\\($n=35$),Difficult\\($n=4$)},
+  xticklabel style={align=center, font=\footnotesize},
+  ylabel={$|$Tumour HU $-$ Pancreas HU$|$}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small}]
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.78,16.37) rectangle (axis cs:1.22,53.74);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.78,31.88) -- (axis cs:1.22,31.88);
+\draw[DarkBlue!70!black] (axis cs:1,53.74) -- (axis cs:1,109.79)  (axis cs:0.89,109.79) -- (axis cs:1.11,109.79);
+\draw[DarkBlue!70!black] (axis cs:1,16.37) -- (axis cs:1,0.83)  (axis cs:0.89,0.83) -- (axis cs:1.11,0.83);
+\draw[DarkBlue!85!black,fill=DarkBlue!45,line width=0.5pt] (axis cs:1.78,12.25) rectangle (axis cs:2.22,28.05);
+\draw[DarkBlue!85!black,line width=1pt] (axis cs:1.78,21.59) -- (axis cs:2.22,21.59);
+\draw[DarkBlue!85!black] (axis cs:2,28.05) -- (axis cs:2,51.75)  (axis cs:1.89,51.75) -- (axis cs:2.11,51.75);
+\draw[DarkBlue!85!black] (axis cs:2,12.25) -- (axis cs:2,2.01)  (axis cs:1.89,2.01) -- (axis cs:2.11,2.01);
+\draw[black!85,fill=black!20,line width=0.5pt] (axis cs:2.78,3.50) rectangle (axis cs:3.22,12.39);
+\draw[black!85,line width=1pt] (axis cs:2.78,7.36) -- (axis cs:3.22,7.36);
+\draw[black!85] (axis cs:3,12.39) -- (axis cs:3,18.63)  (axis cs:2.89,18.63) -- (axis cs:3.11,18.63);
+\draw[black!85] (axis cs:3,3.50) -- (axis cs:3,0.73)  (axis cs:2.89,0.73) -- (axis cs:3.11,0.73);
+\end{axis}\end{tikzpicture}
+\caption{Contrast per difficulty group.}
+\label{fig:contrast_difficulty_box}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.575\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm,height=6.2cm,
+  xmode=log, ymode=log, log ticks with fixed point,
+  xmin=0.55,xmax=300, ymin=0.0045,ymax=3.2,
+  xtick={1,3,10,30,100}, ytick={0.01,0.03,0.1,0.3,1},
+  xminorticks=false, yminorticks=false,
+  xlabel={$|$Tumour HU $-$ Pancreas HU$|$},
+  ylabel={$V_{\mathrm{tumour}}/V_{\mathrm{parenchyma}}$},
+  xmajorgrids, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.5,-0.30)}, anchor=north, draw=black!25, fill=white,
+                font=\scriptsize, legend columns=3, column sep=3pt},
+  legend cell align=left]
+\draw[dashed, draw=black!55, line width=0.6pt] (axis cs:15,0.0045) -- (axis cs:15,3.2);
+\node[anchor=north east, font=\scriptsize, text=black!60, align=right]
+      at (axis cs:13.5,3.05) {isoattenuating\\($<15$\,HU)};
+\addplot[only marks, mark=*, mark size=1.6pt,
+         draw=DarkBlue!70!black, fill=DarkBlue!12, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (0.80,0.111) (37.30,0.063) (16.40,0.185) (43.30,0.207) (75.70,0.058) (6.30,0.183)
+    (31.90,1.073) (93.40,0.117) (41.10,0.184) (21.90,0.024) (71.80,0.587) (75.10,0.290)
+    (16.40,0.145) (32.60,0.498) (19.40,0.352) (25.10,0.939) (35.90,0.595) (115.20,0.088)
+    (31.60,0.094) (22.00,0.602) (67.60,0.009) (56.20,0.053) (15.40,0.037) (13.80,0.148)
+    (63.80,0.076) (53.70,0.064) (42.40,0.116) (198.70,0.033) (51.20,0.031) (42.30,0.164)
+    (11.10,0.309) (2.10,0.068) (14.30,0.106) (31.80,0.990) (9.70,0.145) (9.90,1.079)
+    (25.00,0.150) (12.80,0.030) (32.00,0.347) (21.40,0.099) (59.50,0.037) (25.10,0.139)
+    (26.50,0.251) (64.30,0.048) (39.50,0.068) (15.10,0.098) (34.00,0.136) (16.50,0.088)
+    (58.80,0.114)};
+\addlegendentry{Easy ($n=49$)}
+\addplot[only marks, mark=square*, mark size=1.7pt,
+         draw=DarkBlue!85!black, fill=DarkBlue!60, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (22.90,0.191) (22.20,0.336) (6.80,0.642) (23.60,0.055) (22.10,0.253) (31.70,0.238)
+    (14.10,0.223) (19.90,0.227) (25.30,0.269) (16.80,0.077) (2.00,0.222) (12.70,0.281)
+    (15.10,0.090) (23.80,0.058) (19.00,0.614) (59.60,0.034) (3.80,0.137) (25.10,0.136)
+    (11.80,0.287) (21.60,0.090) (33.60,0.347) (31.50,0.006) (36.60,0.123) (21.50,0.054)
+    (6.30,0.306) (14.00,0.221) (11.10,0.152) (63.20,0.338) (10.40,0.486) (50.60,0.026)
+    (37.90,0.187) (30.80,0.129) (11.50,0.511) (4.70,0.024) (23.30,0.011)};
+\addlegendentry{Medium ($n=35$)}
+\addplot[only marks, mark=triangle*, mark size=3pt,
+         draw=black, fill=black!85, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (0.70,0.086) (4.40,0.082) (18.60,0.091) (10.30,0.221)};
+\addlegendentry{Difficult ($n=4$)}
+\end{axis}\end{tikzpicture}
+\caption{Contrast against relative tumour size.}
+\label{fig:contrast_size_difficulty}
+\end{subfigure}
+\caption{Objective validation of the radiologist's subjective difficulty score. For each
+training case we measure the absolute difference between the mean intensity of the tumour
+and the mean intensity of the surrounding pancreatic parenchyma. A value close to zero
+means an \textit{isoattenuating} tumour, one that is essentially invisible against the
+gland.\\
+The relationship is monotone: the median contrast falls from $31.9$\,HU in the cases rated
+easy to $21.6$ in the medium ones and $7.4$ in the difficult ones, and the fraction of
+cases below $15$\,HU of contrast grows from $18\%$ to $34\%$ and then to $75\%$. The
+radiologist's rating therefore tracks a measurable image property and not only a
+subjective impression, although the difficult group only contains four cases.\\
+Panel~(b) adds the tumour burden to the picture: every training case is placed by
+its contrast and by the ratio between tumour and parenchyma volume, both on
+logarithmic axes (the ratio passes $1$ in the two cases where the tumour has
+replaced more of the gland than is left of it, since the two labels are disjoint).
+In~(b) that same separation runs along the horizontal axis alone. The three groups spread over the
+whole range of relative sizes, their median ratios are not ordered ($0.117$, $0.191$
+and $0.088$), and across the cohort contrast and relative size are essentially
+uncorrelated (Spearman $\rho=-0.19$). A difficult case is therefore not a small
+case: what the radiologist reacts to is the missing contrast, marked by the dashed
+$15$\,HU line, and not the amount of tumour present.}
+\label{fig:contrast_difficulty}
+\end{figure}
+
 A stratified 4-fold cross-validation split was constructed using these
 attributes to ensure balanced representation across folds.
 Each fold uses 66 cases for training and 22 for internal validation.
 All experiments in this work use fold~0 unless stated otherwise.
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Experimental Design}
-\label{sec:experiments}
-% ══════════════════════════════════════════════════════════════════════════════
-
-To identify the combination of architecture, augmentation, and preprocessing
-that maximises segmentation performance on this small private dataset,
-we conducted a series of controlled experiments varying one factor at a time.
-Table summarises all configurations.
-
-
-\subsection{Baseline}
-
-\subsection{Data Augmentation Strategies}
-
-% The key question this ablation answers:
-% does interpolation order during spatial augmentation matter?
-
-\subsection{Field-of-View Ablation}
-
-Using the augmentation strategy that performed best in the above ablation, we compared model performance across the three dataset variants (DS001, DS002, DS003) described in Section~\ref{sec:preprocessing}, to assess whether reducing the training FOV benefits or harms segmentation accuracy.
-
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Uncertainty Quantification}
@@ -798,7 +1269,69 @@ Indeed, the results as we will see in the next chapter, proved that that concern
     \item To find whether the number PDAC cases is close to the expected, I analyzed case by case the tumor's voxels HU values. This way we can tell the proportion of hypoenhancing tumors (which is the main characteristic of PDAC cases). I found that there was an abnormal amount of non-Hypoenhancing cases, which could led us think that there was a higher proportion of rarer and therefore harder (as there is less training data) tumors compared to the clinical reality and training set.\footnote{Note that the conclusions are just orientative. There are fewer cases of isoattenuating PDACs and the methodology of the analysis has significant flaws.}
 \end{itemize}
 % specify which empirically proven of the state of the art and show a chart or something
-% attach table of hypoenhancing proportions on test set compared to clinical reality and training set
+% NOTE: the hypoenhancing comparison is now Figure~\ref{fig:hypoenhancing} below, but it
+% MEASURES THE OPPOSITE of what the bullet above claims: the test cohort has MORE
+% hypoenhancing tumours (71%) than the training one (62%), not fewer. Most of that shift
+% is explained by brighter parenchyma (a contrast-phase effect), not by darker tumours.
+% The bullet above needs rewriting to match. The third column ("clinical reality") is not
+% included because no reference for the expected proportion of hypoattenuating PDAC is
+% currently in the bibliography.  % TODO cite
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11.6cm,height=6.2cm,ymin=-80,ymax=175,
+  xmin=0.4,xmax=3.6,xtick={1,2,3},
+  xticklabels={Tumour,Parenchyma,Contrast},
+  ylabel={Hounsfield Units}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
+\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
+\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
+\draw[black!45,dashed] (axis cs:0.4,0) -- (axis cs:3.6,0);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.66,62.4) rectangle (axis cs:0.9800000000000001,97.9);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.66,82.4) -- (axis cs:0.9800000000000001,82.4);
+\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,97.9) -- (axis cs:0.8200000000000001,151.1) (axis cs:0.7400000000000001,151.1) -- (axis cs:0.9,151.1);
+\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,62.4) -- (axis cs:0.8200000000000001,27.0) (axis cs:0.7400000000000001,27.0) -- (axis cs:0.9,27.0);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,63.8) rectangle (axis cs:1.3399999999999999,101.3);
+\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,73.9) -- (axis cs:1.3399999999999999,73.9);
+\draw[mybrown!70!black] (axis cs:1.18,101.3) -- (axis cs:1.18,139.9) (axis cs:1.0999999999999999,139.9) -- (axis cs:1.26,139.9);
+\draw[mybrown!70!black] (axis cs:1.18,63.8) -- (axis cs:1.18,35.6) (axis cs:1.0999999999999999,35.6) -- (axis cs:1.26,35.6);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6600000000000001,69.6) rectangle (axis cs:1.98,102.4);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6600000000000001,82.9) -- (axis cs:1.98,82.9);
+\draw[DarkBlue!70!black] (axis cs:1.82,102.4) -- (axis cs:1.82,151.6) (axis cs:1.74,151.6) -- (axis cs:1.9000000000000001,151.6);
+\draw[DarkBlue!70!black] (axis cs:1.82,69.6) -- (axis cs:1.82,20.4) (axis cs:1.74,20.4) -- (axis cs:1.9000000000000001,20.4);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,79.6) rectangle (axis cs:2.3400000000000003,107.1);
+\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,97.3) -- (axis cs:2.3400000000000003,97.3);
+\draw[mybrown!70!black] (axis cs:2.18,107.1) -- (axis cs:2.18,148.5) (axis cs:2.1,148.5) -- (axis cs:2.2600000000000002,148.5);
+\draw[mybrown!70!black] (axis cs:2.18,79.6) -- (axis cs:2.18,51.9) (axis cs:2.1,51.9) -- (axis cs:2.2600000000000002,51.9);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.6599999999999997,-25.0) rectangle (axis cs:2.98,21.5);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.6599999999999997,-11.1) -- (axis cs:2.98,-11.1);
+\draw[DarkBlue!70!black] (axis cs:2.82,21.5) -- (axis cs:2.82,91.3) (axis cs:2.7399999999999998,91.3) -- (axis cs:2.9,91.3);
+\draw[DarkBlue!70!black] (axis cs:2.82,-25.0) -- (axis cs:2.82,-93.4) (axis cs:2.7399999999999998,-93.4) -- (axis cs:2.9,-93.4);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,-34.1) rectangle (axis cs:3.3400000000000003,1.9);
+\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,-17.9) -- (axis cs:3.3400000000000003,-17.9);
+\draw[mybrown!70!black] (axis cs:3.18,1.9) -- (axis cs:3.18,44.1) (axis cs:3.1,44.1) -- (axis cs:3.2600000000000002,44.1);
+\draw[mybrown!70!black] (axis cs:3.18,-34.1) -- (axis cs:3.18,-69.0) (axis cs:3.1,-69.0) -- (axis cs:3.2600000000000002,-69.0);
+\node[anchor=west,font=\scriptsize\itshape,text=black!60] at (axis cs:0.5,-14) {hypoenhancing side};
+\end{axis}\end{tikzpicture}
+\caption{Enhancement analysis of the tumours, comparing the training and the test cohorts.
+The three groups are the mean intensity of the tumour, the mean intensity of the
+surrounding parenchyma, and their difference. A tumour is called \textit{hypoenhancing}
+when it is darker than the parenchyma around it, that is, when the third group falls below
+the dashed line. This
+is the classical radiological signature of a PDAC.\\
+Measured this way the test cohort is \textit{not} poorer in hypoenhancing tumours but
+richer: $71\%$ of its cases fall below zero against $62\%$ in training, and its median
+contrast is $-17.9$\,HU against $-11.1$.\\
+The first two groups show why this comparison has to be read carefully. Most of the shift
+does not come from the tumours being darker ($-8.5$\,HU of difference in the median) but
+from the parenchyma being brighter ($+14.4$\,HU), which is an effect of the acquisition and
+contrast protocol rather than of the tumour itself. Since the contrast phase of the test
+cases was not annotated, the two causes cannot be separated with the data available.}
+\label{fig:hypoenhancing}
+\end{figure}
 % attach some kind of visualization showing how the most difficult cases drive most of the differences
 % attach table showing inter-fold and folds-test set variance
 \paragraph{Why not changing it?} Given this set of problems anyone would recommend using other test set. Probably the ideal alternative would have been doing a homogeneus train and test set using the original 89 cases plus the extra 28, and stratifing with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another altervative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that make me refrain me from those options, at least as \textit{alternatives} rather than additions:
