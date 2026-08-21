@@ -28,6 +28,13 @@ class ResEncUNetPlanner(ExperimentPlanner):
         self.UNet_reference_val_2d = 135000000
         self.UNet_blocks_per_stage_encoder = (1, 3, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6)
         self.UNet_blocks_per_stage_decoder = (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+        # Upper bound on the number of pooling ops, i.e. the encoder depth (n_stages = max_numpool + 1).
+        # Default 999999 == unbounded, which reproduces upstream behaviour exactly: depth is then
+        # limited only by UNet_featuremap_min_edge_length. Subclasses can cap it to force a specific
+        # encoder depth, e.g. to match a pretrained backbone's stage count (see
+        # nnUNetPlannerResEncL_6stage). The planner's VRAM/patch-size search re-runs against whatever
+        # topology this produces, so any freed budget is automatically reinvested in patch/batch size.
+        self.UNet_max_numpool = 999999
 
     def generate_data_identifier(self, configuration_name: str) -> str:
         """
@@ -88,7 +95,7 @@ class ResEncUNetPlanner(ExperimentPlanner):
         network_num_pool_per_axis, pool_op_kernel_sizes, conv_kernel_sizes, patch_size, \
         shape_must_be_divisible_by = get_pool_and_conv_props(spacing, initial_patch_size,
                                                              self.UNet_featuremap_min_edge_length,
-                                                             999999)
+                                                             self.UNet_max_numpool)
         num_stages = len(pool_op_kernel_sizes)
 
         norm = get_matching_instancenorm(unet_conv_op)
@@ -149,14 +156,14 @@ class ResEncUNetPlanner(ExperimentPlanner):
             _, _, _, _, shape_must_be_divisible_by = \
                 get_pool_and_conv_props(spacing, tmp,
                                         self.UNet_featuremap_min_edge_length,
-                                        999999)
+                                        self.UNet_max_numpool)
             patch_size[axis_to_be_reduced] -= shape_must_be_divisible_by[axis_to_be_reduced]
 
             # now recompute topology
             network_num_pool_per_axis, pool_op_kernel_sizes, conv_kernel_sizes, patch_size, \
             shape_must_be_divisible_by = get_pool_and_conv_props(spacing, patch_size,
                                                                  self.UNet_featuremap_min_edge_length,
-                                                                 999999)
+                                                                 self.UNet_max_numpool)
 
             num_stages = len(pool_op_kernel_sizes)
             architecture_kwargs['arch_kwargs'].update({
@@ -266,6 +273,32 @@ class nnUNetPlannerResEncL(ResEncUNetPlanner):
         self.UNet_reference_val_3d = 2100000000  # 1840000000
         self.UNet_reference_val_2d = 380000000  # 352666667
         self.max_dataset_covered = 1
+
+
+class nnUNetPlannerResEncL_6stage(nnUNetPlannerResEncL):
+    """
+    nnUNetPlannerResEncL, but the encoder is capped at 6 stages (5 pooling ops) instead of letting
+    the min-feature-map rule decide.
+
+    Purpose: the Dataset999 pretrained ResEnc-L backbone has exactly 6 encoder stages. At 1x1x1 mm
+    isotropic spacing the stock ResEncL planner emits 7 stages, so stage 7 (and the shifted decoder)
+    has no pretrained counterpart and is randomly initialised. Capping at 6 makes the isotropic
+    architecture shape-identical to the backbone, giving a clean 6->6 transfer and isolating
+    "spacing-domain match" from "stage-count match" as the explanation for Median beating ISO.
+
+    Only the depth cap changes. Spacing, normalisation and resampling are untouched, so the existing
+    1x1x1 preprocessed data (nnUNetPlans_3d_fullres_iso) is reusable and NO re-preprocessing is
+    needed - set data_identifier accordingly in the emitted plans file.
+    """
+    def __init__(self, dataset_name_or_id: Union[str, int],
+                 gpu_memory_target_in_gb: float = 24,
+                 preprocessor_name: str = 'DefaultPreprocessor',
+                 plans_name: str = 'nnUNetResEncUNetL6stagePlans',
+                 overwrite_target_spacing: Union[List[float], Tuple[float, ...]] = None,
+                 suppress_transpose: bool = False):
+        super().__init__(dataset_name_or_id, gpu_memory_target_in_gb, preprocessor_name, plans_name,
+                         overwrite_target_spacing, suppress_transpose)
+        self.UNet_max_numpool = 5   # 5 pooling ops -> 6 encoder stages
 
 
 class nnUNetPlannerResEncXL(ResEncUNetPlanner):

@@ -1,0 +1,1068 @@
+{
+    "foreground_mean": {
+        "Dice": 0.813004724729246,
+        "FN": 9222.693181818182,
+        "FP": 7298.03409090909,
+        "IoU": 0.7049808991354937,
+        "TN": 13579501.170454545,
+        "TP": 49598.647727272735,
+        "n_pred": 56896.68181818182,
+        "n_ref": 58821.34090909091
+    },
+    "mean": {
+        "1": {
+            "Dice": 0.8427892859178662,
+            "FN": 13976.454545454546,
+            "FP": 10537.40909090909,
+            "IoU": 0.7324185945696864,
+            "TN": 13546793.772727273,
+            "TP": 74312.90909090909,
+            "n_pred": 84850.31818181818,
+            "n_ref": 88289.36363636363
+        },
+        "2": {
+            "Dice": 0.6609887965758175,
+            "FN": 4044.6363636363635,
+            "FP": 2735.9545454545455,
+            "IoU": 0.5277809710090896,
+            "TN": 13629789.863636363,
+            "TP": 9050.09090909091,
+            "n_pred": 11786.045454545454,
+            "n_ref": 13094.727272727272
+        },
+        "3": {
+            "Dice": 0.8915028645319015,
+            "FN": 7894.227272727273,
+            "FP": 5998.954545454545,
+            "IoU": 0.8068651873042452,
+            "TN": 13578415.818181818,
+            "TP": 53311.545454545456,
+            "n_pred": 59310.5,
+            "n_ref": 61205.77272727273
+        },
+        "4": {
+            "Dice": 0.8567379518913988,
+            "FN": 10975.454545454546,
+            "FP": 9919.818181818182,
+            "IoU": 0.7528588436589536,
+            "TN": 13563005.227272727,
+            "TP": 61720.045454545456,
+            "n_pred": 71639.86363636363,
+            "n_ref": 72695.5
+        }
+    },
+    "metric_per_case": [
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8982397590005612,
+                    "FN": 5090,
+                    "FP": 8692,
+                    "IoU": 0.8152769773083677,
+                    "TN": 16976495,
+                    "TP": 60827,
+                    "n_pred": 69519,
+                    "n_ref": 65917
+                },
+                "2": {
+                    "Dice": 0.6701497247449069,
+                    "FN": 3012,
+                    "FP": 6395,
+                    "IoU": 0.5039287032642514,
+                    "TN": 17032141,
+                    "TP": 9556,
+                    "n_pred": 15951,
+                    "n_ref": 12568
+                },
+                "3": {
+                    "Dice": 0.9304937214611873,
+                    "FN": 5327,
+                    "FP": 4415,
+                    "IoU": 0.8700217475417272,
+                    "TN": 16976153,
+                    "TP": 65209,
+                    "n_pred": 69624,
+                    "n_ref": 70536
+                },
+                "4": {
+                    "Dice": 0.8891520916139252,
+                    "FN": 5406,
+                    "FP": 9849,
+                    "IoU": 0.8004264894424239,
+                    "TN": 16974666,
+                    "TP": 61183,
+                    "n_pred": 71032,
+                    "n_ref": 66589
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum006.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum006.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8472558169838826,
+                    "FN": 6807,
+                    "FP": 11948,
+                    "IoU": 0.7349903208941515,
+                    "TN": 10622429,
+                    "TP": 52016,
+                    "n_pred": 63964,
+                    "n_ref": 58823
+                },
+                "2": {
+                    "Dice": 0.0,
+                    "FN": 3248,
+                    "FP": 0,
+                    "IoU": 0.0,
+                    "TN": 10689952,
+                    "TP": 0,
+                    "n_pred": 0,
+                    "n_ref": 3248
+                },
+                "3": {
+                    "Dice": 0.889404450851428,
+                    "FN": 6308,
+                    "FP": 3512,
+                    "IoU": 0.800835598101651,
+                    "TN": 10643894,
+                    "TP": 39486,
+                    "n_pred": 42998,
+                    "n_ref": 45794
+                },
+                "4": {
+                    "Dice": 0.8485044811575424,
+                    "FN": 12255,
+                    "FP": 3178,
+                    "IoU": 0.7368717179294824,
+                    "TN": 10634548,
+                    "TP": 43219,
+                    "n_pred": 46397,
+                    "n_ref": 55474
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum016.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum016.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8148615050600553,
+                    "FN": 7146,
+                    "FP": 8715,
+                    "IoU": 0.6875664815033684,
+                    "TN": 8424354,
+                    "TP": 34905,
+                    "n_pred": 43620,
+                    "n_ref": 42051
+                },
+                "2": {
+                    "Dice": 0.7089072543617998,
+                    "FN": 10,
+                    "FP": 1258,
+                    "IoU": 0.5490753911806543,
+                    "TN": 8472308,
+                    "TP": 1544,
+                    "n_pred": 2802,
+                    "n_ref": 1554
+                },
+                "3": {
+                    "Dice": 0.8665420023014959,
+                    "FN": 3090,
+                    "FP": 6188,
+                    "IoU": 0.764511789639331,
+                    "TN": 8435721,
+                    "TP": 30121,
+                    "n_pred": 36309,
+                    "n_ref": 33211
+                },
+                "4": {
+                    "Dice": 0.8638546398442569,
+                    "FN": 8218,
+                    "FP": 4370,
+                    "IoU": 0.7603381311400502,
+                    "TN": 8422596,
+                    "TP": 39936,
+                    "n_pred": 44306,
+                    "n_ref": 48154
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum032.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum032.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8825611638578165,
+                    "FN": 12338,
+                    "FP": 15431,
+                    "IoU": 0.7898071333414073,
+                    "TN": 17501588,
+                    "TP": 104343,
+                    "n_pred": 119774,
+                    "n_ref": 116681
+                },
+                "2": {
+                    "Dice": 0.8879565307105027,
+                    "FN": 1050,
+                    "FP": 579,
+                    "IoU": 0.7984908461157842,
+                    "TN": 17625616,
+                    "TP": 6455,
+                    "n_pred": 7034,
+                    "n_ref": 7505
+                },
+                "3": {
+                    "Dice": 0.9321290676713303,
+                    "FN": 6908,
+                    "FP": 3973,
+                    "IoU": 0.8728855140186916,
+                    "TN": 17548100,
+                    "TP": 74719,
+                    "n_pred": 78692,
+                    "n_ref": 81627
+                },
+                "4": {
+                    "Dice": 0.8715407433257721,
+                    "FN": 12245,
+                    "FP": 9841,
+                    "IoU": 0.7723280554181099,
+                    "TN": 17536692,
+                    "TP": 74922,
+                    "n_pred": 84763,
+                    "n_ref": 87167
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum041.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum041.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7754525345408642,
+                    "FN": 7659,
+                    "FP": 11730,
+                    "IoU": 0.6332564121964137,
+                    "TN": 13620484,
+                    "TP": 33479,
+                    "n_pred": 45209,
+                    "n_ref": 41138
+                },
+                "2": {
+                    "Dice": 0.7428275146906326,
+                    "FN": 5905,
+                    "FP": 7487,
+                    "IoU": 0.5908715974704427,
+                    "TN": 13640619,
+                    "TP": 19341,
+                    "n_pred": 26828,
+                    "n_ref": 25246
+                },
+                "3": {
+                    "Dice": 0.8651199508793473,
+                    "FN": 12019,
+                    "FP": 3358,
+                    "IoU": 0.7623007837257114,
+                    "TN": 13608661,
+                    "TP": 49314,
+                    "n_pred": 52672,
+                    "n_ref": 61333
+                },
+                "4": {
+                    "Dice": 0.9254464465946252,
+                    "FN": 4664,
+                    "FP": 6416,
+                    "IoU": 0.8612380868890029,
+                    "TN": 13593503,
+                    "TP": 68769,
+                    "n_pred": 75185,
+                    "n_ref": 73433
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum042.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum042.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8158312918759211,
+                    "FN": 57474,
+                    "FP": 19133,
+                    "IoU": 0.6889485309642527,
+                    "TN": 17287516,
+                    "TP": 169677,
+                    "n_pred": 188810,
+                    "n_ref": 227151
+                },
+                "2": {
+                    "Dice": 0.7850764981955575,
+                    "FN": 8067,
+                    "FP": 4618,
+                    "IoU": 0.646194181797897,
+                    "TN": 17497947,
+                    "TP": 23168,
+                    "n_pred": 27786,
+                    "n_ref": 31235
+                },
+                "3": {
+                    "Dice": 0.9066438413041118,
+                    "FN": 7639,
+                    "FP": 6976,
+                    "IoU": 0.829230104109461,
+                    "TN": 17448217,
+                    "TP": 70968,
+                    "n_pred": 77944,
+                    "n_ref": 78607
+                },
+                "4": {
+                    "Dice": 0.9086473122967814,
+                    "FN": 12614,
+                    "FP": 7081,
+                    "IoU": 0.8325881472918296,
+                    "TN": 17416156,
+                    "TP": 97949,
+                    "n_pred": 105030,
+                    "n_ref": 110563
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum045.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum045.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7635060501706843,
+                    "FN": 38622,
+                    "FP": 8695,
+                    "IoU": 0.6174765758264146,
+                    "TN": 17512703,
+                    "TP": 76380,
+                    "n_pred": 85075,
+                    "n_ref": 115002
+                },
+                "2": {
+                    "Dice": 0.8251998897160188,
+                    "FN": 812,
+                    "FP": 456,
+                    "IoU": 0.7024172729406243,
+                    "TN": 17632139,
+                    "TP": 2993,
+                    "n_pred": 3449,
+                    "n_ref": 3805
+                },
+                "3": {
+                    "Dice": 0.7332324420196256,
+                    "FN": 22632,
+                    "FP": 32718,
+                    "IoU": 0.5788216136420706,
+                    "TN": 17504983,
+                    "TP": 76067,
+                    "n_pred": 108785,
+                    "n_ref": 98699
+                },
+                "4": {
+                    "Dice": 0.7583728088769285,
+                    "FN": 13556,
+                    "FP": 12662,
+                    "IoU": 0.6107894658709658,
+                    "TN": 17569038,
+                    "TP": 41144,
+                    "n_pred": 53806,
+                    "n_ref": 54700
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum046.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum046.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8731092845678712,
+                    "FN": 5676,
+                    "FP": 17805,
+                    "IoU": 0.7747949935261114,
+                    "TN": 9763379,
+                    "TP": 80784,
+                    "n_pred": 98589,
+                    "n_ref": 86460
+                },
+                "2": {
+                    "Dice": 0.36043999214299743,
+                    "FN": 19263,
+                    "FP": 273,
+                    "IoU": 0.21983946328022044,
+                    "TN": 9842603,
+                    "TP": 5505,
+                    "n_pred": 5778,
+                    "n_ref": 24768
+                },
+                "3": {
+                    "Dice": 0.9235564118547062,
+                    "FN": 3471,
+                    "FP": 4623,
+                    "IoU": 0.8579700989682039,
+                    "TN": 9810656,
+                    "TP": 48894,
+                    "n_pred": 53517,
+                    "n_ref": 52365
+                },
+                "4": {
+                    "Dice": 0.7875357483317446,
+                    "FN": 28503,
+                    "FP": 3591,
+                    "IoU": 0.6495331695331695,
+                    "TN": 9776069,
+                    "TP": 59481,
+                    "n_pred": 63072,
+                    "n_ref": 87984
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum048.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum048.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.890764406257364,
+                    "FN": 14518,
+                    "FP": 15613,
+                    "IoU": 0.8030434754188374,
+                    "TN": 15626441,
+                    "TP": 122852,
+                    "n_pred": 138465,
+                    "n_ref": 137370
+                },
+                "2": {
+                    "Dice": 0.8265971316818774,
+                    "FN": 187,
+                    "FP": 1542,
+                    "IoU": 0.7044444444444444,
+                    "TN": 15773574,
+                    "TP": 4121,
+                    "n_pred": 5663,
+                    "n_ref": 4308
+                },
+                "3": {
+                    "Dice": 0.8871996956581034,
+                    "FN": 11197,
+                    "FP": 4518,
+                    "IoU": 0.7972676608700139,
+                    "TN": 15701908,
+                    "TP": 61801,
+                    "n_pred": 66319,
+                    "n_ref": 72998
+                },
+                "4": {
+                    "Dice": 0.8095813780163879,
+                    "FN": 23096,
+                    "FP": 20849,
+                    "IoU": 0.6800812445855143,
+                    "TN": 15642061,
+                    "TP": 93418,
+                    "n_pred": 114267,
+                    "n_ref": 116514
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum049.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum049.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9301821952055653,
+                    "FN": 8401,
+                    "FP": 8299,
+                    "IoU": 0.8694772054053631,
+                    "TN": 13326549,
+                    "TP": 111247,
+                    "n_pred": 119546,
+                    "n_ref": 119648
+                },
+                "2": {
+                    "Dice": 0.8663509440925026,
+                    "FN": 1105,
+                    "FP": 1068,
+                    "IoU": 0.7642144097222222,
+                    "TN": 13445280,
+                    "TP": 7043,
+                    "n_pred": 8111,
+                    "n_ref": 8148
+                },
+                "3": {
+                    "Dice": 0.9301678507042486,
+                    "FN": 4265,
+                    "FP": 4218,
+                    "IoU": 0.8694521391197292,
+                    "TN": 13389516,
+                    "TP": 56497,
+                    "n_pred": 60715,
+                    "n_ref": 60762
+                },
+                "4": {
+                    "Dice": 0.8881170419619896,
+                    "FN": 2921,
+                    "FP": 11349,
+                    "IoU": 0.7987504759755737,
+                    "TN": 13383589,
+                    "TP": 56637,
+                    "n_pred": 67986,
+                    "n_ref": 59558
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum054.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum054.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.886620831020199,
+                    "FN": 5747,
+                    "FP": 12838,
+                    "IoU": 0.7963332310524701,
+                    "TN": 9684668,
+                    "TP": 72667,
+                    "n_pred": 85505,
+                    "n_ref": 78414
+                },
+                "2": {
+                    "Dice": 0.832255228286127,
+                    "FN": 1716,
+                    "FP": 955,
+                    "IoU": 0.71270302248037,
+                    "TN": 9766623,
+                    "TP": 6626,
+                    "n_pred": 7581,
+                    "n_ref": 8342
+                },
+                "3": {
+                    "Dice": 0.9129779800634635,
+                    "FN": 3121,
+                    "FP": 2309,
+                    "IoU": 0.8398891313321932,
+                    "TN": 9742006,
+                    "TP": 28484,
+                    "n_pred": 30793,
+                    "n_ref": 31605
+                },
+                "4": {
+                    "Dice": 0.9187946196624781,
+                    "FN": 3396,
+                    "FP": 5044,
+                    "IoU": 0.8497873173509887,
+                    "TN": 9719733,
+                    "TP": 47747,
+                    "n_pred": 52791,
+                    "n_ref": 51143
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum055.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum055.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9270811791673828,
+                    "FN": 15301,
+                    "FP": 9734,
+                    "IoU": 0.864073927278058,
+                    "TN": 13515925,
+                    "TP": 159146,
+                    "n_pred": 168880,
+                    "n_ref": 174447
+                },
+                "2": {
+                    "Dice": 0.347143243975088,
+                    "FN": 472,
+                    "FP": 1939,
+                    "IoU": 0.2100262123197903,
+                    "TN": 13697054,
+                    "TP": 641,
+                    "n_pred": 2580,
+                    "n_ref": 1113
+                },
+                "3": {
+                    "Dice": 0.8928191939880191,
+                    "FN": 10428,
+                    "FP": 3492,
+                    "IoU": 0.8063896963711977,
+                    "TN": 13628209,
+                    "TP": 57977,
+                    "n_pred": 61469,
+                    "n_ref": 68405
+                },
+                "4": {
+                    "Dice": 0.8838456289657914,
+                    "FN": 15370,
+                    "FP": 6249,
+                    "IoU": 0.7918668348239644,
+                    "TN": 13596235,
+                    "TP": 82252,
+                    "n_pred": 88501,
+                    "n_ref": 97622
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum056.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum056.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7663153786104606,
+                    "FN": 2172,
+                    "FP": 9802,
+                    "IoU": 0.6211598696491284,
+                    "TN": 13069993,
+                    "TP": 19633,
+                    "n_pred": 29435,
+                    "n_ref": 21805
+                },
+                "2": {
+                    "Dice": 0.740969620737743,
+                    "FN": 8034,
+                    "FP": 1439,
+                    "IoU": 0.5885240205021284,
+                    "TN": 13078578,
+                    "TP": 13549,
+                    "n_pred": 14988,
+                    "n_ref": 21583
+                },
+                "3": {
+                    "Dice": 0.906658054476993,
+                    "FN": 10002,
+                    "FP": 2715,
+                    "IoU": 0.8292538836450543,
+                    "TN": 13027121,
+                    "TP": 61762,
+                    "n_pred": 64477,
+                    "n_ref": 71764
+                },
+                "4": {
+                    "Dice": 0.8668592856703756,
+                    "FN": 8028,
+                    "FP": 13630,
+                    "IoU": 0.7650058591206979,
+                    "TN": 13009436,
+                    "TP": 70506,
+                    "n_pred": 84136,
+                    "n_ref": 78534
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum058.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum058.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8126801152737753,
+                    "FN": 4608,
+                    "FP": 4882,
+                    "IoU": 0.6844660194174758,
+                    "TN": 13160884,
+                    "TP": 20586,
+                    "n_pred": 25468,
+                    "n_ref": 25194
+                },
+                "2": {
+                    "Dice": 0.7463255740049257,
+                    "FN": 3009,
+                    "FP": 184,
+                    "IoU": 0.5953105196451204,
+                    "TN": 13183070,
+                    "TP": 4697,
+                    "n_pred": 4881,
+                    "n_ref": 7706
+                },
+                "3": {
+                    "Dice": 0.9375019688139865,
+                    "FN": 3566,
+                    "FP": 4370,
+                    "IoU": 0.8823564291855673,
+                    "TN": 13123502,
+                    "TP": 59522,
+                    "n_pred": 63892,
+                    "n_ref": 63088
+                },
+                "4": {
+                    "Dice": 0.8694251527068865,
+                    "FN": 3391,
+                    "FP": 9093,
+                    "IoU": 0.7690115827258261,
+                    "TN": 13136914,
+                    "TP": 41562,
+                    "n_pred": 50655,
+                    "n_ref": 44953
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum060.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum060.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7748987184787102,
+                    "FN": 38229,
+                    "FP": 2610,
+                    "IoU": 0.6325180865997192,
+                    "TN": 14353668,
+                    "TP": 70293,
+                    "n_pred": 72903,
+                    "n_ref": 108522
+                },
+                "2": {
+                    "Dice": 0.8450848431120379,
+                    "FN": 2885,
+                    "FP": 9522,
+                    "IoU": 0.7317289396298219,
+                    "TN": 14418552,
+                    "TP": 33841,
+                    "n_pred": 43363,
+                    "n_ref": 36726
+                },
+                "3": {
+                    "Dice": 0.8220343758805297,
+                    "FN": 26177,
+                    "FP": 5403,
+                    "IoU": 0.6978424149643592,
+                    "TN": 14360285,
+                    "TP": 72935,
+                    "n_pred": 78338,
+                    "n_ref": 99112
+                },
+                "4": {
+                    "Dice": 0.7685664522914667,
+                    "FN": 29316,
+                    "FP": 18653,
+                    "IoU": 0.6241233672102117,
+                    "TN": 14337181,
+                    "TP": 79650,
+                    "n_pred": 98303,
+                    "n_ref": 108966
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum064.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum064.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7933503951149425,
+                    "FN": 3447,
+                    "FP": 14963,
+                    "IoU": 0.65748199966511,
+                    "TN": 19053989,
+                    "TP": 35339,
+                    "n_pred": 50302,
+                    "n_ref": 38786
+                },
+                "2": {
+                    "Dice": 0.7247448865915066,
+                    "FN": 17464,
+                    "FP": 1067,
+                    "IoU": 0.5683136487525333,
+                    "TN": 19064811,
+                    "TP": 24396,
+                    "n_pred": 25463,
+                    "n_ref": 41860
+                },
+                "3": {
+                    "Dice": 0.8946318763503407,
+                    "FN": 6576,
+                    "FP": 4836,
+                    "IoU": 0.8093519771462938,
+                    "TN": 19047879,
+                    "TP": 48447,
+                    "n_pred": 53283,
+                    "n_ref": 55023
+                },
+                "4": {
+                    "Dice": 0.7482475158776977,
+                    "FN": 10569,
+                    "FP": 22292,
+                    "IoU": 0.5977599608299161,
+                    "TN": 19026043,
+                    "TP": 48834,
+                    "n_pred": 71126,
+                    "n_ref": 59403
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum066.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum066.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8267386624441796,
+                    "FN": 25752,
+                    "FP": 13202,
+                    "IoU": 0.7046500519368266,
+                    "TN": 22570817,
+                    "TP": 92937,
+                    "n_pred": 106139,
+                    "n_ref": 118689
+                },
+                "2": {
+                    "Dice": 0.692987457240593,
+                    "FN": 823,
+                    "FP": 14255,
+                    "IoU": 0.5302071973827699,
+                    "TN": 22670613,
+                    "TP": 17017,
+                    "n_pred": 31272,
+                    "n_ref": 17840
+                },
+                "3": {
+                    "Dice": 0.8559087664149064,
+                    "FN": 9603,
+                    "FP": 14416,
+                    "IoU": 0.7481123369268845,
+                    "TN": 22607352,
+                    "TP": 71337,
+                    "n_pred": 85753,
+                    "n_ref": 80940
+                },
+                "4": {
+                    "Dice": 0.880677808531767,
+                    "FN": 14463,
+                    "FP": 13774,
+                    "IoU": 0.786795629752116,
+                    "TN": 22570267,
+                    "TP": 104204,
+                    "n_pred": 117978,
+                    "n_ref": 118667
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum067.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum067.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8559649541604031,
+                    "FN": 13225,
+                    "FP": 9100,
+                    "IoU": 0.7481981931176053,
+                    "TN": 12624209,
+                    "TP": 66336,
+                    "n_pred": 75436,
+                    "n_ref": 79561
+                },
+                "2": {
+                    "Dice": 0.655677039529016,
+                    "FN": 469,
+                    "FP": 1578,
+                    "IoU": 0.48773773773773776,
+                    "TN": 12708874,
+                    "TP": 1949,
+                    "n_pred": 3527,
+                    "n_ref": 2418
+                },
+                "3": {
+                    "Dice": 0.9122846255085978,
+                    "FN": 5764,
+                    "FP": 4433,
+                    "IoU": 0.8387163102619258,
+                    "TN": 12649646,
+                    "TP": 53027,
+                    "n_pred": 57460,
+                    "n_ref": 58791
+                },
+                "4": {
+                    "Dice": 0.8134718554446605,
+                    "FN": 4573,
+                    "FP": 20078,
+                    "IoU": 0.6855900209173001,
+                    "TN": 12634466,
+                    "TP": 53753,
+                    "n_pred": 73831,
+                    "n_ref": 58326
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum068.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum068.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.7678216492076283,
+                    "FN": 1670,
+                    "FP": 6974,
+                    "IoU": 0.6231416488642805,
+                    "TN": 9759271,
+                    "TP": 14293,
+                    "n_pred": 21267,
+                    "n_ref": 15963
+                },
+                "2": {
+                    "Dice": 0.6878471450788713,
+                    "FN": 2439,
+                    "FP": 371,
+                    "IoU": 0.5242126650863529,
+                    "TN": 9776302,
+                    "TP": 3096,
+                    "n_pred": 3467,
+                    "n_ref": 5535
+                },
+                "3": {
+                    "Dice": 0.913670796460177,
+                    "FN": 4027,
+                    "FP": 2070,
+                    "IoU": 0.8410625374729543,
+                    "TN": 9743847,
+                    "TP": 32264,
+                    "n_pred": 34334,
+                    "n_ref": 36291
+                },
+                "4": {
+                    "Dice": 0.9218469277757815,
+                    "FN": 5970,
+                    "FP": 1860,
+                    "IoU": 0.85502416263956,
+                    "TN": 9728199,
+                    "TP": 46179,
+                    "n_pred": 48039,
+                    "n_ref": 52149
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum070.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum070.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9228036828036829,
+                    "FN": 7744,
+                    "FP": 5252,
+                    "IoU": 0.8566717766038402,
+                    "TN": 11191477,
+                    "TP": 77677,
+                    "n_pred": 82929,
+                    "n_ref": 85421
+                },
+                "2": {
+                    "Dice": 0.6842048633527007,
+                    "FN": 5493,
+                    "FP": 377,
+                    "IoU": 0.5199934581731949,
+                    "TN": 11269921,
+                    "TP": 6359,
+                    "n_pred": 6736,
+                    "n_ref": 11852
+                },
+                "3": {
+                    "Dice": 0.8989571190018589,
+                    "FN": 3057,
+                    "FP": 6564,
+                    "IoU": 0.816459680650146,
+                    "TN": 11229731,
+                    "TP": 42798,
+                    "n_pred": 49362,
+                    "n_ref": 45855
+                },
+                "4": {
+                    "Dice": 0.8602846454299052,
+                    "FN": 8601,
+                    "FP": 4956,
+                    "IoU": 0.7548241251469392,
+                    "TN": 11226855,
+                    "TP": 41738,
+                    "n_pred": 46694,
+                    "n_ref": 50339
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum074.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum074.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.8021638803141905,
+                    "FN": 16443,
+                    "FP": 2976,
+                    "IoU": 0.6696774852010614,
+                    "TN": 5711964,
+                    "TP": 39369,
+                    "n_pred": 42345,
+                    "n_ref": 55812
+                },
+                "2": {
+                    "Dice": 0.7114107883817428,
+                    "FN": 736,
+                    "FP": 4828,
+                    "IoU": 0.5520850104653034,
+                    "TN": 5758330,
+                    "TP": 6858,
+                    "n_pred": 11686,
+                    "n_ref": 7594
+                },
+                "3": {
+                    "Dice": 0.8956651456651457,
+                    "FN": 3573,
+                    "FP": 1183,
+                    "IoU": 0.8110448947159317,
+                    "TN": 5745582,
+                    "TP": 20414,
+                    "n_pred": 21597,
+                    "n_ref": 23987
+                },
+                "4": {
+                    "Dice": 0.8819524057668925,
+                    "FN": 4003,
+                    "FP": 2793,
+                    "IoU": 0.788832613491595,
+                    "TN": 5738569,
+                    "TP": 25387,
+                    "n_pred": 28180,
+                    "n_ref": 29390
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum084.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum084.nii.gz"
+        },
+        {
+            "metrics": {
+                "1": {
+                    "Dice": 0.9131608360769167,
+                    "FN": 9413,
+                    "FP": 13429,
+                    "IoU": 0.8401986847628375,
+                    "TN": 12670660,
+                    "TP": 120098,
+                    "n_pred": 133527,
+                    "n_ref": 129511
+                },
+                "2": {
+                    "Dice": 0.1995973540408398,
+                    "FN": 2783,
+                    "FP": 0,
+                    "IoU": 0.11086261980830671,
+                    "TN": 12810470,
+                    "TP": 347,
+                    "n_pred": 347,
+                    "n_ref": 3130
+                },
+                "3": {
+                    "Dice": 0.905463682372229,
+                    "FN": 4923,
+                    "FP": 5687,
+                    "IoU": 0.8272577782843001,
+                    "TN": 12752179,
+                    "TP": 50811,
+                    "n_pred": 56498,
+                    "n_ref": 55734
+                },
+                "4": {
+                    "Dice": 0.8835099514671179,
+                    "FN": 10302,
+                    "FP": 10628,
+                    "IoU": 0.7913281024117407,
+                    "TN": 12713299,
+                    "TP": 79371,
+                    "n_pred": 89999,
+                    "n_ref": 89673
+                }
+            },
+            "prediction_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_results/Dataset004_PancreasMultilabelCropped2/nnUNetTrainer1e3_250e_DA5ord0__ResEncLMedian__3d_fullres/fold_1/validation/rtum087.nii.gz",
+            "reference_file": "/mnt/homeGPU/mgirela/TFG/experiments/nnunet/nnUNet_preprocessed/Dataset004_PancreasMultilabelCropped2/gt_segmentations/rtum087.nii.gz"
+        }
+    ]
+}

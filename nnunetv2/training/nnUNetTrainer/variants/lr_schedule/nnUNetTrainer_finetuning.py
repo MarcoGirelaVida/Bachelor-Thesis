@@ -556,6 +556,45 @@ class nnUNetTrainer1e3_250e_DA5_polylrlin(nnUNetTrainerDualVal_DA5):
         return self.optimizer, self.lr_scheduler
 
 
+class nnUNetTrainer1e3_250e_DA5ord0_polylrlin(nnUNetTrainerDualVal_DA5ord0):
+    """Winner recipe (250e, lr=1e-3, linear-warmup PolyLR) with DA5ord0 augmentation:
+    nearest-neighbor interpolation for BOTH image and segmentation in the spatial
+    transform. Identical to nnUNetTrainer1e3_250e_DA5_polylrlin except the DA base."""
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
+        self.num_epochs = 250
+
+    def configure_optimizers(self):
+        self.optimizer = torch.optim.SGD(self.network.parameters(), self.initial_lr, weight_decay=self.weight_decay,
+                                    momentum=0.99, nesterov=True)
+
+        self.print_to_log_file("Using custom LR scheduler: PolyLRScheduler_lin_warmup")
+        self.lr_scheduler = PolyLRScheduler_lin_warmup(self.optimizer, self.initial_lr, warmup_steps=50, max_steps=self.num_epochs)
+        return self.optimizer, self.lr_scheduler
+
+
+class nnUNetTrainer1e3_250e_DA5Segord0_polylrlin(nnUNetTrainerDualVal_DA5Segord0):
+    """Winner recipe (250e, lr=1e-3, linear-warmup PolyLR) with DA5Segord0 augmentation:
+    nearest-neighbor interpolation for the SEGMENTATION only in the spatial transform
+    (image keeps smooth interpolation). Identical to nnUNetTrainer1e3_250e_DA5_polylrlin
+    except the DA base."""
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        self.initial_lr = 1e-3
+        self.num_epochs = 250
+
+    def configure_optimizers(self):
+        self.optimizer = torch.optim.SGD(self.network.parameters(), self.initial_lr, weight_decay=self.weight_decay,
+                                    momentum=0.99, nesterov=True)
+
+        self.print_to_log_file("Using custom LR scheduler: PolyLRScheduler_lin_warmup")
+        self.lr_scheduler = PolyLRScheduler_lin_warmup(self.optimizer, self.initial_lr, warmup_steps=50, max_steps=self.num_epochs)
+        return self.optimizer, self.lr_scheduler
+
+
 class nnUNetTrainer1e3_300e_DA5(nnUNetTrainerDualVal_DA5):
     def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
                  device: torch.device = torch.device('cuda')):

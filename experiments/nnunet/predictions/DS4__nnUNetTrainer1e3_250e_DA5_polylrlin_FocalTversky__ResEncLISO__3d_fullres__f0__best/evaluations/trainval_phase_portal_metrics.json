@@ -1,0 +1,50 @@
+{
+  "subset": "trainval_phase_portal",
+  "note": "Fold 0 val filtered to phase=Portal (7 cases, unbiased).",
+  "n_cases": 7,
+  "foreground_mean": {
+    "mean_dice": 0.7867649782342634,
+    "mean_nsd5": 0.9109937827342228,
+    "mean_hd95": 27.52265431008951,
+    "mean_masd": 20.966853965930976,
+    "volume_rmse": 3422.352406852983
+  },
+  "per_class": {
+    "1": {
+      "mean_dice": 0.84515253034225,
+      "mean_nsd5": 0.9707052590791062,
+      "mean_hd95": 5.344130875858579,
+      "mean_masd": 0.8491883341308931,
+      "volume_rmse": 3357.208146411105,
+      "n_cases": 7,
+      "n_valid": 7
+    },
+    "2": {
+      "mean_dice": 0.5792892218264175,
+      "mean_nsd5": 0.8044828370960234,
+      "mean_hd95": 84.18711714348335,
+      "mean_masd": 80.76740057977555,
+      "volume_rmse": 2431.0128739586507,
+      "n_cases": 7,
+      "n_valid": 7
+    },
+    "3": {
+      "mean_dice": 0.8776005003772033,
+      "mean_nsd5": 0.9455803529056096,
+      "mean_hd95": 9.106160790395485,
+      "mean_masd": 0.9892884378650099,
+      "volume_rmse": 1529.241086122098,
+      "n_cases": 7,
+      "n_valid": 7
+    },
+    "4": {
+      "mean_dice": 0.8450176603911824,
+      "mean_nsd5": 0.9232066818561518,
+      "mean_hd95": 11.453208430620625,
+      "mean_masd": 1.2615385119524558,
+      "volume_rmse": 6371.947520920078,
+      "n_cases": 7,
+      "n_valid": 7
+    }
+  }
+}

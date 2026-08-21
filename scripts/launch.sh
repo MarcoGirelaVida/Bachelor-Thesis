@@ -37,7 +37,7 @@ if [[ ! -f "${CONFIG_FILE}" ]]; then
     exit 1
 fi
 
-VALID_STEPS="train infer evaluate infer_uncertainty infer_evaluate all"
+VALID_STEPS="train infer evaluate infer_uncertainty infer_ensemble_uncertainty infer_evaluate all"
 if [[ ! " ${VALID_STEPS} " =~ " ${STEP} " ]]; then
     echo "[ERROR] Unknown step: '${STEP}'. Must be one of: ${VALID_STEPS}"
     exit 1
@@ -113,6 +113,15 @@ submit_job() {
                 --time="${INFER_TIME}"
             )
             ;;
+        infer_ensemble_uncertainty)
+            resource_args=(
+                --nodelist="${INFER_NODE}"
+                --gres="gpu:1"
+                --cpus-per-task="${INFER_CPUS:-8}"
+                --mem="${INFER_MEM}"
+                --time="${INFER_TIME}"
+            )
+            ;;
         evaluate)
             # Evaluate is CPU-only — no GPU needed. Leave EVAL_NODE empty to let
             # SLURM place it on any free node (so it never waits on a GPU node).
@@ -148,8 +157,11 @@ submit_job() {
 # ── Submit step(s) ────────────────────────────────────────────────────────────
 case "${STEP}" in
     train)
-        JOB_ID=$(submit_job "train" "")
-        echo "[train]    → SLURM job ${JOB_ID}"
+        # Optional DEP env var (e.g. DEP="afterany:123456") serializes this training
+        # after another job — used to avoid running two DA-heavy trainings concurrently
+        # on the same node (DA-worker starvation → 48h wall; see the CV-timeout lesson).
+        JOB_ID=$(submit_job "train" "${DEP:-}")
+        echo "[train]    → SLURM job ${JOB_ID}${DEP:+  (depends on ${DEP})}"
         ;;
 
     infer)
@@ -167,6 +179,11 @@ case "${STEP}" in
         echo "[infer_uncertainty] → SLURM job ${JOB_ID}"
         ;;
 
+    infer_ensemble_uncertainty)
+        JOB_ID=$(submit_job "infer_ensemble_uncertainty" "")
+        echo "[infer_ensemble_uncertainty] → SLURM job ${JOB_ID}"
+        ;;
+
     infer_evaluate)
         JOB_INFER=$(submit_job "infer" "")
         echo "[infer]    → SLURM job ${JOB_INFER}"
@@ -180,8 +197,11 @@ case "${STEP}" in
         ;;
 
     all)
-        JOB_TRAIN=$(submit_job "train" "")
-        echo "[train]    → SLURM job ${JOB_TRAIN}"
+        # Optional DEP env var (e.g. DEP="afterany:123456") serializes the training
+        # step after another job — used to avoid two DA-heavy trainings running
+        # concurrently on the same node (DA-worker starvation → 48h wall).
+        JOB_TRAIN=$(submit_job "train" "${DEP:-}")
+        echo "[train]    → SLURM job ${JOB_TRAIN}${DEP:+  (depends on ${DEP})}"
 
         JOB_INFER=$(submit_job "infer" "afterok:${JOB_TRAIN}")
         echo "[infer]    → SLURM job ${JOB_INFER}  (depends on ${JOB_TRAIN})"

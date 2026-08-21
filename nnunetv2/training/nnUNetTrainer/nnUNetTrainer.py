@@ -159,6 +159,11 @@ class nnUNetTrainer(object):
         self.weight_decay = 3e-5
         self.oversample_foreground_percent = 0.33
         self.probabilistic_oversampling = False
+        # None -> uniform foreground-class sampling (upstream). A {label: weight} dict
+        # biases which class a forced-fg patch is centered on (see nnUNetDataLoader.
+        # _select_foreground_class). Applied to the TRAIN loader only; val stays uniform
+        # so the pseudo-dice val curve remains comparable across trainers.
+        self.fg_sampling_weights = None
         self.num_iterations_per_epoch = 250
         self.num_val_iterations_per_epoch = 50
         self.num_epochs = 1000
@@ -712,7 +717,8 @@ class nnUNetTrainer(object):
                                  self.label_manager,
                                  oversample_foreground_percent=self.oversample_foreground_percent,
                                  sampling_probabilities=None, pad_sides=None, transforms=tr_transforms,
-                                 probabilistic_oversampling=self.probabilistic_oversampling)
+                                 probabilistic_oversampling=self.probabilistic_oversampling,
+                                 fg_sampling_weights=self.fg_sampling_weights)
         dl_val = nnUNetDataLoader(dataset_val, self.batch_size,
                                   self.configuration_manager.patch_size,
                                   self.configuration_manager.patch_size,

@@ -7,9 +7,17 @@
 # Runs nnUNetv2_predict on TWO datasets:
 #   1. data/raw/imagesTs  (28 held-out test cases)   → predictions/.../test/
 #   2. data/raw/imagesTr  (88 training cases)         → predictions/.../train/
+# then applies connected-component postprocessing to the final label maps.
 #
 # Both use --save_probabilities (saves .npz softmax outputs alongside .nii.gz).
 # TTA (test-time augmentation via mirroring) is enabled by default in nnU-Net.
+#
+# Postprocessing (Step 3): keep-largest connected component for the labels in
+# POSTPROCESS_LABELS (config-overridable, default "2" = tumor). Validated on ds004:
+# removing tumor FP islands gives +0.006 test Dice / ~-30% HD95, tumor-only with no
+# collateral (see MLflow experiment Dataset004_PostprocCC_Ablation). Idempotent and
+# applied in place; the .npz softmax are untouched so raw argmax stays recoverable.
+# Set POSTPROCESS_LABELS="none" in a config to disable.
 #
 #SBATCH --job-name=nnunet_infer
 #SBATCH --output=experiments/nnunet/logs/infer_%j.out
@@ -83,7 +91,7 @@ if torch.cuda.is_available():
 
 # ── Step 1: Inference on held-out test set (28 cases) ────────────────────────
 echo ""
-echo "[1/2] Inference on held-out test set (data/raw/imagesTs)..."
+echo "[1/3] Inference on held-out test set (data/raw/imagesTs)..."
 
 ${PIXI} run nnUNetv2_predict \
     -i  "${INPUT_TEST}" \
@@ -100,7 +108,7 @@ echo "  Test predictions → ${OUTPUT_TEST}"
 
 # ── Step 2: Inference on full training set (88 cases) ────────────────────────
 echo ""
-echo "[2/2] Inference on full training set (data/raw/imagesTr)..."
+echo "[2/3] Inference on full training set (data/raw/imagesTr)..."
 
 ${PIXI} run nnUNetv2_predict \
     -i  "${INPUT_TRAIN}" \
@@ -114,6 +122,20 @@ ${PIXI} run nnUNetv2_predict \
     --save_probabilities
 
 echo "  Train predictions → ${OUTPUT_TRAIN}"
+
+# ── Step 3: Connected-component postprocessing (keep-largest) ────────────────
+# Config-gated: POSTPROCESS_LABELS defaults to "2" (tumor). "none"/"" disables.
+POSTPROCESS_LABELS="${POSTPROCESS_LABELS:-2}"
+echo ""
+if [[ -n "${POSTPROCESS_LABELS}" && "${POSTPROCESS_LABELS,,}" != "none" ]]; then
+    echo "[3/3] Postprocessing: keep-largest component for label(s) ${POSTPROCESS_LABELS}..."
+    ${PIXI} run python "${PROJECT_ROOT}/scripts/apply_lcc_postproc.py" \
+        -i "${OUTPUT_TEST}"  --labels "${POSTPROCESS_LABELS}"
+    ${PIXI} run python "${PROJECT_ROOT}/scripts/apply_lcc_postproc.py" \
+        -i "${OUTPUT_TRAIN}" --labels "${POSTPROCESS_LABELS}"
+else
+    echo "[3/3] Postprocessing disabled (POSTPROCESS_LABELS=none)."
+fi
 
 echo ""
 echo "============================================================"

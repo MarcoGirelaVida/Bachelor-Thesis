@@ -22,7 +22,7 @@ CHECKPOINT="checkpoint_best.pth"
 EVAL_FRESH_RUN=1
 
 # ── Compute resources ─────────────────────────────────────────────────────────
-TRAIN_NODE="hera"          # 24GB. iso ResEnc = full-3D DA (CPU-heavy) → needs many cores
+TRAIN_NODE="dionisio"      # 24GB, full-3D DA (CPU-heavy) → dionisio has 64 cores; hera repointed 2026-08-18
 INFER_NODE="atenea"
 EVAL_NODE=""
 
@@ -36,3 +36,8 @@ EVAL_MEM="16G"
 TRAIN_TIME="96:00:00"
 INFER_TIME="12:00:00"
 EVAL_TIME="02:00:00"
+
+# TRAIN_NODE repointed hera -> dionisio 2026-08-18: hera still fails CUDA init
+# (Error 804 / NVML driver-library version mismatch, smoke test job 164333) and this
+# plan needs a 24 GB card, so dionisio is the only node that can hold it. Note this run
+# ORIGINALLY trained on hera; MLflow keeps the true node in each run's `node` tag.

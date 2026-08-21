@@ -27,7 +27,8 @@ class nnUNetDataLoader(DataLoader):
                  sampling_probabilities: Union[List[int], Tuple[int, ...], np.ndarray] = None,
                  pad_sides: Union[List[int], Tuple[int, ...]] = None,
                  probabilistic_oversampling: bool = False,
-                 transforms=None):
+                 transforms=None,
+                 fg_sampling_weights: Union[dict, None] = None):
         """
         If we get a 2D patch size, make it pseudo 3D and remember to remove the singleton dimension before
         returning the batch
@@ -64,6 +65,11 @@ class nnUNetDataLoader(DataLoader):
         self.get_do_oversample = self._oversample_last_XX_percent if not probabilistic_oversampling \
             else self._probabilistic_oversampling
         self.transforms = transforms
+        # Optional non-uniform foreground class sampling. None -> upstream behaviour
+        # (uniform draw over the eligible foreground classes/regions of the case).
+        # A {label: weight} dict biases which class a forced-foreground patch is
+        # centered on (labels absent from the dict, and region tuples, keep weight 1.0).
+        self.fg_sampling_weights = fg_sampling_weights
 
     def _oversample_last_XX_percent(self, sample_idx: int) -> bool:
         """
@@ -74,6 +80,32 @@ class nnUNetDataLoader(DataLoader):
     def _probabilistic_oversampling(self, sample_idx: int) -> bool:
         # print('YEAH BOIIIIII')
         return np.random.uniform() < self.oversample_foreground_percent
+
+    def _select_foreground_class(self, eligible_classes_or_regions, overwrite_class):
+        """Choose which foreground class/region a forced-fg patch is centered on.
+
+        Default (self.fg_sampling_weights is None) reproduces upstream exactly: an
+        explicit overwrite_class wins if eligible, otherwise a UNIFORM draw over the
+        eligible classes/regions. When fg_sampling_weights is a {label: weight} dict,
+        the draw becomes weighted — labels not listed (and region tuples) keep weight
+        1.0 — so e.g. {2: 3.0} makes tumor 3x as likely to anchor the patch as each
+        other eligible class. Only classes actually present in the case can be drawn,
+        so weights never resurrect an absent class.
+        """
+        # upstream shortcut: honour an explicit overwrite_class if it is eligible
+        if overwrite_class is not None and overwrite_class in eligible_classes_or_regions:
+            return overwrite_class
+        if self.fg_sampling_weights is None:
+            return eligible_classes_or_regions[np.random.choice(len(eligible_classes_or_regions))]
+        weights = np.array(
+            [1.0 if isinstance(c, tuple) else float(self.fg_sampling_weights.get(c, 1.0))
+             for c in eligible_classes_or_regions],
+            dtype=np.float64,
+        )
+        total = weights.sum()
+        if total <= 0:  # degenerate config -> fall back to uniform rather than crash
+            return eligible_classes_or_regions[np.random.choice(len(eligible_classes_or_regions))]
+        return eligible_classes_or_regions[np.random.choice(len(eligible_classes_or_regions), p=weights / total)]
 
     def get_bbox(self, data_shape: np.ndarray, force_fg: bool, class_locations: Union[dict, None],
                  overwrite_class: Union[int, Tuple[int, ...]] = None, verbose: bool = False):
@@ -130,8 +162,7 @@ class nnUNetDataLoader(DataLoader):
                 else:
                     # I hate myself. Future me aint gonna be happy to read this
                     # 2022_11_25: had to read it today. Wasn't too bad
-                    selected_class = eligible_classes_or_regions[np.random.choice(len(eligible_classes_or_regions))] if \
-                        (overwrite_class is None or (overwrite_class not in eligible_classes_or_regions)) else overwrite_class
+                    selected_class = self._select_foreground_class(eligible_classes_or_regions, overwrite_class)
                 # print(f'I want to have foreground, selected class: {selected_class}')
             else:
                 raise RuntimeError('lol what!?')
