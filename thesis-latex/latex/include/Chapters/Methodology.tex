@@ -1,4 +1,5 @@
-\chapter{Methodology}
+\chapter{Research Proposals \& Methodology}
+\label{chap:methodology}
 
 % ─────────────────────────────────────────────────────────────────────────────
 % WRITING GUIDE FOR THIS CHAPTER
@@ -7,7 +8,8 @@
 % NOT why it matters (Introduction), NOT what happened (Analysis).
 % Someone should be able to reproduce your work from this chapter alone.
 %
-% Order follows the pipeline: data → preprocessing → model → experiments → evaluation
+% Order follows the pipeline: preprocessing → model → optimisation → post-processing
+% (the data, the setup and the evaluation protocol live in the Experimental Framework chapter)
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Data Augmentation Variants}
 In order to answer which data augmentation pipeline is more beneficial. We tested the following suites:
@@ -196,7 +198,7 @@ The performance is not extraordinary better than the default nn-unet architectur
 
 There are plenty other architectures, specially attention based. Some of them with pretty good results. In some cases, for certain datasets. even better than ResEncUNetL, but requiring substantially more computational resources while providing only marginally (if any) better results. Therefore, we decided to use ResEncUNetL as the architecture for our experiments.
 
-In the following Table~\ref{tab:architecture_comparison} you can see the full comparison of the architectures tested by \textcite{isenseeNnUNetRevisitedCall2024} with multiple datasets and ensuring equal conditions. As you can see, no architecture provides significant differences if configured properly, MedNeXt architectures sometimes perform slightly better by using between 2x or 4x more training time than Residual Encoder, and Residual encoder configurations beat the plain architecture in all datasets.
+In the following Table~\ref{tab:architecture_benchmark} you can see the full comparison of the architectures tested by \textcite{isenseeNnUNetRevisitedCall2024} with multiple datasets and ensuring equal conditions. As you can see, no architecture provides significant differences if configured properly, MedNeXt architectures sometimes perform slightly better by using between 2x or 4x more training time than Residual Encoder, and Residual encoder configurations beat the plain architecture in all datasets.
 
 \begin{table}[htbp]
 \centering
@@ -735,650 +737,534 @@ In order to test this hypothesis, we compared the results of the following confi
     \item Oracle selection. We also wanted to know how much performance gain we could get at most if we always selected the best model for each case. Therefore, we also computed the results of an ''oracle'' selector that always picks the best model for each case. This is obviously not a realistic, but it gives us a upper bound of how much we could improve if we had a perfect selection method.
 \end{itemize}
 About the isotropic threshold, given that it is a fast experiment, we iterated over multiple values to see which one behaves the best: 1.15, 1.2, 1.3, 1.5 
-\section{Experimental Setup}
-\label{sec:experimental_setup}
-% ══════════════════════════════════════════════════════════════════════════════
-In the following section we explain the experimental setup in which the experiments were conducted and evaluated.
-
-Here we explain all those fixed parameters that are the same for all or most of the experiments as well as the environment in which they were run and the evaluation procedure used.
-
-After that we compile the different experiments, their fixed parameters and the variable parameters that we are testing in each one of them. Finally, we explain the evaluation metrics used to compare the results.
-
-\subsection{Fixed Configuration}
-\label{subsec:fixed_config}
-Every experiment described in this chapter changes \textit{one} factor at a time. Sometimes we consider the possibility of multi-factorial relationships and in those cases we test multiple factors at the same time, but in those cases we do paired experiments ($f_1 \times f_2$ where $f_1$ and $f_2$ are the set of possible values for each independent factor).
-
-Everything listed in Table~\ref{tab:fixed_config} is held constant across most of the experiments unless the experiment is precisely the one that is testing that specific factor or stated otherwise. This way we can attribute a difference in the metrics to the factor being changed.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{ll}
-\toprule
-\textbf{Setting} & \textbf{Value} \\
-\midrule
-Framework            & nn-unet v2 (fork of \textcite{MICDKFZPanther2026}) \\
-Configuration        & \texttt{3d\_fullres} \\
-Architecture         & Residual Encoder U-Net L size (24gb of v-ram budget) \\
-Features per stage   & 32, 64, 128, 256, 320, 320 (and 320 in the 7-stage plans) \\
-Encoder stages       & 6 \footnote{Except for a few isotropic spacing and cropped datasets configurations where nn-unet decided to use 7 instead.}\\
-Batch size           & 2 \\
-Optimizer            & SGD, Nesterov momentum $0.99$ \\
-Loss function         & Dice + cross entropy\\
-Learning rate        & $1 \cdot 10^{-2}$ if from scratch, $1 \cdot 10^{-3}$ if fine-tuning \\
-Weight decay         & $3 \cdot 10^{-5}$ (linear) \\
-Deep supervision     & Enabled (with exponentially decaying weights by stage)\\
-Epoch definition     & 250 iterations \\
-Cropping Preprocessing & $0$\,HU crop \\
-Intensity normalisation & \texttt{CTNormalization} (see below) \\
-Foreground oversampling & $33\%$, in theory $50\%$ in practice due to the batch size 2 \\
-Sliding window       & $50\%$ patch overlap, Gaussian weighting \\
-Cross-validation     & Stratified 4-fold, 66 train / 22 validation \\
-Test time augmentation & Mirroring on all axes (or in-plane axes for anisotropic datasets) \\
-Postprocessing        & Largest connected component of tumor. \\
-Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note that even if 48 where available we never used more than 24}, $4 \times$ Nvidia Titan RTX (24\,GB) \\
-\bottomrule
-\end{tabular}
-\caption{Settings held constant across all the experiments. Each experiment of this chapter modifies only the factor it studies and inherits everything else from this table.}
-\label{tab:fixed_config}
-\end{table}
-
-\subsubsection{Intensity Normalisation}
-CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
-
-In our case we use the proposed normalisation technique proposed by nn-uent \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalizing over the hole dataset (rather than per case) as follows:
-\begin{enumerate}
-    \item Compute the intensity distribution of foreground voxels.
-    \item Clip every volume to the $0.5$ and $99.5$ percentiles of that distribution.
-    \item Finally apply Z-score normalisation (substract the global foreground mean and divide by it standard deviation).
-\end{enumerate}
-For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
-
-Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
-
-Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
-
-\subsubsection{Patch Sampling and Inference}
-During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
-
-That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
-
-At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlaped windows are combined with a Gaussian weighting. This way we give more relevance to the preditions that are closer to the center, where the network has more context available and therefore makes better predictions.
-
-\subsection{Baseline}
-Two reference results act as the baseline against which everything else is compared. Both are trained from randomly initialised weights on the original uncropped dataset (DS001), at the median spacing, with the default augmentation suite, the default Dice + cross entropy loss and the default learning rate schedule:
-\begin{enumerate}
-    \item Plain convolutional U-Net, the original nn-unet architecture, with its default configuration.
-    \item \textcite{lopezAnalisisAvanzadoImagenes} best model results (Attention U-Net).
-\end{enumerate}
-Both were trained for 250 and for 1000 epochs, which additionally gives us the training length comparison on a configuration that starts from scratch.
-
-\subsection{Summary of the Experiments}
-Table~\ref{tab:experiment_summary} lists a summary of all the experiments done and explained during this chapter.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{p{3.5cm}p{5.4cm}>{\raggedright\arraybackslash}p{2.6cm}}
-\toprule
-\textbf{Factor studied} & \textbf{Levels compared} & \textbf{Datasets} \\
-\midrule
-Architecture        & Plain U-Net, ResEnc-M, ResEnc-L                        & DS001, DS004 \\
-Field of view       & None, $-500$\,HU, $0$\,HU, label crop                  & DS001--DS004 \\
-Spacing             & Median, isotropic $1\times1\times1$\,mm                & DS001--DS004 \\
-Data augmentation   & Default, DA5, DA5ord0, DA5Segord0                      & DS001, DS002, DS004 \\
-Initialisation      & Random, pretrained                                     & DS001, DS004 \\
-Learning rate       & PolyLR, PolyLR + warmup                                & DS004 \\
-Loss function       & Dice+CE, Dice+TopK10, Focal Tversky                    & DS004 \\
-Tumour oversampling & Default, weight 3, weight 5                            & DS004 \\
-Training length     & 250, 1000 epochs                                       & DS001, DS004 \\
-Checkpoint          & Best, last                                             & All \\
-Connected component & 7 label combinations                                   & DS004 \\
-Test time augment.  & Off, mirroring                                         & DS004 \\
-Ensembles           & 2 folds, 4 folds, heterogeneous 8 folds                & DS004 \\
-Spacing routing     & Threshold sweep, oracle                                & DS004 \\
-\bottomrule
-\end{tabular}
-\caption{Overview of the experiments performed. Each row varies a single factor while inheriting the rest of the configuration from Table~\ref{tab:fixed_config}.}
-\label{tab:experiment_summary}
-\end{table}
-
-% TODO (flagged during review): the isotropic plans use 7 encoder stages while the
-% pretrained checkpoint provides 6. The training logs of the DS001/DS002 isotropic runs
-% record "202 key(s) missing" (encoder.stages.6) plus "41 key(s) have shape mismatch"
-% (decoder.stages.1), all randomly initialised. This partially confounds the
-% isotropic-vs-median comparison whenever pretrained weights are used, and should be
-% stated explicitly in the Spacing section.
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Computational Resources}
-The ultimate question we are trying to answer is ''which is the best deep learning pipeline configuration for improving the efficiency of Hospital San Cecilio's radiology department segmentations of pancreatic cancer cases?''.
-
-To answer this question, it is crucial to be able to compare the results of \textcite{lopezAnalisisAvanzadoImagenes} with ours in order to have a broader and more precise answer. This requirement leads to a series of restrictions during the experimentation methodology in order to ensure a fair comparison, one of them being the equitative use of computational resources.
-
-Having faster (higher FLOPS) GPUs does not provide better results, any difference can be compensated by longer run time. However, having a GPU with more V-RAM can provide better results for the following reasons:
-
-On the first hand, it let you introduce a bigger context to the network (path size)\footnote{As long as your volume size is not smaller than the V-RAM capacity, which very likely won't}, which can make more precisse decisions. On the other hand, use bigger networks with more weight that, with enough data and training can observe more complex patterns. And lastly, use a bigger batch size that make the loss function optimization converge faster and therefore (ideally) obtain peak generalisation with less epochs.
-
-Having \textit{more} GPUs even with the same V-RAM can also lead to unfair comparisons, as even if it doesn't let us use bigger patches or neural networks, it does allow us to use bigger batch sizes: we can compute the gradients of X forward passes in each GPU and then average the results, producing a 2X batch size gradient.
-
-This constrain is in practice unavoidable as both Alvaro and I are using the same high performance cluster provided by the University of Granada, with the same GPUs and same max v-ram (48GB for the Nvidia Quadro RTX 8000).
-
-
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Dataset}
-% ══════════════════════════════════════════════════════════════════════════════
-
-% Describe: where it comes from, what it contains, and its key properties.
-% You do NOT need to justify why pancreatic cancer matters here — that was Background.
-% Focus on the facts a reader needs to understand your experiments.
-% - Story of the dataset: source, two batches
-% - Fixed parameters / formats: Dicom -> nifty, labels, voxel spacing / resolution (if fixed)
-% - Classifications made by the radiologist, (tumour type, contrast phase, difficulty)
-% - Variable parameters: number of cases, proportion of different tumour types, contrast phases, difficulty levels, distribution of voxel spacing, resolution, labels sizes, contrast differences...
-% - ¿Validation split? (folds, stratification, etc.)
-\subsection{Dataset Context}
-The dataset used in this work is a private clinical collection provided by the
-Hospital Universitario Clínico San Cecilio (Granada, Spain), originally compiled
-as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.                          
-
-% TODO: add ethics/anonymisation statement if required by your faculty
-
-\subsection{Image Format}
-
-Each volume is a standard DICOM-exported NIfTI file (\texttt{.nii.gz}).
-The in-plane matrix size is $512 \times 512$ pixels in every case, and the in-plane
-resolution is always square, but its value varies noticeably across cases: from
-$0.65$ to $1.02$\,mm in the training set (median $0.81$) and from $0.53$ to $0.94$\,mm in the test set (median $0.85$).
-
-The slice thickness ranges from $0.80$ to $2.56$\,mm with a median of $1.02$\,mm, and the number of axial slices per volume goes from 41 to 152, with a median of 108.
-
-The distribution behind these numbers, and the fact that it is really a mixture of a few acquisition protocols rather than a single population, is analysed in Figure~\ref{fig:anisotropy_hist}.
-
-It is worth noting already that the test set reaches both a finer in-plane resolution and a thinner slice thickness than anything present in the training set, which is a first symptom of the distribution mismatch discussed in the evaluation section.
-
-\subsection{Annotations}
-
-Each volume is accompanied by a manual segmentation mask with four
-foreground labels:
-\begin{enumerate}
-    \item \textbf{Pancreas} --- the full gland parenchyma.
-    \item \textbf{Tumour} --- pancreatic tumour, present only in positive cases.
-    \item \textbf{Veins} --- portal and mesenteric venous structures.
-    \item \textbf{Arteries} --- coeliac axis, superior mesenteric artery and branches.
-\end{enumerate}
-Annotations were produced by trained radiologists at the hospital and
-constitute the ground truth for all evaluation reported in this work.
-
-\subsection{Dataset Stratification}
-
-% Explain your stratified k-fold and the metadata categories.
-% This matters because you report per-category results in Analysis.
-
-Cases in the training set (88 volumes) are annotated with three clinical
-metadata attributes used for stratified splitting and subgroup analysis:
-
-\begin{itemize}
-    \item \textbf{Tumour type:} adenocarcinoma (ADC, $n=45$), borderline
-          resectable ADC ($n=30$), neuroendocrine tumour (TNE, $n=9$),
-          and other ($n=4$).
-    \item \textbf{Contrast phase:} portal ($n=28$), arterial ($n=19$),
-          and dual-phase ($n=41$).
-    \item \textbf{Segmentation difficulty:} easy ($n=49$), medium ($n=35$),
-          difficult ($n=4$), as rated by the annotating radiologist.
-\end{itemize}
-
-
-The distribution of the dataset in terms of these three attributes is summarised in Table~\ref{tab:cohort_composition}.
-
-Note that the three attributes are available only for the 88 training cases. The 28 test cases were delivered by the hospital without any of them.
-
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{llcc}
-\toprule
-\textbf{Attribute} & \textbf{Value} & \textbf{Training} & \textbf{Test} \\
-\midrule
-\multirow{4}{*}{Tumour type}
-  & Adenocarcinoma (ADC)              & 45 & --- \\
-  & Borderline resectable ADC         & 30 & --- \\
-  & Neuroendocrine tumour (TNE)       &  9 & --- \\
-  & Other                             &  4 & --- \\
-\addlinespace
-\multirow{3}{*}{Contrast phase}
-  & Dual                              & 41 & --- \\
-  & Portal                            & 28 & --- \\
-  & Arterial                          & 19 & --- \\
-\addlinespace
-\multirow{3}{*}{Difficulty}
-  & Easy                              & 49 & --- \\
-  & Medium                            & 35 & --- \\
-  & Difficult                         &  4 & --- \\
-\midrule
-\multicolumn{2}{l}{\textbf{Total}}    & \textbf{88} & \textbf{28} \\
-\bottomrule
-\end{tabular}
-\caption{Dataset composition according to the three attributes annotated by the radiologists. The \textit{other} label are single cases of other tumor types: a mucinous neoplasm, an ampulloma, a cholangiocarcinoma and a duodenal GIST.\\
-Test set does not have any attributes because the hospital did not provide them.}
-\label{tab:cohort_composition}
-\end{table}
-
-Beyond the manual annotations we can also automatically characterise the cases with properties measured directly from the images and the masks. In Table~\ref{tab:dataset_stats} we provide some metrics collected.
-
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{lcc}
-\toprule
-\textbf{Property (median [IQR])} & \textbf{Training (88)} & \textbf{Test (28)} \\
-\midrule
-Pancreas volume (mL) & 53.2 [38.2, 68.1] & 59.6 [48.6, 72.2] \\
-Tumour volume (mL) & 6.9 [4.0, 14.4] & 7.2 [2.2, 19.9] \\
-Veins volume (mL) & 37.3 [31.6, 47.9] & 47.0 [36.3, 60.3] \\
-Arteries volume (mL) & 50.4 [42.7, 59.8] & 61.7 [51.3, 78.0] \\
-\addlinespace
-Mean tumour intensity (HU) & 82.4 [62.4, 97.9] & 73.9 [63.8, 101.3] \\
-Mean parenchyma intensity (HU) & 82.9 [69.6, 102.4] & 97.3 [79.6, 107.1] \\
-Tumour $-$ parenchyma (HU) & $-11.1$ [$-25.0$, 21.5] & $-17.9$ [$-34.1$, 1.9] \\
-\addlinespace
-Slice thickness (mm) & 1.02 [1.00, 1.26] & 1.01 [1.00, 1.09] \\
-In-plane spacing (mm) & 0.81 [0.76, 0.88] & 0.85 [0.81, 0.88] \\
-Anisotropy ratio & 1.28 [1.17, 1.63] & 1.21 [1.16, 1.36] \\
-Axial slices & 108 [90, 118] & 108 [92, 118] \\
-Tumour slice span & 28 [19, 34] & 24 [18, 32] \\
-\bottomrule
-\end{tabular}
-\caption{''Unsupervised'' properties measured directly from the volumes and their annotations.\\ Volumes are obtained by counting the voxels of each label and multiplying by the voxel size, and the intensities are the average Hounsfield Units over the voxels of each label.}
-\label{tab:dataset_stats}
-\end{table}
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=11.6cm,height=6cm,ymin=0,ymax=120,
-  xmin=0.4,xmax=4.6, xtick={1,2,3,4},
-  xticklabels={Pancreas,Tumour,Veins,Arteries},
-  ylabel={Annotated volume (mL)}, ymajorgrids, grid style={draw=black!12},
-  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
-  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
-  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
-\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
-\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.64,38.23) rectangle (axis cs:0.9800000000000001,68.07);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.64,53.24) -- (axis cs:0.9800000000000001,53.24);
-\draw[DarkBlue!70!black] (axis cs:0.81,68.07) -- (axis cs:0.81,112.83)  (axis cs:0.7250000000000001,112.83) -- (axis cs:0.895,112.83);
-\draw[DarkBlue!70!black] (axis cs:0.81,38.23) -- (axis cs:0.81,14.36)  (axis cs:0.7250000000000001,14.36) -- (axis cs:0.895,14.36);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,48.58) rectangle (axis cs:1.3599999999999999,72.18);
-\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,59.58) -- (axis cs:1.3599999999999999,59.58);
-\draw[mybrown!70!black] (axis cs:1.19,72.18) -- (axis cs:1.19,91.53)  (axis cs:1.105,91.53) -- (axis cs:1.275,91.53);
-\draw[mybrown!70!black] (axis cs:1.19,48.58) -- (axis cs:1.19,20.71)  (axis cs:1.105,20.71) -- (axis cs:1.275,20.71);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6400000000000001,4.03) rectangle (axis cs:1.98,14.39);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6400000000000001,6.93) -- (axis cs:1.98,6.93);
-\draw[DarkBlue!70!black] (axis cs:1.81,14.39) -- (axis cs:1.81,29.93)  (axis cs:1.725,29.93) -- (axis cs:1.895,29.93);
-\draw[DarkBlue!70!black] (axis cs:1.81,4.03) -- (axis cs:1.81,0.45)  (axis cs:1.725,0.45) -- (axis cs:1.895,0.45);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,2.20) rectangle (axis cs:2.36,19.87);
-\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,7.16) -- (axis cs:2.36,7.16);
-\draw[mybrown!70!black] (axis cs:2.19,19.87) -- (axis cs:2.19,46.37)  (axis cs:2.105,46.37) -- (axis cs:2.275,46.37);
-\draw[mybrown!70!black] (axis cs:2.19,2.20) -- (axis cs:2.19,0.51)  (axis cs:2.105,0.51) -- (axis cs:2.275,0.51);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.64,31.57) rectangle (axis cs:2.98,47.88);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.64,37.30) -- (axis cs:2.98,37.30);
-\draw[DarkBlue!70!black] (axis cs:2.81,47.88) -- (axis cs:2.81,72.35)  (axis cs:2.725,72.35) -- (axis cs:2.895,72.35);
-\draw[DarkBlue!70!black] (axis cs:2.81,31.57) -- (axis cs:2.81,22.87)  (axis cs:2.725,22.87) -- (axis cs:2.895,22.87);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,36.29) rectangle (axis cs:3.36,60.31);
-\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,46.96) -- (axis cs:3.36,46.96);
-\draw[mybrown!70!black] (axis cs:3.19,60.31) -- (axis cs:3.19,78.07)  (axis cs:3.105,78.07) -- (axis cs:3.275,78.07);
-\draw[mybrown!70!black] (axis cs:3.19,36.29) -- (axis cs:3.19,23.69)  (axis cs:3.105,23.69) -- (axis cs:3.275,23.69);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:3.64,42.71) rectangle (axis cs:3.98,59.82);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:3.64,50.36) -- (axis cs:3.98,50.36);
-\draw[DarkBlue!70!black] (axis cs:3.81,59.82) -- (axis cs:3.81,85.47)  (axis cs:3.725,85.47) -- (axis cs:3.895,85.47);
-\draw[DarkBlue!70!black] (axis cs:3.81,42.71) -- (axis cs:3.81,27.38)  (axis cs:3.725,27.38) -- (axis cs:3.895,27.38);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:4.0200000000000005,51.32) rectangle (axis cs:4.36,77.97);
-\draw[mybrown!70!black,line width=1pt] (axis cs:4.0200000000000005,61.67) -- (axis cs:4.36,61.67);
-\draw[mybrown!70!black] (axis cs:4.19,77.97) -- (axis cs:4.19,94.93)  (axis cs:4.105,94.93) -- (axis cs:4.275,94.93);
-\draw[mybrown!70!black] (axis cs:4.19,51.32) -- (axis cs:4.19,40.62)  (axis cs:4.105,40.62) -- (axis cs:4.275,40.62);
-\end{axis}\end{tikzpicture}
-\caption{Comparison training and the test set size distribution of each label. Boxes span from 25th to 75th quartile.\\
-The tumour is clearly the smallest structure ($6.9$\,mL vs $53.2$\,mL of pancreas in training). Note also that all the structures are systematically larger in test set, and tumour size is significantly more dispersed, the test set contains both smaller and larger tumours than the training set.}
-\label{fig:label_volumes}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\begin{subfigure}[b]{0.405\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=6.0cm,height=6.2cm,ymin=0,ymax=120,
-  xmin=0.4,xmax=3.6,xtick={1,2,3},
-  xticklabels={Easy\\($n=49$),Medium\\($n=35$),Difficult\\($n=4$)},
-  xticklabel style={align=center, font=\footnotesize},
-  ylabel={$|$Tumour HU $-$ Pancreas HU$|$}, ymajorgrids, grid style={draw=black!12},
-  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
-  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small}]
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.78,16.37) rectangle (axis cs:1.22,53.74);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.78,31.88) -- (axis cs:1.22,31.88);
-\draw[DarkBlue!70!black] (axis cs:1,53.74) -- (axis cs:1,109.79)  (axis cs:0.89,109.79) -- (axis cs:1.11,109.79);
-\draw[DarkBlue!70!black] (axis cs:1,16.37) -- (axis cs:1,0.83)  (axis cs:0.89,0.83) -- (axis cs:1.11,0.83);
-\draw[DarkBlue!85!black,fill=DarkBlue!45,line width=0.5pt] (axis cs:1.78,12.25) rectangle (axis cs:2.22,28.05);
-\draw[DarkBlue!85!black,line width=1pt] (axis cs:1.78,21.59) -- (axis cs:2.22,21.59);
-\draw[DarkBlue!85!black] (axis cs:2,28.05) -- (axis cs:2,51.75)  (axis cs:1.89,51.75) -- (axis cs:2.11,51.75);
-\draw[DarkBlue!85!black] (axis cs:2,12.25) -- (axis cs:2,2.01)  (axis cs:1.89,2.01) -- (axis cs:2.11,2.01);
-\draw[black!85,fill=black!20,line width=0.5pt] (axis cs:2.78,3.50) rectangle (axis cs:3.22,12.39);
-\draw[black!85,line width=1pt] (axis cs:2.78,7.36) -- (axis cs:3.22,7.36);
-\draw[black!85] (axis cs:3,12.39) -- (axis cs:3,18.63)  (axis cs:2.89,18.63) -- (axis cs:3.11,18.63);
-\draw[black!85] (axis cs:3,3.50) -- (axis cs:3,0.73)  (axis cs:2.89,0.73) -- (axis cs:3.11,0.73);
-\end{axis}\end{tikzpicture}
-\caption{Contrast per difficulty group.}
-\label{fig:contrast_difficulty_box}
-\end{subfigure}
-\hfill
-\begin{subfigure}[b]{0.575\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=8.5cm,height=6.2cm,
-  xmode=log, ymode=log, log ticks with fixed point,
-  xmin=0.55,xmax=300, ymin=0.0045,ymax=3.2,
-  xtick={1,3,10,30,100}, ytick={0.01,0.03,0.1,0.3,1},
-  xminorticks=false, yminorticks=false,
-  xlabel={$|$Tumour HU $-$ Pancreas HU$|$},
-  ylabel={$V_{\mathrm{tumour}}/V_{\mathrm{parenchyma}}$},
-  xmajorgrids, ymajorgrids, grid style={draw=black!12},
-  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
-  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
-  legend style={at={(0.5,-0.30)}, anchor=north, draw=black!25, fill=white,
-                font=\scriptsize, legend columns=3, column sep=3pt},
-  legend cell align=left]
-\draw[dashed, draw=black!55, line width=0.6pt] (axis cs:15,0.0045) -- (axis cs:15,3.2);
-\node[anchor=north east, font=\scriptsize, text=black!60, align=right]
-      at (axis cs:13.5,3.05) {isoattenuating\\($<15$\,HU)};
-\addplot[only marks, mark=*, mark size=1.6pt,
-         draw=DarkBlue!70!black, fill=DarkBlue!12, line width=0.4pt,
-         mark options={fill opacity=0.85}] coordinates {
-    (0.80,0.111) (37.30,0.063) (16.40,0.185) (43.30,0.207) (75.70,0.058) (6.30,0.183)
-    (31.90,1.073) (93.40,0.117) (41.10,0.184) (21.90,0.024) (71.80,0.587) (75.10,0.290)
-    (16.40,0.145) (32.60,0.498) (19.40,0.352) (25.10,0.939) (35.90,0.595) (115.20,0.088)
-    (31.60,0.094) (22.00,0.602) (67.60,0.009) (56.20,0.053) (15.40,0.037) (13.80,0.148)
-    (63.80,0.076) (53.70,0.064) (42.40,0.116) (198.70,0.033) (51.20,0.031) (42.30,0.164)
-    (11.10,0.309) (2.10,0.068) (14.30,0.106) (31.80,0.990) (9.70,0.145) (9.90,1.079)
-    (25.00,0.150) (12.80,0.030) (32.00,0.347) (21.40,0.099) (59.50,0.037) (25.10,0.139)
-    (26.50,0.251) (64.30,0.048) (39.50,0.068) (15.10,0.098) (34.00,0.136) (16.50,0.088)
-    (58.80,0.114)};
-\addlegendentry{Easy ($n=49$)}
-\addplot[only marks, mark=square*, mark size=1.7pt,
-         draw=DarkBlue!85!black, fill=DarkBlue!60, line width=0.4pt,
-         mark options={fill opacity=0.85}] coordinates {
-    (22.90,0.191) (22.20,0.336) (6.80,0.642) (23.60,0.055) (22.10,0.253) (31.70,0.238)
-    (14.10,0.223) (19.90,0.227) (25.30,0.269) (16.80,0.077) (2.00,0.222) (12.70,0.281)
-    (15.10,0.090) (23.80,0.058) (19.00,0.614) (59.60,0.034) (3.80,0.137) (25.10,0.136)
-    (11.80,0.287) (21.60,0.090) (33.60,0.347) (31.50,0.006) (36.60,0.123) (21.50,0.054)
-    (6.30,0.306) (14.00,0.221) (11.10,0.152) (63.20,0.338) (10.40,0.486) (50.60,0.026)
-    (37.90,0.187) (30.80,0.129) (11.50,0.511) (4.70,0.024) (23.30,0.011)};
-\addlegendentry{Medium ($n=35$)}
-\addplot[only marks, mark=triangle*, mark size=3pt,
-         draw=black, fill=black!85, line width=0.4pt,
-         mark options={fill opacity=0.85}] coordinates {
-    (0.70,0.086) (4.40,0.082) (18.60,0.091) (10.30,0.221)};
-\addlegendentry{Difficult ($n=4$)}
-\end{axis}\end{tikzpicture}
-\caption{Contrast against relative tumour size.}
-\label{fig:contrast_size_difficulty}
-\end{subfigure}
-\caption{Objective validation of the radiologist's subjective difficulty score. For each
-training case we measure the absolute difference between the mean intensity of the tumour
-and the mean intensity of the surrounding pancreatic parenchyma. A value close to zero
-means an \textit{isoattenuating} tumour, one that is essentially invisible against the
-gland.\\
-The relationship is monotone: the median contrast falls from $31.9$\,HU in the cases rated
-easy to $21.6$ in the medium ones and $7.4$ in the difficult ones, and the fraction of
-cases below $15$\,HU of contrast grows from $18\%$ to $34\%$ and then to $75\%$. The
-radiologist's rating therefore tracks a measurable image property and not only a
-subjective impression, although the difficult group only contains four cases.\\
-Panel~(b) adds the tumour burden to the picture: every training case is placed by
-its contrast and by the ratio between tumour and parenchyma volume, both on
-logarithmic axes (the ratio passes $1$ in the two cases where the tumour has
-replaced more of the gland than is left of it, since the two labels are disjoint).
-In~(b) that same separation runs along the horizontal axis alone. The three groups spread over the
-whole range of relative sizes, their median ratios are not ordered ($0.117$, $0.191$
-and $0.088$), and across the cohort contrast and relative size are essentially
-uncorrelated (Spearman $\rho=-0.19$). A difficult case is therefore not a small
-case: what the radiologist reacts to is the missing contrast, marked by the dashed
-$15$\,HU line, and not the amount of tumour present.}
-\label{fig:contrast_difficulty}
-\end{figure}
-
-A stratified 4-fold cross-validation split was constructed using these
-attributes to ensure balanced representation across folds.
-Each fold uses 66 cases for training and 22 for internal validation.
-All experiments in this work use fold~0 unless stated otherwise.
-
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Uncertainty Quantification}
 \label{sec:uncertainty}
-% ══════════════════════════════════════════════════════════════════════════════
 
-% This is your most original contribution. Spend more words here than anywhere else.
-% Structure: motivation → what you produce → how → clinical meaning
+Every experiment discussed so far is aimed at the same thing: making the final
+segmentation as accurate as possible. But no matter how good the model is, it will
+still make mistakes, and in a clinical setting the segmentation is never the end of
+the pipeline: it is a draft that a radiologist reviews and corrects before it is
+used. This raises a different and complementary question, which is the one this
+whole section is about: \emph{can the model tell us where it is likely to be wrong,
+without having access to the ground truth?} If it can, the expert does not have to
+scan the whole volume voxel by voxel looking for errors; they can be pointed
+directly at the handful of regions that deserve a second look.
 
-Segmentation models produce a single deterministic mask and provide no
-indication of where the prediction may be unreliable.
-For clinical use, knowing \emph{where} the model is uncertain is at least
-as valuable as its mean accuracy: a radiologist can direct their attention
-to high-uncertainty regions rather than reviewing the entire volume.
+This is what \textbf{uncertainty quantification} (UQ) tries to provide: on top of
+the segmentation, a second per-voxel map that estimates how confident the model is
+about each voxel. It is not required by the PANTHER challenge and it does not change
+the submitted mask, but it is arguably the piece that turns a segmentation model
+into something a clinician can actually \emph{trust and supervise}, so we considered
+it worth a dedicated family of experiments.
 
-To address this, we developed an uncertainty-aware inference pipeline
-built on \emph{test-time augmentation} (TTA), which produces a per-voxel
-uncertainty map alongside the standard segmentation for each input volume.
+Because these are several related experiments rather than a single one, this section
+is organised differently from the previous ones. We first give the common
+background (what uncertainty means and how it can be estimated), then explain how an
+uncertainty map is even \emph{evaluated} (which is far less obvious than evaluating a
+segmentation), and only then describe the concrete experiments, each one building on
+what the previous one taught us. Table~\ref{tab:uq_experiments} summarises the whole
+progression.
 
-\subsection{Test-Time Augmentation Ensemble}
-
-At inference time, each volume is passed through the network in eight
-orientations obtained by applying all combinations of axial, coronal,
-and sagittal flips ($2^3 = 8$).
-The resulting eight softmax probability volumes are aligned back to the
-original orientation and averaged.
-The argmax of the mean softmax is used as the final segmentation mask,
-equivalent to a majority-vote ensemble over geometric transformations.
-
-\subsection{Appearance Perturbation Passes}
-
-In addition to the geometric TTA, four additional forward passes are
-performed with intensity perturbations applied to the input: brightness
-and contrast shifts and simulated low-resolution artefacts.
-These \emph{appearance TTA} passes capture uncertainty arising from
-ambiguous CT appearance --- for example, tumour tissue that is isodense
-with surrounding parenchyma.
-
-\subsection{Uncertainty Maps}
-
-Three complementary uncertainty signals are computed per foreground class
-from the full ensemble of 12 passes (8 geometric + 4 appearance):
-
-\begin{description}
-    \item[Augmentation variance (\textit{aug\_var}).] Voxel-wise variance
-        across the 8 geometrically-augmented softmax outputs.
-        High variance indicates that the prediction changes substantially
-        depending on viewing orientation, reflecting low geometric confidence.
-
-    \item[Patch variance (\textit{patch\_var}).] Variance across overlapping
-        patch predictions from the sliding-window inference.
-        Regions near patch boundaries or with limited receptive-field coverage
-        exhibit higher variance.
-
-    \item[Appearance variance (\textit{app\_var}).] Variance across the 4
-        intensity-perturbed passes, capturing sensitivity to CT acquisition
-        conditions.
-\end{description}
-
-\subsection{Focus Score}
-
-The three per-class uncertainty maps are combined into a single scalar
-field, the \emph{focus score} $f \in [0, 1]$, summarising the overall
-spatial distribution of model uncertainty.
-% TODO: describe the exact aggregation formula from predict_with_uncertainty.py
-% (how are the three maps combined? are they weighted? is boundary distance used?)
-This score can be overlaid directly on the CT volume, providing a
-radiologist with a heat map of the regions most in need of review.
-
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Evaluation Protocol}
-\label{sec:evaluation}
-% ══════════════════════════════════════════════════════════════════════════════
-
-\subsection{Metrics}
-
-Five metrics are reported per foreground class and per experiment:
+\subsection{Background}
+\subsubsection{What we mean by uncertainty}
+A segmentation network does not output a hard label directly; for every voxel it
+outputs a probability distribution over the classes (the softmax), and the final
+label is just the \emph{argmax} of that distribution. A first, naive notion of
+confidence is therefore already there: if the winning class has probability $0.98$
+the network is confident, if it has $0.34$ it is basically guessing. The problem is
+that this raw softmax confidence is known to be poorly calibrated and, more
+importantly, it only captures one of the two very different reasons a prediction can
+be uncertain. It is standard \cite{wangAleatoricUncertaintyEstimation2019} to
+separate them:
 
 \begin{description}
-    \item[Dice Similarity Coefficient (DSC).] Harmonic mean of precision and
-        recall on the binary mask, ranging from 0 to 1.
-        The primary metric for inter-experiment comparison, consistent with
-        prior work on pancreatic segmentation.
-
-    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] Fraction of predicted
-        surface points within 5\,mm of the ground-truth surface and vice versa.
-        More informative than DSC for thin structures such as vessels.
-
-    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The 95th percentile
-        of surface-to-surface distances in mm.
-        Penalises large spatial outliers while being robust to annotation noise.
-
-    \item[Mean Average Surface Distance (MASD).] Symmetric mean of average
-        surface distances in both directions, complementing Dice with a
-        spatial measure.
-
-    \item[Volume RMSE (VolRMSE).] Root mean square error of predicted vs
-        ground-truth label volume in mm$^3$, relevant for tumour burden
-        estimation in treatment planning.
+    \item[Aleatoric uncertainty.] The ambiguity that is inherent to the data itself
+        and cannot be removed with a better model: a genuinely fuzzy boundary between
+        the tumour and the healthy pancreas, a partial-volume voxel that is half
+        vessel and half fat, low contrast, noise. Even a perfect expert would
+        hesitate on these voxels. This is the uncertainty that lives around the
+        contours.
+    \item[Epistemic uncertainty.] The uncertainty that comes from the \emph{model}
+        rather than from the data: regions the network has not learned well because
+        they were rare in training, are out of distribution, or simply confuse it.
+        This is the interesting one, because in principle it \emph{could} be reduced
+        with more or better data, and because it is where the model is most likely to
+        be confidently wrong.
 \end{description}
 
-
-\section{Evaluation}
-\subsection{About the test set dilema}
-One of the main challenges of this thesis has been the test set. Which is a proof that we are working with real data.
-
-The test set was previosly set by \textcite{lopezAnalisisAvanzadoImagenes}. The criteria to use it a test set was mostly fortuitous: the Hospital provided a batch of 28 cases when the project was already pretty advanced, consequently, using it in the training set would have required to re-train most of the models.
-
-The 28 extra cases, unlike the original 89 cases, did not include any annotations about the characteristics of the cases (difficulty, type of tumor or contrast phase). Thus, we could not verify wether this test set is representative of the clinical reality neither of the training set, and with a somewhat reduced cohort of 28 cases, that worry was not negligible.
-
-% Probablemente poner en discusion y analisis, no lo sé bien
-Indeed, the results as we will see in the next chapter, proved that that concern was justified:
-\begin{itemize}
-    \item There is a significantly less variance between inter-folds results\footnote{To make the validation against test results comparisons we used last checkpoint instead of the best one, as it would have been obviously biased.} versus folds-test results, the results are almost systematically worse in the test set.
-    \item In the test set, some settings that are mostly empirically proven to be better by the state of the art (tested of multiple competitions, huge and heterogeneous datasets, etc.) performed worse than expected while in the validation set they performed as expected.
-    \item A case by case analysis showed that most of the performance differences in the test set were explained by some particularly difficult cases. Failing miserably or slightly on those cases (ie classifing some far away region as tumor vs. just not seing the tumor) could drive most of the metrics differences rather than a general trend. This is probably due to the tumor's relevance on the metrics plus limited cohort size.
-    \item To find whether the number PDAC cases is close to the expected, I analyzed case by case the tumor's voxels HU values. This way we can tell the proportion of hypoenhancing tumors (which is the main characteristic of PDAC cases). I found that there was an abnormal amount of non-Hypoenhancing cases, which could led us think that there was a higher proportion of rarer and therefore harder (as there is less training data) tumors compared to the clinical reality and training set.\footnote{Note that the conclusions are just orientative. There are fewer cases of isoattenuating PDACs and the methodology of the analysis has significant flaws.}
-\end{itemize}
-% specify which empirically proven of the state of the art and show a chart or something
-% NOTE: the hypoenhancing comparison is now Figure~\ref{fig:hypoenhancing} below, but it
-% MEASURES THE OPPOSITE of what the bullet above claims: the test cohort has MORE
-% hypoenhancing tumours (71%) than the training one (62%), not fewer. Most of that shift
-% is explained by brighter parenchyma (a contrast-phase effect), not by darker tumours.
-% The bullet above needs rewriting to match. The third column ("clinical reality") is not
-% included because no reference for the expected proportion of hypoattenuating PDAC is
-% currently in the bibliography.  % TODO cite
+The two behave completely differently and, as we will see, are estimated in
+completely different ways. A useful mental picture is that the total predictive
+uncertainty of a voxel decomposes as
+\[
+    \underbrace{\text{Total}}_{\text{how unsure overall}}
+    \;=\;
+    \underbrace{\text{Aleatoric}}_{\text{data ambiguity}}
+    \;+\;
+    \underbrace{\text{Epistemic}}_{\text{model disagreement}},
+\]
+which Equation~\ref{eq:bald} will turn into an exact identity once we have defined
+how each term is estimated. Figure~\ref{fig:uq_regimes} illustrates the voxel
+situations that produce each term, including the dangerous corner that \emph{no}
+uncertainty method can catch.
 
 \begin{figure}[h]
 \centering
-\begin{tikzpicture}
-\begin{axis}[width=11.6cm,height=6.2cm,ymin=-80,ymax=175,
-  xmin=0.4,xmax=3.6,xtick={1,2,3},
-  xticklabels={Tumour,Parenchyma,Contrast},
-  ylabel={Hounsfield Units}, ymajorgrids, grid style={draw=black!12},
-  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
-  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
-  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
-\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
-\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
-\draw[black!45,dashed] (axis cs:0.4,0) -- (axis cs:3.6,0);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.66,62.4) rectangle (axis cs:0.9800000000000001,97.9);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.66,82.4) -- (axis cs:0.9800000000000001,82.4);
-\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,97.9) -- (axis cs:0.8200000000000001,151.1) (axis cs:0.7400000000000001,151.1) -- (axis cs:0.9,151.1);
-\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,62.4) -- (axis cs:0.8200000000000001,27.0) (axis cs:0.7400000000000001,27.0) -- (axis cs:0.9,27.0);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,63.8) rectangle (axis cs:1.3399999999999999,101.3);
-\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,73.9) -- (axis cs:1.3399999999999999,73.9);
-\draw[mybrown!70!black] (axis cs:1.18,101.3) -- (axis cs:1.18,139.9) (axis cs:1.0999999999999999,139.9) -- (axis cs:1.26,139.9);
-\draw[mybrown!70!black] (axis cs:1.18,63.8) -- (axis cs:1.18,35.6) (axis cs:1.0999999999999999,35.6) -- (axis cs:1.26,35.6);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6600000000000001,69.6) rectangle (axis cs:1.98,102.4);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6600000000000001,82.9) -- (axis cs:1.98,82.9);
-\draw[DarkBlue!70!black] (axis cs:1.82,102.4) -- (axis cs:1.82,151.6) (axis cs:1.74,151.6) -- (axis cs:1.9000000000000001,151.6);
-\draw[DarkBlue!70!black] (axis cs:1.82,69.6) -- (axis cs:1.82,20.4) (axis cs:1.74,20.4) -- (axis cs:1.9000000000000001,20.4);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,79.6) rectangle (axis cs:2.3400000000000003,107.1);
-\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,97.3) -- (axis cs:2.3400000000000003,97.3);
-\draw[mybrown!70!black] (axis cs:2.18,107.1) -- (axis cs:2.18,148.5) (axis cs:2.1,148.5) -- (axis cs:2.2600000000000002,148.5);
-\draw[mybrown!70!black] (axis cs:2.18,79.6) -- (axis cs:2.18,51.9) (axis cs:2.1,51.9) -- (axis cs:2.2600000000000002,51.9);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.6599999999999997,-25.0) rectangle (axis cs:2.98,21.5);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.6599999999999997,-11.1) -- (axis cs:2.98,-11.1);
-\draw[DarkBlue!70!black] (axis cs:2.82,21.5) -- (axis cs:2.82,91.3) (axis cs:2.7399999999999998,91.3) -- (axis cs:2.9,91.3);
-\draw[DarkBlue!70!black] (axis cs:2.82,-25.0) -- (axis cs:2.82,-93.4) (axis cs:2.7399999999999998,-93.4) -- (axis cs:2.9,-93.4);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,-34.1) rectangle (axis cs:3.3400000000000003,1.9);
-\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,-17.9) -- (axis cs:3.3400000000000003,-17.9);
-\draw[mybrown!70!black] (axis cs:3.18,1.9) -- (axis cs:3.18,44.1) (axis cs:3.1,44.1) -- (axis cs:3.2600000000000002,44.1);
-\draw[mybrown!70!black] (axis cs:3.18,-34.1) -- (axis cs:3.18,-69.0) (axis cs:3.1,-69.0) -- (axis cs:3.2600000000000002,-69.0);
-\node[anchor=west,font=\scriptsize\itshape,text=black!60] at (axis cs:0.5,-14) {hypoenhancing side};
-\end{axis}\end{tikzpicture}
-\caption{Enhancement analysis of the tumours, comparing the training and the test cohorts.
-The three groups are the mean intensity of the tumour, the mean intensity of the
-surrounding parenchyma, and their difference. A tumour is called \textit{hypoenhancing}
-when it is darker than the parenchyma around it, that is, when the third group falls below
-the dashed line. This
-is the classical radiological signature of a PDAC.\\
-Measured this way the test cohort is \textit{not} poorer in hypoenhancing tumours but
-richer: $71\%$ of its cases fall below zero against $62\%$ in training, and its median
-contrast is $-17.9$\,HU against $-11.1$.\\
-The first two groups show why this comparison has to be read carefully. Most of the shift
-does not come from the tumours being darker ($-8.5$\,HU of difference in the median) but
-from the parenchyma being brighter ($+14.4$\,HU), which is an effect of the acquisition and
-contrast protocol rather than of the tumour itself. Since the contrast phase of the test
-cases was not annotated, the two causes cannot be separated with the data available.}
-\label{fig:hypoenhancing}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    cell/.style={draw=black!45, rounded corners=2pt, align=center,
+                 minimum width=3.6cm, minimum height=3.0cm, inner sep=5pt,
+                 text width=3.4cm, anchor=north}
+]
+% Four regimes as a row of cards; the Total/Aleatoric/Epistemic verdict is written
+% directly inside each card (mybrown = high, grey = low).
+\node[cell] (c1) at (0,0) {\textbf{Confident \& agree}\\[3pt]
+    \scriptsize all members predict the same class with high probability\\[5pt]
+    \footnotesize \textcolor{black!45}{Total low}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{black!45}{Epistemic low}};
+\node[cell] (c2) at (4,0) {\textbf{Ambiguous but agree}\\[3pt]
+    \scriptsize all members hover near $0.5$ on the same boundary\\[5pt]
+    \footnotesize \textcolor{mybrown!75!black}{Total high}\\\textcolor{mybrown!75!black}{Aleatoric high}\\\textcolor{black!45}{Epistemic low}};
+\node[cell] (c3) at (8,0) {\textbf{Members disagree}\\[3pt]
+    \scriptsize some members say tumour, others say pancreas\\[5pt]
+    \footnotesize \textcolor{mybrown!75!black}{Total high}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{mybrown!75!black}{Epistemic high}};
+\node[cell, draw=mybrown!80!black, line width=1pt] (c4) at (12,0) {\textbf{Confidently wrong}\\[3pt]
+    \scriptsize all members agree on the \emph{wrong} class, with high probability\\[5pt]
+    \footnotesize \textcolor{black!45}{Total low}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{black!45}{Epistemic low}};
+\node[align=center, text=mybrown!70!black, font=\scriptsize\itshape,
+      text width=3.4cm, anchor=north] at (12,-3.15)
+      {blind spot: a real error with \emph{no} uncertainty flag};
+\end{tikzpicture}}
+\caption{The four voxel situations behind the total\,=\,aleatoric\,+\,epistemic
+decomposition, and the uncertainty they produce (\emph{low}/\emph{high}), where a
+``member'' is one perturbed or one ensemble prediction. \emph{Aleatoric} shows up as
+high total uncertainty on which everybody \emph{agrees} (a genuinely fuzzy
+boundary); \emph{epistemic} shows up as \emph{disagreement} between members. The
+rightmost card is the fundamental limitation of the whole approach: when the model
+is confidently wrong \emph{and} all its members share that same mistake, every
+uncertainty estimator stays silent. This is exactly the false-positive-island regime
+we diagnosed in the loss-function and ensembles sections, and it caps how good any
+error-flagging map can ever be.}
+\label{fig:uq_regimes}
 \end{figure}
-% attach some kind of visualization showing how the most difficult cases drive most of the differences
-% attach table showing inter-fold and folds-test set variance
-\paragraph{Why not changing it?} Given this set of problems anyone would recommend using other test set. Probably the ideal alternative would have been doing a homogeneus train and test set using the original 89 cases plus the extra 28, and stratifing with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another altervative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that make me refrain me from those options, at least as \textit{alternatives} rather than additions:
+
+\subsubsection{Estimating uncertainty without the ground truth}
+The key difficulty is that we want to estimate where the model is wrong
+\emph{without} knowing the ground truth (otherwise there would be nothing to
+estimate). The trick that makes this possible is always the same: \textbf{perturb
+something, run the prediction several times, and measure how much the output
+wobbles.} A voxel whose prediction is stable under perturbations is one the model is
+sure about; a voxel whose prediction flips or whose probability swings is one the
+model is only guessing on. What differs between methods is \emph{what} we perturb,
+and each choice probes a different failure mode:
+
 \begin{enumerate}
-    \item In response to independent dataset option: the goal of this thesis is obtaining a model that achieve the best possible performance for the hospital that provided the data. \textit{We are not seeking generalisation}, at least not in the broadest sense. The distribution that we are trying to model is not the general ''pancreatic cancer CT scan segmentation'' but ''Hospital San Cecilio radiologists segmentations of the CT scans produced by their machines''. Note that they are mutually exclusive as long as for us, a model that performs well in scans produced by \textit{any} machine is worse than one that performs flawlessly in \textit{our} machine but horribly in any other. Therefore, the evaluation methodology \textit{should reflect this preference} and a external independent dataset does not.
-    \item In response to the re-distributed train-test split. It would have being technically ideally, but doing so would not have let us compare Alvaro's results. That comparison is an essential part of this thesis as we are building on his work and he did a significant amount of valuable experiments \textit{on the exact same problem}. Modifing a significant part of the evaluation without re-doing the experiments would invalidate almost any performance difference claim. This is specially true if we take into account that the performance gains between models are usually very small (<5\%) when comparing already state-of-the-art settings and given the high variability characteristic of the original test set.
-    \item The extra 28 cases might be somewhat unbalanced, slightly harder, and proner to variability, but the difference is still bearable. The results, even with more variability and some unexected results, clearly correlate with validation. High performance gains in validation are reflected in test.
-    \item Having a slightly unbalanced and harder test set, even if not representative of the underlying distribution, might be a \textit{valid and even possitive} evaluation strategy as long as we conceive it as \textit{evaluating the model behavor against a subset of harder unknown cases produced by the same distribution} (like a worst case scenario) rather than a simulation of the real distribution like usual test sets do. This is specially relevant in the context of pancreatic cancer, where sensitivity (performing decently even in the most difficult cases) is way more relevant than precission: A highly sensitive model can perform reliable screenings without supervision which would save radiologist a lot of time (the main goal), and spend the extra time refining the segmentation if needed for treatments like surgery.
-    \item And finally, a maybe more controversial statement: Having a proper test set is not \textit{so} relevant. The decissions regarding architecture selection, preprocessing settings, hyperparameters election etc. Are not (and should never be) taken by the test results but by the evaluation results. The test results are only relevant in the final analysis stage, where we validate wether your choosen model has actually generalized using unknown data from ideally, the same distribution. Having a non-representative test set leads to an unreliable evaluation of the final model performance (which indeed we can diagnose like we did before comparing with a proper validation set), but does ot invalidate the model and more importantly, the model selection methodology.
+    \item \textbf{Geometric perturbations (mirroring).} The eight mirror/flip
+        orientations that nn-U-Net already averages for test-time augmentation
+        (the same ones studied in the test-time augmentation experiment). The spread
+        across them measures sensitivity to orientation and chirality. This is the
+        classic TTA-based aleatoric estimate of
+        \textcite{wangAleatoricUncertaintyEstimation2019}.
+    \item \textbf{Appearance perturbations.} Small changes in contrast, additive
+        noise, and a down-/up-sampling round trip that mimics a lower acquisition
+        resolution. The spread measures sensitivity to scanner and protocol
+        variability, the same kind of corruption the DA5 augmentation trains against.
+    \item \textbf{Context perturbations.} As the sliding window moves, each voxel is
+        predicted several times inside different patches, i.e. with a different
+        surrounding context. The spread across those overlapping patches measures
+        sensitivity to context.
+    \item \textbf{Ensemble members (folds).} The $k$ models from cross-validation.
+        Each was trained on a different subset and
+        initialisation, so their disagreement is a genuine \emph{epistemic} signal,
+        not just an input perturbation. This is the same idea behind
+        inconsistency-aware uncertainty
+        \cite{shiInconsistencyAwareUncertaintyEstimation2022a}.
+    \item \textbf{Different models (spacing).} Going one step further, two ensembles
+        trained under a different \emph{inductive bias} --- our median-spacing and
+        isotropic-spacing families from the spacing experiment --- disagree wherever
+        the answer depends on the resolution assumption. This is the most
+        ``epistemic'' perturbation of all, and testing whether it adds anything is one
+        of our experiments.
 \end{enumerate}
 
+Given a set of $K$ predicted softmax maps for the same voxel, write $p^{(k)}_c$ for
+the probability member $k$ assigns to class $c$ (out of $C$ classes) and let
+$\bar p_c = \frac{1}{K}\sum_{k=1}^{K} p^{(k)}_c$ be the consensus distribution. Two
+complementary scalar quantities summarise them, and it is important to keep both:
 
+\begin{description}
+    \item[Consensus uncertainty (entropy of the mean).] The Shannon entropy of the
+        averaged distribution,
+        \begin{equation}
+            H[\bar p] \;=\; -\frac{1}{\log C}\sum_{c=1}^{C} \bar p_c \log \bar p_c
+            \;\in\; [0,1],
+            \label{eq:entropy}
+        \end{equation}
+        where the $1/\log C$ factor simply normalises it, so $H=0$ when one class
+        takes all the mass and $H=1$ when all classes are equiprobable. It is high
+        wherever the \emph{consensus} distribution is spread out, regardless of
+        whether the members agreed, so it captures the total uncertainty and is
+        dominated by the aleatoric, boundary-like component. The least-confidence
+        score $\mathrm{LC}=1-\max_c \bar p_c$ is a cheaper, strongly correlated
+        variant.
+    \item[Disagreement (spread across members).] The per-class variance across
+        members, $\sigma^2_c=\frac{1}{K}\sum_k\big(p^{(k)}_c-\bar p_c\big)^2$, or, in
+        information-theoretic form, the mutual information between the predicted label
+        and the choice of member --- the BALD score --- which makes the
+        total\,=\,aleatoric\,+\,epistemic split of above exact:
+        \begin{equation}
+            \underbrace{H[\bar p]}_{\text{total}}
+            \;=\;
+            \underbrace{\frac{1}{K}\sum_{k} H\big[p^{(k)}\big]}_{\text{aleatoric}}
+            \;+\;
+            \underbrace{H[\bar p]-\frac{1}{K}\sum_{k} H\big[p^{(k)}\big]}_{\text{epistemic (BALD)}} .
+            \label{eq:bald}
+        \end{equation}
+        The epistemic term vanishes when every member outputs the \emph{same}
+        distribution, however uncertain that distribution itself is --- which is
+        exactly the property we want. For $K=2$ it reduces to the Jensen--Shannon
+        divergence
+        $\mathrm{JSD}(p\,\|\,q)=H\big[\tfrac{p+q}{2}\big]-\tfrac{1}{2}\big(H[p]+H[q]\big)$,
+        which is how we measure the median-versus-isotropic disagreement.
+\end{description}
 
-\section{Implementation}
-Due to the continuist nature of the project, the codebase was never developed from scratch but from mix of already mature codebases with personal modifications. This lead to major design and compatibility challenges that can be reflected by the multiple radical updates it suffers:
+We deliberately keep both because they fail in opposite ways, as
+Figure~\ref{fig:uq_regimes} makes explicit: a voxel where all members are confidently
+wrong has \emph{low} disagreement (they all agree) but the mistake is real, whereas a
+voxel on a fuzzy boundary has high entropy but is not necessarily an error. The whole
+estimation pipeline, from perturbations to the final per-voxel map, is sketched in
+Figure~\ref{fig:uq_pipeline}.
 
-\paragraph{Alvaro's Partial Fork} At first it was partial fork of \textcite{lopezAnalisisAvanzadoImagenes} codebase, taking the overall training pipeline and removing all the manual architectures as well as experiment's specific scripts and code. With this codebase just a few methodologically flawed (and thus not included in the results) experiments were made.
+\begin{figure}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\small,
+    box/.style={draw=DarkBlue!70!black, fill=DarkBlue!8, rounded corners=2pt,
+                align=center, inner sep=5pt, minimum height=0.9cm},
+    evbox/.style={draw=mybrown!75!black, fill=mybrown!12, rounded corners=2pt,
+                align=center, inner sep=5pt, minimum height=0.9cm},
+    arr/.style={->, draw=black!55, line width=0.6pt}
+]
+\node[box] (in) at (0,0) {Input\\CT volume};
+\node[box, text width=3.1cm] (pert) at (3.4,0)
+     {\textbf{Perturb $K$ ways}\\[2pt]
+      \scriptsize mirror $\cdot$ appearance $\cdot$ context $\cdot$ folds $\cdot$ spacing};
+\node[box, text width=2.3cm] (soft) at (7.0,0) {$K$ softmax\\maps};
+\node[box, text width=3.0cm] (mean) at (10.7,0.95)
+     {mean $\rightarrow$ \textbf{entropy}\\[1pt]\scriptsize total (aleatoric)};
+\node[box, text width=3.0cm] (var) at (10.7,-0.95)
+     {spread $\rightarrow$ \textbf{disagreement}\\[1pt]\scriptsize epistemic};
+\node[box, text width=2.5cm] (map) at (14.2,0) {per-voxel\\uncertainty map};
+\node[evbox, text width=4.2cm] (ev) at (14.2,-2.2)
+     {\textbf{Evaluation vs.\ the error}\\[1pt]\scriptsize error ranking $\cdot$ calibration $\cdot$ referral};
 
-\paragraph{nn-Unet plus Alvaro's hybrid} After the progressive understanding of the state of the art, using nn-Unet framework as the configurations starting point seemed like the only sensible approach. This is due to the empirically and theoretically proved superiority of nn-Unet heuristic-based decissions over manual ones. In consecuence, I tried to merge the nn-unet codebase with our personal pipeline.
+\draw[arr] (in) -- (pert);
+\draw[arr] (pert) -- (soft);
+\draw[arr] (soft) -- (mean);
+\draw[arr] (soft) -- (var);
+\draw[arr] (mean) -- (map);
+\draw[arr] (var)  -- (map);
+\draw[arr] (map)  -- (ev);
+\end{tikzpicture}}
+\caption{The uncertainty-estimation pipeline shared by all the experiments. The same
+input is predicted several times under some perturbation; the $K$ resulting softmax
+maps are reduced into a \emph{consensus} term (entropy of the mean, mostly aleatoric)
+and a \emph{disagreement} term (spread across members, epistemic); and the resulting
+per-voxel map is finally scored against the model's own errors. What changes between
+experiments is only the perturbation axis (which member set we use) and how the two
+terms are combined.}
+\label{fig:uq_pipeline}
+\end{figure}
 
-This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally setted parameters very difficult without breaking or corrupting the heuristic decissions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10 thousand lines of complex code.
+\subsection{How to evaluate an uncertainty map}
+\label{ssec:uq_eval}
+Before running any experiment we had to answer a subtle question: what does it even
+mean for an uncertainty map to be ``good''? Unlike a segmentation, there is no
+ground-truth uncertainty to compare against. The pragmatic and now standard framing
+is to treat the uncertainty map as an \textbf{error detector}: a good map should
+assign high uncertainty exactly to the voxels the model got wrong. We therefore
+define, on the held-out cases where we \emph{do} know the ground truth, the binary
+per-voxel error $e = [\,\text{prediction} \neq \text{ground truth}\,]$ and ask how
+well each uncertainty signal ranks the error voxels above the correct ones. Several
+complementary views of that question are worth reporting:
 
-\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically design for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
+\begin{description}
+    \item[Discrimination (AUROC / AUPRC).] Writing $u_i$ for the uncertainty of voxel
+        $i$, the area under the ROC curve is exactly the probability
+        \begin{equation}
+            \mathrm{AUROC}=\Pr\big(u_i>u_j \;\big|\; e_i=1,\, e_j=0\big),
+            \label{eq:auroc}
+        \end{equation}
+        that is, ``if I pick a random error voxel $i$ and a random correct voxel $j$,
+        does the map give the error one higher uncertainty?''. It is intuitive but, on
+        its own, \emph{misleading here}: the error prevalence
+        $\pi=\frac{1}{N}\sum_i e_i$ is only $\sim$1--2\,\%, so the huge,
+        trivially-correct background inflates the AUROC towards~1. We therefore always
+        pair it with the area under the precision--recall curve, whose chance level is
+        $\pi$ itself; we report the ratio $\mathrm{AUPRC}/\pi$ (the \emph{lift}), which
+        is prevalence-aware and tells the honest story of how many false alarms a
+        given recall costs.
+    \item[Sparsification / error retention.] Let $\varepsilon(t)$ be the error rate
+        among the voxels that \emph{remain} after removing the fraction $t$ with the
+        highest uncertainty. A good ranking makes $\varepsilon$ fall as fast as
+        possible; the oracle $\varepsilon_{\mathrm{orc}}$ removes the true errors first
+        and a random ranking leaves the prevalence untouched,
+        $\varepsilon_{\mathrm{rnd}}(t)=\pi$. The gap between the signal and the oracle,
+        normalised by the gap the random ranking leaves, is a single scalar:
+        \begin{equation}
+            \mathrm{AUSE}=\!\int_0^1\!\!\big[\varepsilon(t)-\varepsilon_{\mathrm{orc}}(t)\big]dt,
+            \qquad
+            \mathrm{AUSE}_{\mathrm{norm}}=
+            \frac{\mathrm{AUSE}}{\int_0^1\!\big[\pi-\varepsilon_{\mathrm{orc}}(t)\big]dt}
+            \;\in\;[0,1],
+            \label{eq:ause}
+        \end{equation}
+        with $0$ meaning oracle ranking and $1$ meaning no better than chance. This is
+        the cleanest summary of ranking quality (Figure~\ref{fig:uq_metric_defs}a).
+    \item[Calibration (ECE).] Independently of ranking, are the probabilities
+        \emph{numerically} trustworthy? Binning the $N$ voxels by their predicted
+        confidence $\max_c\bar p_c$ into $M=15$ equal-width bins $B_1,\dots,B_M$, the
+        expected (and maximum) calibration error are
+        \begin{equation}
+            \mathrm{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{N}
+            \Big|\underbrace{\mathrm{acc}(B_m)}_{\text{fraction correct}}
+                 -\underbrace{\mathrm{conf}(B_m)}_{\text{mean confidence}}\Big|,
+            \qquad
+            \mathrm{MCE}=\max_{m}\big|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)\big| ,
+            \label{eq:ece}
+        \end{equation}
+        i.e.\ they measure whether voxels predicted with confidence $0.8$ are actually
+        correct $80\,\%$ of the time (Figure~\ref{fig:uq_metric_defs}b).
+    \item[Referral / correction effort.] The most clinically meaningful view, and the
+        one that matches our motivation: if the expert corrects only the top $t$
+        fraction of most uncertain voxels --- i.e.\ we build $\hat y_t$ by replacing
+        their label with the truth --- how fast does the Dice recover? We report the
+        curve $t\mapsto\mathrm{Dice}(\hat y_t, y)$ averaged over the foreground
+        classes. A useful map reaches a high Dice after correcting a tiny fraction of
+        the volume.
+\end{description}
 
-As an alternative, I opted for creating a fork of the MICCAI 2025 Panther challenge winner \textcite{MICDKFZPanther2026} for MRI pancreatic cancer segmentation, which is probably the best represention of the current state-of-the-art in pancreatic cancer segmentation.
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/uq_metric_definitions.png}
+\caption{The two area-based metrics, drawn (idealised curves; the measured ones are
+in the analysis chapter). \textbf{(a)} Sparsification: the shaded blue area between
+the signal and the oracle is the AUSE of Equation~\ref{eq:ause}, and the grey area
+between the random and the oracle curve is what it is divided by, so that
+$\mathrm{AUSE_{norm}}=0$ is a perfect error ranking and $1$ is chance. \textbf{(b)}
+Reliability diagram: the hatched gaps between the per-bin accuracy and the diagonal
+are the $|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)|$ terms of Equation~\ref{eq:ece}; ECE
+averages them weighted by the bin mass (grey curve, right axis) and MCE takes the
+largest. The model drawn here is \emph{over}confident, the usual direction for a
+segmentation network.}
+\label{fig:uq_metric_defs}
+\end{figure}
 
-This codebase was at the same time a fork of nn-Unet repository with minor modifications: a few customized trainers and learning rate schedulers plus a valuable collection of evaluation scripts provided by the MICCAI challenge.
+Figure~\ref{fig:uncertainty_qualitative} shows, for a single slice, why this framing
+is reasonable in the first place: the predictive-entropy map lights up as thin halos
+around every contour (the aleatoric, boundary component) and, more usefully, as a
+bright blob exactly over the tumour region where the prediction and the ground truth
+disagree. This is the qualitative behaviour the quantitative metrics above are
+designed to measure.
 
-\paragraph{Manual Wrapper} On top of it, a manually implemented wrapper provides an additional layer of abstration on top of nn-unet interface to centralize experiments definition and automate other tasks. The idea is similar to nn-unet's build-in plans: being able to manage an experiment configuration with a single file. In our case those definition files were bash scripts allowing you to set the following parameters:
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/uncertainty_qualitative.png}
+\caption{Why treating uncertainty as an error detector is reasonable. Axial slice of
+test case \texttt{rtum114}. \textbf{(a)} Ground-truth labels. \textbf{(b)} The
+model's errors on this slice: voxels given the wrong label / false positives (red)
+and missed foreground / false negatives (blue). \textbf{(c)} The predictive-entropy
+uncertainty map (ensemble of the median-spacing folds). The uncertainty concentrates
+as thin outlines along every boundary --- the unavoidable aleatoric term --- and, far
+more informatively, as a strong hot spot over the tumour/vessel region that
+corresponds exactly to the large error cluster in (b). Conversely, note that the
+confidently segmented interiors are dark: an error hidden inside a confident region
+(the blind spot of Figure~\ref{fig:uq_regimes}) would not be flagged.}
+\label{fig:uncertainty_qualitative}
+\end{figure}
+
+A crucial methodological point, inherited from the ensembles discussion, is
+\emph{where} these numbers may be computed. The individual fold models can be
+evaluated on their own validation split, but any ensemble reuses folds that were
+trained on part of the training data, so evaluating an ensemble's uncertainty on
+training-derived cases would be optimistic (the same leakage argument already made
+for the ensembles). For this reason all the
+ensemble-based uncertainty results are reported \emph{exclusively on the held-out
+test set}, which no fold ever saw.
+
+\subsection{Experiment 1: perturbation-based uncertainty of a single model}
+Our first approach used a single trained model and built the uncertainty purely from
+input perturbations, in the spirit of \textcite{wangAleatoricUncertaintyEstimation2019}.
+For every case we ran the model under the eight mirror orientations, plus a handful
+of appearance perturbations, and we additionally accumulated the context (sliding
+window) spread on the fly. From those we saved, per class, the three variance maps
+(geometric, appearance, context) together with the mean softmax, and finally reduced
+everything into a single combined ``focus'' score meant to be the map a clinician
+would overlay.
+
+The main questions this experiment answered were: (i) does any perturbation-based
+signal track the model's errors at all, and (ii) which perturbation axis does it
+best. A few concrete design decisions are worth recording:
 \begin{itemize}
-    \item All the parameters available in nn-unet plans.
-    \item All parameters that can be used in nn-unet's preprocessing and inference stages (which otherwise should be executed as independent jobs) like test time augmentation, ensembles management, spacing\footnote{Can be setted by the plans files but requires to re-run the plan-and-preprocess script}, dataset selection.
-    \item Some personal preprocessing settings not available in nn-unet: 3 customized cropping techniques for CT scans and stratified folds usage.
-    \item Computational Resources and Timing. The wrapper integrates nn-unet pipeline with SLURM, the workload manager used by the high performance computing cluster provided by the University of Granada (were all the experiments were run).
-    \item Selection of stage or stages to run consecutively as well as the possibility of resuming a failed job without re-setting everything.
+    \item The variances are kept \emph{per class} rather than collapsed, so that the
+        uncertainty of the tumour can later be analysed separately from that of the
+        vessels --- a distinction that becomes the subject of Experiment~4.
+    \item All the heavy outputs are cropped to the predicted foreground bounding box
+        plus a margin, since the pancreas and vessels occupy a tiny fraction of a
+        full abdominal scan; this makes the stored maps about an order of magnitude
+        smaller without losing anything relevant.
+    \item The combined score makes \emph{no} spatial prior by default: we do not
+        force uncertainty to live near the contours, precisely because we want to be
+        able to see whether a signal is well or badly localised rather than imposing
+        it.
 \end{itemize}
 
-The wrapper also features the following automations:
+The lesson from this first experiment, which motivated everything that follows, was
+twofold: the entropy and the geometric spread are strong error detectors, but the
+context (sliding-window) spread is essentially useless --- it reflects the magnitude
+of the logits in confident interiors rather than proximity to a decision boundary ---
+and, as a consequence, naively averaging all signals into one ``focus'' score is
+\emph{worse} than the best individual signal, because the useless channel dilutes the
+good ones. Two conclusions followed: we should stop perturbing a single model and
+start using genuine model diversity, and we should learn the combination rather than
+hand-average it.
+
+\subsection{Experiment 2: ensemble-based uncertainty and between-model disagreement}
+The second experiment replaces input perturbations with real \emph{model}
+disagreement, which is a more principled epistemic signal. We reuse the two ensembles
+already available from the spacing experiment: the four median-spacing folds and the
+four isotropic-spacing folds, both plain ResEnc-L models identical except for their
+target spacing. For every test case each of the eight members predicts the volume
+(with the standard mirror TTA inside), and their softmax maps --- all resampled back
+to the original grid, so they are directly comparable --- give three levels of
+uncertainty:
+\begin{enumerate}
+    \item The \textbf{consensus and fold disagreement} of a single family (the median
+        ensemble, which is our deliverable model): its entropy, least confidence and
+        the disagreement (BALD) across its four folds.
+    \item The full \textbf{eight-member decomposition}: the total entropy of the grand
+        ensemble split into the aleatoric term (mean of the members' entropies) and
+        the epistemic term (their disagreement).
+    \item The \textbf{between-model disagreement}: how much the median-spacing
+        consensus and the isotropic-spacing consensus differ, measured with the
+        Jensen--Shannon divergence. Because the two families differ only in the
+        spacing assumption, this term isolates a very interpretable question --- ``how
+        much does the answer depend on the resolution the network sees the data at?''
+        --- and it is precisely the mix-of-experts intuition from the ensembles
+        section, now reused as an uncertainty source.
+\end{enumerate}
+
+The questions here were whether ensemble disagreement is a better error detector than
+single-model perturbations (it should be, since it captures epistemic uncertainty
+that TTA cannot), and whether the between-model spacing disagreement carries
+\emph{new} information beyond the within-ensemble disagreement. We also had to decide
+between the Jensen--Shannon divergence and a plain per-class variance for the
+two-distribution disagreement; we report both but favour the divergence, as it is the
+symmetric, bounded and information-theoretically grounded way to compare two
+distributions.
+
+\subsection{Experiment 3: learning to combine the estimators}
+Experiments 1 and 2 leave us with a whole panel of per-voxel signals --- entropy,
+least confidence, fold disagreement, the aleatoric/epistemic split, the between-model
+divergence --- that are clearly related but not identical. The natural next question
+is whether \emph{combining} them yields a better error detector than any single one,
+and, if so, which signals actually contribute.
+
+We deliberately use a small \textbf{logistic regression} rather than a neural
+network. With of the order of thirty test cases the effective sample size is
+``dozens of cases'', not ``millions of voxels'' (voxels within a case are strongly
+correlated), so a flexible model would overfit and, worse, explain nothing. A linear
+model instead yields interpretable, comparable coefficients and a calibrated
+per-voxel error probability. Two decisions are essential for the result to be
+meaningful:
 \begin{itemize}
-    \item Jobs dependencies through SLURM.
-    \item Basic integrity checks for our specific datasets (resolution matching, count of test and train images and labels).
-    \item In case of no manual input, stablish a policy for the assignment of computational resources: prioritizing the nodes with more CPU resources for data-augmentation intensive runs, limiting the usage of low v-ram nodes for training jobs, assigning less powerful nodes for inference and restricting GPU usage for validation jobs.
-    \item The logging of job's output, mainly for troubleshooting and ensure replicability in case of accidental erase of the config files.
-    \item Integration with mlflow, specially ensuring that resumed runs are merged properly.
+    \item \textbf{No leakage.} The combination is trained and evaluated with
+        cross-validation grouped \emph{by case}: every case is scored by a model that
+        never saw any of its voxels. Fitting and testing on the same voxels would give
+        a meaninglessly optimistic number.
+    \item \textbf{Feature design.} We feed the model \emph{both} a consensus feature
+        (entropy) and disagreement features (fold BALD, epistemic, between-model
+        divergence), because they are the orthogonal halves of the
+        total\,=\,aleatoric\,+\,epistemic decomposition and carry different
+        information. We avoid feeding raw per-member deviations, which are neither
+        permutation invariant nor sign-meaningful, and we regularise to cope with the
+        remaining correlation between the signals.
 \end{itemize}
 
-These features might seem like a few quality-of-life add-ons, but some of them were methodologically crucial: Using the raw slurm's \textit{sbatch} command would send the job to the first available node, whose GPUs can range from a basic 8GB Nvidia RTX 2080 to an incredible 48GB Nvidia Quadro 8000. Nn-unet computes its heuristics using the computational resources as one of the input variables. Specifically the available V-RAM, which directly influence (among other things) the selection of patch size, decoder stages (depth) and batch size, all of which influence significally in the configuration's performance and hence introduce unacceptable noise in the results that would make any comparison pointless.
+This experiment is as much about a \emph{negative} result being informative as about
+squeezing out performance: if the learned combination barely beats the single best
+signal, that itself tells us the signals are redundant and that one should simply
+ship the best single map --- a cleaner conclusion than an ad-hoc weighted average,
+and the principled replacement for the hand-tuned ``focus'' score of Experiment~1.
 
-Moreover, minor customized code was added to nn-unet codebase itself: Focal Tversky, Focal Loss, 
-Most of the experiments were made in this version of the codebase.
+\subsection{Experiment 4: tumour-specific uncertainty}
+All the maps above are, at the reduction step, collapsed over the foreground classes
+by taking the most uncertain one at each voxel, $u=\max_{c\in\{1,\dots,4\}} u_c$.
+This is convenient but hides a
+problem for our specific application: the tumour is by far the smallest, hardest and
+clinically most important class, and its uncertainty can be masked by the larger,
+easier uncertainty of the pancreas or the vessels around it. A voxel can look
+``certain'' after the collapse simply because the network is sure it is \emph{not} a
+vessel, even while it is genuinely torn between tumour and healthy pancreas.
+
+The final experiment therefore asks a focused question: does a \textbf{tumour-specific}
+uncertainty map --- computed one-versus-rest on the tumour channel alone --- flag
+\emph{tumour} errors better than the generic, foreground-collapsed map? For this we
+recompute the two orthogonal signals separately for each foreground class $c$: the
+one-versus-rest \emph{binary} entropy of the consensus --- the two-outcome version of
+Equation~\ref{eq:entropy} --- and the epistemic variance of that same binary event,
+\begin{equation}
+    H^{\mathrm{bin}}_c=-\frac{1}{\log 2}\Big[\bar p_c\log\bar p_c+(1-\bar p_c)\log(1-\bar p_c)\Big],
+    \qquad
+    \sigma^2_c=\frac{1}{K}\sum_{k}\big(p^{(k)}_c-\bar p_c\big)^2 ,
+    \label{eq:binent}
+\end{equation}
+which for $c=2$ collapse the whole ``not tumour'' side --- background, pancreas and
+vessels alike --- into the single probability $1-\bar p_2$. We then evaluate them
+against the tumour error mask
+$[\,\text{pred}=\text{tumour}\,]\neq[\,\text{gt}=\text{tumour}\,]$, which counts every
+tumour false positive and false negative. Applying the lesson of
+Experiment~2, we drop the between-model term here, since it proved redundant with the
+ensemble disagreement, and keep only the two signals that earned their place.
+
+We are candid about the ceiling of this experiment, and Figure~\ref{fig:uq_regimes}
+already anticipates it: the tumour errors we most care about are frequently confident
+false-positive islands, exactly the ``confidently wrong'' regime where the members
+all share the mistake and no uncertainty signal can light up. A tumour-specific map
+can only help with the errors that are \emph{uncertain} in the first place; it cannot
+conjure a warning where the model is both wrong and sure. The experiment quantifies
+how much of the tumour error is actually reachable this way rather than assuming
+tumour uncertainty simply works.
+
+\begin{table}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{2.6cm} p{4.6cm} p{4.9cm} p{3.4cm}}
+\toprule
+\textbf{Experiment} & \textbf{Uncertainty source} & \textbf{Question it answers} & \textbf{Key decision} \\
+\midrule
+1. Perturbation-based & One model under geometric, appearance and context perturbations &
+Does any input-perturbation signal track the model's errors, and which one best? &
+Keep signals per class; do not impose a spatial prior \\
+\addlinespace
+2. Ensemble-based & Median and isotropic 4-fold ensembles (8 members) &
+Does model disagreement beat perturbations, and does between-model (spacing) disagreement add anything? &
+Test set only (leakage); Jensen--Shannon for between-model \\
+\addlinespace
+3. Learned combination & All signals from 1--2, fused with logistic regression &
+Are the signals complementary or redundant; can a learned map beat the best single one? &
+Case-grouped CV; consensus + disagreement features \\
+\addlinespace
+4. Tumour-specific & Per-class (one-vs-rest) consensus and epistemic on the tumour channel &
+Does a tumour-specific map flag tumour errors better than the collapsed map? &
+Drop the redundant between-model term; evaluate on tumour error only \\
+\bottomrule
+\end{tabular}}
+\caption{Overview of the uncertainty-quantification experiments. Each one builds on
+what the previous taught us: from single-model perturbations, to genuine model
+disagreement, to a principled combination of the signals, and finally to the
+clinically critical tumour class.}
+\label{tab:uq_experiments}
+\end{table}
+
