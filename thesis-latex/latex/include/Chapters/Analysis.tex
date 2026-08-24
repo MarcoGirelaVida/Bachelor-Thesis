@@ -1,1 +1,375 @@
-\chapter{Analysis}
+\chapter{Results \& Analysis}
+
+\section{Uncertainty Quantification}
+\label{sec:uq_results}
+
+This section reports the results of the family of uncertainty experiments described
+in Section~\ref{sec:uncertainty}. We recall the common evaluation protocol: every
+uncertainty signal is treated as an \emph{error detector} and scored against the
+model's own per-voxel error $e=[\,\text{prediction}\neq\text{ground truth}\,]$ on the
+held-out cases, and, because ensembles reuse folds trained on part of the data, all
+the ensemble results are reported exclusively on the 28-case test set. Throughout,
+one number must be read with care: the error-detection AUROC looks impressively high
+(around $0.9$--$0.95$), but the error prevalence inside the region of interest is only
+$1$--$2\,\%$, so AUROC is inflated by the large, trivially-correct background. We
+therefore always accompany it with the precision--recall lift (the AUPRC divided by
+the prevalence) and with the sparsification and referral views, which are the ones
+that actually measure usefulness. All four metrics are defined in
+Section~\ref{ssec:uq_eval} (Equations~\ref{eq:auroc}--\ref{eq:ece}).
+
+\subsection{Perturbation-based uncertainty}
+\label{ssec:uq_res_pert}
+The first experiment estimated uncertainty from input perturbations of a single model
+(the DA5Segord0 ResEnc-L on the label-cropped dataset). Figure~\ref{fig:uq_exp1_auroc}
+and Table~\ref{tab:uq_exp1} summarise how well each perturbation-based signal detects
+the model's errors on the test set.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figure/Chapter4/fig_exp1_auroc.png}
+\caption{Error-detection AUROC of the perturbation-based signals (single model, test
+set). \texttt{entropy} and \texttt{lc} (least confidence) are the consensus signals,
+\texttt{aug\_var}/\texttt{app\_var}/\texttt{patch\_var} the geometric, appearance and
+context disagreements, \texttt{bald} the geometric mutual information, and
+\texttt{focus} the hand-combined score of the first experiment. The dotted line marks
+chance ($0.5$).}
+\label{fig:uq_exp1_auroc}
+\end{figure}
+
+Three findings stand out. First, the consensus entropy, the least confidence and the
+geometric (mirroring) disagreement are all strong detectors, at an AUROC around
+$0.92$ and a precision--recall lift of $25$--$34\times$ over chance. Second, and most
+importantly, the \textbf{context (sliding-window) disagreement is essentially useless}
+(\texttt{patch\_var}, AUROC $0.63$): its sparsification curve even rises \emph{above}
+the random baseline, meaning it tends to flag \emph{correct} voxels. The reason is
+that the logit-space variance across overlapping patches is large in confident
+interiors --- where the logit magnitude is large --- rather than near the decision
+boundary where the errors live. Third, and as a direct consequence, the hand-combined
+\texttt{focus} score ($0.81$) is \emph{worse} than its own best ingredient, because
+averaging the useless context channel in dilutes the good signals. This is exactly
+what motivated abandoning the hand-combination in favour of a learned one
+(Section~\ref{ssec:uq_res_combine}), and dropping the context perturbation entirely.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Signal} & \textbf{AUROC} & \textbf{AUPRC lift} & \textbf{AUSE$_\text{norm}$} \\
+\midrule
+\texttt{aug\_var} (geometric)   & \cellcolor{DarkBlue!12}0.929 & 25.2$\times$ & 0.142 \\
+\texttt{lc} (least confidence)  & \cellcolor{DarkBlue!12}0.920 & 34.0$\times$ & 0.165 \\
+\texttt{entropy} (consensus)    & \cellcolor{DarkBlue!12}0.920 & 29.3$\times$ & 0.166 \\
+\texttt{bald} (geometric MI)    & 0.914 & 21.8$\times$ & 0.172 \\
+\texttt{app\_var} (appearance)  & 0.875 & 14.1$\times$ & 0.235 \\
+\texttt{focus} (hand-combined)  & 0.812 & 17.7$\times$ & 0.390 \\
+\texttt{patch\_var} (context)   & \cellcolor{mybrown!12}0.626 &  6.1$\times$ & 0.833 \\
+\bottomrule
+\end{tabular}
+\caption{Perturbation-based uncertainty on the test set. AUPRC lift is the average
+precision divided by the error prevalence (how many times better than chance at
+precision). AUSE$_\text{norm}$ is the normalised area under the sparsification error
+($0$ = oracle ranking, $1$ = random); lower is better. The context signal
+(\texttt{patch\_var}) is close to random and drags the combined \texttt{focus} score
+below its best individual component.}
+\label{tab:uq_exp1}
+\end{table}
+
+Despite the modest AUPRC, the map is clinically useful: correcting only the $10\,\%$
+most uncertain voxels of a case (setting them to the ground truth) already raises the
+mean foreground Dice from $0.69$ to $0.945$, against $0.72$ for a random referral of
+the same budget.
+
+\subsection{Ensemble-based uncertainty}
+\label{ssec:uq_res_ens}
+The second experiment replaced input perturbations with genuine model disagreement,
+using the four median-spacing folds and the four isotropic-spacing folds on the
+0\,HU-cropped dataset. Figure~\ref{fig:uq_exp2_auroc} shows the error-detection AUROC
+of the nine resulting signals, grouped by their source, and Table~\ref{tab:uq_exp2}
+lists the full metrics.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter4/fig_exp2_auroc.png}
+\caption{Error-detection AUROC of the ensemble-based signals (test set, 28 cases,
+error bars are the standard deviation across cases). Dark blue: the median ensemble's
+own uncertainty (least confidence, fold disagreement, entropy). Light blue: the
+eight-member grand-ensemble decomposition into total (\texttt{entropy\_grand}),
+aleatoric and epistemic terms, plus the isotropic fold disagreement. Brown: the
+between-model (spacing) disagreement, as a Jensen--Shannon divergence and as a
+variance.}
+\label{fig:uq_exp2_auroc}
+\end{figure}
+
+The nine signals are tightly clustered between $0.88$ and $0.945$. Two conclusions
+follow. First, the \textbf{median ensemble's own uncertainty is the best detector}
+(least confidence, fold disagreement and entropy, all $\approx 0.94$), and it is on
+par with the best perturbation signal of the first experiment: a four-fold ensemble
+is at least as good an error detector as eight-orientation test-time augmentation, and
+is the more principled construction. Second, the \textbf{between-model spacing
+disagreement works but does not lead}: on its own \texttt{intermodel\_jsd} reaches a
+respectable $0.927$, but it sits below every within-ensemble signal, and the variance
+form (\texttt{intermodel\_var}, $0.884$) is clearly the weakest of all, confirming
+that the Jensen--Shannon divergence is the better way to quantify the disagreement
+between two distributions. The eight-member decomposition behaves as expected: the
+epistemic term ($0.941$) is a slightly better detector than the aleatoric one
+($0.937$), consistent with errors being driven more by model uncertainty than by pure
+data ambiguity.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+\textbf{Signal} & \textbf{Source} & \textbf{AUROC} & \textbf{AUPRC lift} & \textbf{AUSE$_\text{norm}$} \\
+\midrule
+\texttt{lc\_median}      & median ens.\ (own)      & \cellcolor{DarkBlue!12}$0.945$ & 24.4$\times$ & 0.122 \\
+\texttt{bald\_median}    & median ens.\ (own)      & \cellcolor{DarkBlue!12}$0.944$ & 23.2$\times$ & 0.124 \\
+\texttt{entropy\_median} & median ens.\ (own)      & \cellcolor{DarkBlue!12}$0.941$ & 24.5$\times$ & 0.131 \\
+\texttt{epistemic}       & 8-member disagreement   & $0.941$ & 23.3$\times$ & 0.136 \\
+\texttt{entropy\_grand}  & 8-member total          & $0.937$ & 24.8$\times$ & 0.153 \\
+\texttt{aleatoric}       & 8-member mean entropy    & $0.937$ & 23.6$\times$ & 0.154 \\
+\texttt{bald\_iso}       & isotropic ens.\ folds   & $0.929$ & 21.8$\times$ & 0.160 \\
+\texttt{intermodel\_jsd} & between-model (spacing) & \cellcolor{mybrown!10}$0.927$ & 21.3$\times$ & 0.162 \\
+\texttt{intermodel\_var} & between-model (spacing) & \cellcolor{mybrown!10}$0.884$ & 20.9$\times$ & 0.238 \\
+\bottomrule
+\end{tabular}
+\caption{Ensemble-based uncertainty on the test set, sorted by AUROC. The median
+ensemble's own signals lead; the between-model spacing disagreement (brown) is a
+usable detector on its own but does not beat the within-ensemble uncertainty.}
+\label{tab:uq_exp2}
+\end{table}
+
+The sparsification curves in Figure~\ref{fig:uq_exp2_spars} make the ranking quality
+visible directly: removing the most uncertain voxels first collapses the error rate
+of the retained voxels almost as fast as the oracle for the entropy and epistemic
+signals, and slightly slower for the between-model divergence, while a random removal
+(flat line) does nothing. In referral terms (Figure~\ref{fig:uq_referral}), correcting
+the $5\,\%$ most uncertain voxels of each case raises the foreground Dice from $0.79$
+to $0.96$; interestingly, in this correction regime the epistemic signal is marginally
+ahead of the plain entropy, i.e.\ the disagreement between models is a slightly better
+guide to \emph{where to correct} than the consensus uncertainty.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figure/Chapter4/fig_exp2_sparsification.png}
+\caption{Sparsification (error-retention) curves on the test set. As we discard the
+most uncertain voxels (left to right), the error rate among the voxels we keep should
+fall as fast as possible. The three shown signals hug the oracle (which discards the
+true errors first) and sit far below the random baseline. The between-model divergence
+is slightly worse than the within-ensemble signals, matching its lower AUROC.}
+\label{fig:uq_exp2_spars}
+\end{figure}
+
+Finally, the model is well calibrated (Figure~\ref{fig:uq_calibration}): the expected
+calibration error is $0.005$ for the single model and $0.012$ for the ensemble, both
+small, with the ensemble being marginally over-confident in the mid-confidence range.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\textwidth]{figure/Chapter4/fig_calibration.png}
+\caption{Reliability diagram (test set): empirical accuracy of the voxels binned by
+the confidence the model assigns them. A perfectly calibrated model lies on the
+diagonal. Both configurations stay close to it (ECE $0.005$ and $0.012$).}
+\label{fig:uq_calibration}
+\end{figure}
+
+\subsection{Learning to combine the estimators}
+\label{ssec:uq_res_combine}
+The third experiment asked whether a learned combination of the signals beats the best
+single one. We fit an $L_2$ logistic regression with cross-validation grouped by case
+(so every case is scored by a model that never saw its voxels) on the consensus and
+disagreement features. The headline result is a \emph{marginal but consistent} gain:
+the combiner reaches a held-out AUROC of $0.946$ against $0.941$ for the best single
+signal, winning on $19$ of the $28$ cases. Table~\ref{tab:uq_incremental} shows where
+that gain comes from by adding features one at a time.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lc}
+\toprule
+\textbf{Feature set} & \textbf{Held-out AUROC} \\
+\midrule
+\texttt{entropy\_median} (best single)                                   & 0.9413 \\
+\quad + \texttt{intermodel\_jsd}                                          & 0.9443 \\
+\quad + \texttt{epistemic}                                               & \textbf{0.9461} \\
+\quad + \texttt{bald\_median} + \texttt{epistemic}                        & 0.9460 \\
+all five signals                                                          & 0.9457 \\
+\bottomrule
+\end{tabular}
+\caption{Incremental error-detection AUROC as features are added to the logistic
+regression (case-grouped cross-validation). The gain saturates almost immediately:
+after adding the epistemic term, extra signals do not help (and a fifth even hurts
+slightly), which is the signature of highly redundant features.}
+\label{tab:uq_incremental}
+\end{table}
+
+The reason for the small gain is the strong correlation between the signals, shown in
+Figure~\ref{fig:uq_corr}. The two consensus signals are near-duplicates ($r=0.97$),
+and the within-ensemble disagreements correlate at $r\approx 0.8$ with the consensus.
+The one signal that is genuinely different is the between-model divergence: it
+correlates only $r=0.48$ with the consensus entropy --- which is why adding it to the
+entropy alone does help (Table~\ref{tab:uq_incremental}, second row) --- but it
+correlates $r=0.76$ with the eight-member epistemic term, so once the ensemble
+disagreement is already in the model, the between-model signal becomes redundant and
+its contribution vanishes.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figure/Chapter4/fig_corr.png}
+\caption{Pearson correlation between the per-voxel uncertainty signals (pooled over
+the test cases). The consensus signals (\texttt{entropy}, \texttt{lc}) are almost
+identical; the within-ensemble disagreements are strongly correlated with them; the
+between-model divergence (\texttt{intermodel\_jsd}) is the least correlated with the
+consensus ($0.48$) but is itself well explained by the ensemble epistemic term
+($0.76$).}
+\label{fig:uq_corr}
+\end{figure}
+
+A word of caution on interpreting the fitted weights: because the features are
+correlated, the individual coefficients are not stable and should not be read as
+importances. Table~\ref{tab:uq_coefs} makes this explicit --- the fold-disagreement
+term even takes a \emph{negative} weight, a classic suppressor effect rather than a
+sign that more disagreement predicts fewer errors. The trustworthy view is the
+incremental analysis above, not the coefficient signs.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcl}
+\toprule
+\textbf{Feature} & \textbf{Std.\ coefficient} & \textbf{Type} \\
+\midrule
+\texttt{entropy\_median} & $+1.89$ & consensus \\
+\texttt{bald\_median}    & $-1.13$ & disagreement (suppressor artefact) \\
+\texttt{epistemic}       & $+0.62$ & disagreement (8 members) \\
+\texttt{intermodel\_jsd} & $+0.01$ & disagreement (between models) \\
+\bottomrule
+\end{tabular}
+\caption{Standardised logistic-regression coefficients. The near-zero weight on the
+between-model term and the negative weight on the fold disagreement are consequences
+of the feature correlation (Figure~\ref{fig:uq_corr}); they should not be read as
+signed importances.}
+\label{tab:uq_coefs}
+\end{table}
+
+The practical conclusion, visible in the referral curve of
+Figure~\ref{fig:uq_referral}, is that the learned combiner is essentially
+indistinguishable from the single best signal. This is a useful negative result: the
+uncertainty signals are redundant enough that one should simply ship a single
+well-chosen map (the ensemble entropy or least confidence), and the elaborate
+hand-combined \texttt{focus} score of the first experiment is not worth its
+complexity. It also settles the status of the between-model idea: it is a good
+\emph{standalone}, ground-truth-free error detector and a very interpretable one (it
+measures sensitivity to the spacing assumption), but it does not add information beyond
+what a sufficiently diverse ensemble already provides.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figure/Chapter4/fig_referral.png}
+\caption{Referral curve on the test set: foreground Dice after a human corrects the
+top $k\,\%$ most uncertain voxels of each case (out-of-fold predictions for the
+combiner). The learned combiner, the epistemic signal and the single-best entropy are
+essentially on top of each other, all far above a random referral and close to the
+oracle --- correcting just $5\,\%$ of the voxels recovers the Dice from $0.79$ to
+$0.96$. The overlap is the visual counterpart of the redundancy in
+Table~\ref{tab:uq_incremental}.}
+\label{fig:uq_referral}
+\end{figure}
+
+\subsection{Tumour-specific uncertainty}
+\label{ssec:uq_res_tumor}
+Every map used so far was reduced across classes by taking, at each voxel, the largest
+foreground uncertainty. The worry motivating the fourth experiment was that this
+reduction could \emph{mask} the tumour: the tumour is the smallest and hardest class,
+and its uncertainty could be drowned out at any voxel where a larger, easier structure
+(pancreas or a vessel) happens to be uncertain too. To test this we re-ran the ensemble
+saving, for each foreground class one-vs-rest, its own consensus signal (binary entropy)
+and its own eight-member epistemic variance, and we scored them against the
+\emph{tumour} error alone, defined as every voxel where the tumour prediction and the
+tumour ground truth disagree. Tumour errors are genuinely rarer and harder than the
+all-class errors of the previous experiments: they occupy on average only $0.20\,\%$ of
+the ROI, against $\sim 1.7\,\%$ for all foreground classes together.
+
+The headline is a clean negative result: the tumour-specific channel does \emph{not}
+detect tumour errors better than the generic map it was meant to improve on
+(Figure~\ref{fig:uq_tumor_auroc}). The generic ensemble entropy reaches an AUROC of
+$0.974$ at flagging tumour error, ahead of the tumour-specific binary entropy at
+$0.953$; the tumour-specific epistemic \emph{variance} is weaker still ($0.875$),
+consistent with the earlier finding that a raw variance is a cruder detector than an
+entropy. In other words, the foreground reduction was \emph{not} hiding the tumour: the
+generic map already lights up wherever the tumour is in doubt.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{figure/Chapter4/fig_exp4_tumor_auroc.png}
+\caption{Detecting \emph{tumour} error (mean AUROC over the $28$ test cases, error bars
+are one standard deviation). The generic foreground-reduced signals (blue) match or beat
+the dedicated tumour-specific channels (brown). The tumour-specific epistemic variance is
+markedly the weakest signal, as in the main study.}
+\label{fig:uq_tumor_auroc}
+\end{figure}
+
+The reason is instructive, and it is easiest to see once the same comparison is repeated
+for every class (Figure~\ref{fig:uq_perclass}). For pancreas, veins and arteries the
+class-specific channel is in fact slightly \emph{better} than the generic entropy
+($+0.005$, $+0.020$ and $+0.026$ AUROC respectively); the tumour is the only class where
+it is worse. The tumour is special because its errors are overwhelmingly
+\emph{confusions with the adjacent pancreas} --- the lesion boundary inside the gland ---
+rather than confusions against a diffuse background. The generic signal is the
+\emph{multi-class} entropy, which by construction peaks exactly when the network's
+probability is split between pancreas and tumour. The tumour-specific signal is a
+\emph{one-vs-rest binary} entropy: it folds ``pancreas'' and ``background'' into a single
+``not-tumour'' outcome and so discards precisely the pancreas-versus-tumour competition
+that predicts a boundary error. For the vessels, whose mistakes are not dominated by a
+single competing class, no such information is thrown away and the dedicated channel
+helps. So the result is not that per-class uncertainty is useless --- it is that a
+per-class channel helps everywhere \emph{except} for the one class whose error mode is
+cross-class competition, which is the class we cared about most.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{figure/Chapter4/fig_exp4_perclass.png}
+\caption{Per-class error detection: a class-specific one-vs-rest binary entropy (brown)
+versus the single generic multi-class entropy (blue), for each class's own error. The
+class-specific channel helps for pancreas, veins and arteries, but \emph{loses} for the
+tumour --- the one class whose errors are confusions with an adjacent class (pancreas)
+that the one-vs-rest reduction cannot see. In-ROI error prevalence is shown under each
+class.}
+\label{fig:uq_perclass}
+\end{figure}
+
+The same ordering holds when we turn the signals into a clinical action and correct the
+most-uncertain tumour voxels first (Figure~\ref{fig:uq_tumor_referral}). Both signals are
+far above a random referral and start from a mean tumour Dice of $0.61$; correcting only
+the top few percent of voxels lifts it above $0.95$. The tumour-specific curve rises very
+slightly faster at tiny budgets --- it flags the most blatant boundary voxels first ---
+but the generic curve overtakes it by $\sim 7\,\%$ referral and climbs to the oracle,
+whereas the tumour-specific curve plateaus a little below one. That residual gap is the
+tumour analogue of the ceiling seen throughout this study: a handful of \emph{confident}
+false-positive tumour islands, where all eight ensemble members agree on the wrong label,
+carry low uncertainty and are therefore never surfaced by any uncertainty-ranked referral.
+These confident errors are epistemically invisible to disagreement- and consensus-based
+signals alike, and they bound what post-hoc uncertainty can recover on the tumour.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figure/Chapter4/fig_exp4_referral.png}
+\caption{Tumour-only referral curve on the test set: class-2 Dice after correcting the
+top $k\,\%$ most uncertain ROI voxels of each case. Both signals crush a random referral;
+the generic multi-class entropy (blue) overtakes the tumour-specific binary entropy
+(brown) after a few percent and reaches the oracle, while the tumour-specific curve
+plateaus just short of one --- the mark of a few confident false-positive islands that no
+uncertainty ranking can flag.}
+\label{fig:uq_tumor_referral}
+\end{figure}
+
+The practical conclusion reinforces that of the previous experiment. Adding a per-class
+uncertainty channel quadruples the maps to store and the entropies to compute, and for
+the tumour --- the class it was designed to rescue --- it does not help, because the
+information that predicts a tumour error lives in the \emph{competition between} classes,
+not within a tumour-versus-rest view. The system should therefore ship the single generic
+ensemble-entropy map: it is already the best available tumour-error detector, it is the
+cheapest, and its remaining blind spot (confident false positives) is a property of the
+segmentation model itself, not of the reduction used to summarise its uncertainty.

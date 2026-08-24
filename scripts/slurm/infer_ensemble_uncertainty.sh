@@ -41,6 +41,13 @@ source "${CONFIG_FILE}"
 FOLDS="${ENS_FOLDS:-0 1 2 3}"
 CKPT="${ENS_CHECKPOINT:-checkpoint_final}"
 CROP_MARGIN="${ENS_CROP_MARGIN:-32}"
+OUT_SUFFIX="${ENS_OUT_SUFFIX:-}"        # append to RUN_TAG to avoid clobbering prior runs
+# Optional: also store each fold's own argmax, for a per-member (not just
+# per-family) oracle analysis. Costs ~40 MB/case on top of the scalar maps.
+SAVE_MEMBERS_FLAG=""
+if [[ "${ENS_SAVE_MEMBERS:-0}" == "1" ]]; then
+    SAVE_MEMBERS_FLAG="--save_members"
+fi
 
 MEDIAN_DIR="${nnUNet_results}/${DATASET_NAME}/${MEDIAN_MODEL}"
 ISO_DIR="${nnUNet_results}/${DATASET_NAME}/${ISO_MODEL}"
@@ -74,7 +81,7 @@ echo "  staged $(ls "${STAGE_TEST}" | wc -l) test cases -> ${STAGE_TEST}"
 cleanup() { rm -rf "${STAGE_TEST}"; echo "  staging removed."; }
 trap cleanup EXIT
 
-RUN_TAG="${DATASET_NAME}__MEDIANvsISO__${CKPT}"
+RUN_TAG="${DATASET_NAME}__MEDIANvsISO__${CKPT}${OUT_SUFFIX}"
 OUT_DIR="${PROJECT_ROOT}/experiments/nnunet/uncertainty_ensemble/${RUN_TAG}/test"
 echo ""; echo "[test] -> ${OUT_DIR}"
 
@@ -85,7 +92,8 @@ ${PIXI} run python "${PROJECT_ROOT}/scripts/predict_ensemble_uncertainty.py" \
     --checkpoint  "${CKPT}" \
     --input_dir   "${STAGE_TEST}" \
     --output_dir  "${OUT_DIR}" \
-    --crop_margin "${CROP_MARGIN}"
+    --crop_margin "${CROP_MARGIN}" \
+    ${SAVE_MEMBERS_FLAG}
 
 echo ""
 echo "============================================================"

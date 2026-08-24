@@ -4,4 +4,47 @@
     "ltex.language": "en-US",
     "python-envs.defaultEnvManager": "ms-python.python:system",
     "python-envs.pythonProjects": [],
+
+    // ── LaTeX Workshop (thesis-latex/latex/main.tex) ──────────────────────
+    // Aux/PDF output goes to <docdir>/build (gitignored). latexmk creates the
+    // mirrored include/ subdirs that \include needs under an output directory.
+    "latex-workshop.latex.outDir": "%DIR%/build",
+
+    // -shell-escape is REQUIRED: settings.tex loads `minted`, which shells out
+    // to pygmentize. biber is driven automatically by latexmk (biblatex).
+    "latex-workshop.latex.tools": [
+        {
+            "name": "latexmk",
+            "command": "latexmk",
+            "args": [
+                "-pdf",
+                "-shell-escape",
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-outdir=%OUTDIR%",
+                "%DOC%"
+            ],
+            "env": {}
+        }
+    ],
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "latexmk (shell-escape)",
+            "tools": ["latexmk"]
+        }
+    ],
+    "latex-workshop.latex.recipe.default": "first",
+
+    // Build on save, preview in an editor tab (no external viewer on the HPC).
+    "latex-workshop.latex.autoBuild.run": "onSave",
+    "latex-workshop.view.pdf.viewer": "tab",
+    "latex-workshop.synctex.afterBuild.enabled": true,
+
+    // Don't wipe the build dir automatically; latexmk reuses it for speed.
+    "latex-workshop.latex.autoClean.run": "never",
+    "latex-workshop.latex.clean.subfolder.enabled": true,
+
+    // A thesis this size emits hundreds of harmless overfull-box warnings.
+    "latex-workshop.message.badbox.show": false
 }

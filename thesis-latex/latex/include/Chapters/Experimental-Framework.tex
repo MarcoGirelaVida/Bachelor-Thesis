@@ -1,0 +1,939 @@
+\chapter{Experimental Framework}
+\label{chap:experimental_framework}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% WRITING GUIDE FOR THIS CHAPTER
+%
+% Everything the experiments of the next chapter share: the data they run on, the
+% machines they run on, the software that runs them, the configuration held fixed
+% across all of them and the protocol used to score them.
+% NOT the individual experiment proposals (that is Methodology), NOT the results
+% (that is Analysis).
+%
+% Order: data → hardware → software → fixed setup → evaluation → planning
+% ─────────────────────────────────────────────────────────────────────────────
+
+In this chapter we explain the experimental setup in which the experiments were conducted and evaluated.
+
+Here we explain all those fixed parameters that are the same for all or most of the experiments as well as the environment in which they were run and the evaluation procedure used.
+
+After that we compile the different experiments, their fixed parameters and the variable parameters that we are testing in each one of them. Finally, we explain the evaluation metrics used to compare the results.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Dataset}
+\label{sec:dataset}
+% ══════════════════════════════════════════════════════════════════════════════
+
+% Describe: where it comes from, what it contains, and its key properties.
+% You do NOT need to justify why pancreatic cancer matters here — that was Background.
+% Focus on the facts a reader needs to understand your experiments.
+% - Story of the dataset: source, two batches
+% - Fixed parameters / formats: Dicom -> nifty, labels, voxel spacing / resolution (if fixed)
+% - Classifications made by the radiologist, (tumour type, contrast phase, difficulty)
+% - Variable parameters: number of cases, proportion of different tumour types, contrast phases, difficulty levels, distribution of voxel spacing, resolution, labels sizes, contrast differences...
+% - ¿Validation split? (folds, stratification, etc.)
+\subsection{Dataset Context}
+The dataset used in this work is a private clinical collection provided by the
+Hospital Universitario Clínico San Cecilio (Granada, Spain), originally compiled
+as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.                          
+
+% TODO: add ethics/anonymisation statement if required by your faculty
+
+\subsection{Image Format}
+
+Each volume is a standard DICOM-exported NIfTI file (\texttt{.nii.gz}).
+The in-plane matrix size is $512 \times 512$ pixels in every case, and the in-plane
+resolution is always square, but its value varies noticeably across cases: from
+$0.65$ to $1.02$\,mm in the training set (median $0.81$) and from $0.53$ to $0.94$\,mm in the test set (median $0.85$).
+
+The slice thickness ranges from $0.80$ to $2.56$\,mm with a median of $1.02$\,mm, and the number of axial slices per volume goes from 41 to 152, with a median of 108.
+
+The distribution behind these numbers, and the fact that it is really a mixture of a few acquisition protocols rather than a single population, is analysed in Figure~\ref{fig:anisotropy_hist}.
+
+It is worth noting already that the test set reaches both a finer in-plane resolution and a thinner slice thickness than anything present in the training set, which is a first symptom of the distribution mismatch discussed in the evaluation section.
+
+\subsection{Annotations}
+
+Each volume is accompanied by a manual segmentation mask with four
+foreground labels:
+\begin{enumerate}
+    \item \textbf{Pancreas} --- the full gland parenchyma.
+    \item \textbf{Tumour} --- pancreatic tumour, present only in positive cases.
+    \item \textbf{Veins} --- portal and mesenteric venous structures.
+    \item \textbf{Arteries} --- coeliac axis, superior mesenteric artery and branches.
+\end{enumerate}
+Annotations were produced by trained radiologists at the hospital and
+constitute the ground truth for all evaluation reported in this work.
+
+\subsection{Dataset Stratification}
+
+% Explain your stratified k-fold and the metadata categories.
+% This matters because you report per-category results in Analysis.
+
+Cases in the training set (88 volumes) are annotated with three clinical
+metadata attributes used for stratified splitting and subgroup analysis:
+
+\begin{itemize}
+    \item \textbf{Tumour type:} adenocarcinoma (ADC, $n=45$), borderline
+          resectable ADC ($n=30$), neuroendocrine tumour (TNE, $n=9$),
+          and other ($n=4$).
+    \item \textbf{Contrast phase:} portal ($n=28$), arterial ($n=19$),
+          and dual-phase ($n=41$).
+    \item \textbf{Segmentation difficulty:} easy ($n=49$), medium ($n=35$),
+          difficult ($n=4$), as rated by the annotating radiologist.
+\end{itemize}
+
+
+The distribution of the dataset in terms of these three attributes is summarised in Table~\ref{tab:cohort_composition}.
+
+Note that the three attributes are available only for the 88 training cases. The 28 test cases were delivered by the hospital without any of them.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+\textbf{Attribute} & \textbf{Value} & \textbf{Training} & \textbf{Test} \\
+\midrule
+\multirow{4}{*}{Tumour type}
+  & Adenocarcinoma (ADC)              & 45 & --- \\
+  & Borderline resectable ADC         & 30 & --- \\
+  & Neuroendocrine tumour (TNE)       &  9 & --- \\
+  & Other                             &  4 & --- \\
+\addlinespace
+\multirow{3}{*}{Contrast phase}
+  & Dual                              & 41 & --- \\
+  & Portal                            & 28 & --- \\
+  & Arterial                          & 19 & --- \\
+\addlinespace
+\multirow{3}{*}{Difficulty}
+  & Easy                              & 49 & --- \\
+  & Medium                            & 35 & --- \\
+  & Difficult                         &  4 & --- \\
+\midrule
+\multicolumn{2}{l}{\textbf{Total}}    & \textbf{88} & \textbf{28} \\
+\bottomrule
+\end{tabular}
+\caption{Dataset composition according to the three attributes annotated by the radiologists. The \textit{other} label are single cases of other tumor types: a mucinous neoplasm, an ampulloma, a cholangiocarcinoma and a duodenal GIST.\\
+Test set does not have any attributes because the hospital did not provide them.}
+\label{tab:cohort_composition}
+\end{table}
+
+Beyond the manual annotations we can also automatically characterise the cases with properties measured directly from the images and the masks. In Table~\ref{tab:dataset_stats} we provide some metrics collected.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Property (median [25th, 75th quartile])} & \textbf{Training (88)} & \textbf{Test (28)} \\
+\midrule
+Pancreas volume (mL) & 53.2 [38.2, 68.1] & 59.6 [48.6, 72.2] \\
+Tumour volume (mL) & 6.9 [4.0, 14.4] & 7.2 [2.2, 19.9] \\
+Veins volume (mL) & 37.3 [31.6, 47.9] & 47.0 [36.3, 60.3] \\
+Arteries volume (mL) & 50.4 [42.7, 59.8] & 61.7 [51.3, 78.0] \\
+\addlinespace
+Mean tumour intensity (HU) & 82.4 [62.4, 97.9] & 73.9 [63.8, 101.3] \\
+Mean parenchyma intensity (HU) & 82.9 [69.6, 102.4] & 97.3 [79.6, 107.1] \\
+Tumour $-$ parenchyma (HU) & $-11.1$ [$-25.0$, 21.5] & $-17.9$ [$-34.1$, 1.9] \\
+\addlinespace
+Slice thickness (mm) & 1.02 [1.00, 1.26] & 1.01 [1.00, 1.09] \\
+In-plane spacing (mm) & 0.81 [0.76, 0.88] & 0.85 [0.81, 0.88] \\
+Anisotropy ratio & 1.28 [1.17, 1.63] & 1.21 [1.16, 1.36] \\
+Axial slices & 108 [90, 118] & 108 [92, 118] \\
+Tumour slice span & 28 [19, 34] & 24 [18, 32] \\
+\bottomrule
+\end{tabular}
+\caption{''Unsupervised'' properties measured directly from the volumes and their annotations.\\ Volumes are obtained by counting the voxels of each label and multiplying by the voxel size, and the intensities are the average Hounsfield Units over the voxels of each label.}
+\label{tab:dataset_stats}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11.6cm,height=6cm,ymin=0,ymax=120,
+  xmin=0.4,xmax=4.6, xtick={1,2,3,4},
+  xticklabels={Pancreas,Tumour,Veins,Arteries},
+  ylabel={Annotated volume (mL)}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
+\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
+\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.64,38.23) rectangle (axis cs:0.9800000000000001,68.07);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.64,53.24) -- (axis cs:0.9800000000000001,53.24);
+\draw[DarkBlue!70!black] (axis cs:0.81,68.07) -- (axis cs:0.81,112.83)  (axis cs:0.7250000000000001,112.83) -- (axis cs:0.895,112.83);
+\draw[DarkBlue!70!black] (axis cs:0.81,38.23) -- (axis cs:0.81,14.36)  (axis cs:0.7250000000000001,14.36) -- (axis cs:0.895,14.36);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,48.58) rectangle (axis cs:1.3599999999999999,72.18);
+\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,59.58) -- (axis cs:1.3599999999999999,59.58);
+\draw[mybrown!70!black] (axis cs:1.19,72.18) -- (axis cs:1.19,91.53)  (axis cs:1.105,91.53) -- (axis cs:1.275,91.53);
+\draw[mybrown!70!black] (axis cs:1.19,48.58) -- (axis cs:1.19,20.71)  (axis cs:1.105,20.71) -- (axis cs:1.275,20.71);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6400000000000001,4.03) rectangle (axis cs:1.98,14.39);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6400000000000001,6.93) -- (axis cs:1.98,6.93);
+\draw[DarkBlue!70!black] (axis cs:1.81,14.39) -- (axis cs:1.81,29.93)  (axis cs:1.725,29.93) -- (axis cs:1.895,29.93);
+\draw[DarkBlue!70!black] (axis cs:1.81,4.03) -- (axis cs:1.81,0.45)  (axis cs:1.725,0.45) -- (axis cs:1.895,0.45);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,2.20) rectangle (axis cs:2.36,19.87);
+\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,7.16) -- (axis cs:2.36,7.16);
+\draw[mybrown!70!black] (axis cs:2.19,19.87) -- (axis cs:2.19,46.37)  (axis cs:2.105,46.37) -- (axis cs:2.275,46.37);
+\draw[mybrown!70!black] (axis cs:2.19,2.20) -- (axis cs:2.19,0.51)  (axis cs:2.105,0.51) -- (axis cs:2.275,0.51);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.64,31.57) rectangle (axis cs:2.98,47.88);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.64,37.30) -- (axis cs:2.98,37.30);
+\draw[DarkBlue!70!black] (axis cs:2.81,47.88) -- (axis cs:2.81,72.35)  (axis cs:2.725,72.35) -- (axis cs:2.895,72.35);
+\draw[DarkBlue!70!black] (axis cs:2.81,31.57) -- (axis cs:2.81,22.87)  (axis cs:2.725,22.87) -- (axis cs:2.895,22.87);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,36.29) rectangle (axis cs:3.36,60.31);
+\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,46.96) -- (axis cs:3.36,46.96);
+\draw[mybrown!70!black] (axis cs:3.19,60.31) -- (axis cs:3.19,78.07)  (axis cs:3.105,78.07) -- (axis cs:3.275,78.07);
+\draw[mybrown!70!black] (axis cs:3.19,36.29) -- (axis cs:3.19,23.69)  (axis cs:3.105,23.69) -- (axis cs:3.275,23.69);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:3.64,42.71) rectangle (axis cs:3.98,59.82);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:3.64,50.36) -- (axis cs:3.98,50.36);
+\draw[DarkBlue!70!black] (axis cs:3.81,59.82) -- (axis cs:3.81,85.47)  (axis cs:3.725,85.47) -- (axis cs:3.895,85.47);
+\draw[DarkBlue!70!black] (axis cs:3.81,42.71) -- (axis cs:3.81,27.38)  (axis cs:3.725,27.38) -- (axis cs:3.895,27.38);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:4.0200000000000005,51.32) rectangle (axis cs:4.36,77.97);
+\draw[mybrown!70!black,line width=1pt] (axis cs:4.0200000000000005,61.67) -- (axis cs:4.36,61.67);
+\draw[mybrown!70!black] (axis cs:4.19,77.97) -- (axis cs:4.19,94.93)  (axis cs:4.105,94.93) -- (axis cs:4.275,94.93);
+\draw[mybrown!70!black] (axis cs:4.19,51.32) -- (axis cs:4.19,40.62)  (axis cs:4.105,40.62) -- (axis cs:4.275,40.62);
+\end{axis}\end{tikzpicture}
+\caption{Comparison training and the test set size distribution of each label. Boxes span from 25th to 75th quartile.\\
+The tumour is clearly the smallest structure ($6.9$\,mL vs $53.2$\,mL of pancreas in training). Note also that all the structures are systematically larger in test set, and tumour size is significantly more dispersed, the test set contains both smaller and larger tumours than the training set.}
+\label{fig:label_volumes}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}[b]{0.405\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=6.0cm,height=6.2cm,ymin=0,ymax=120,
+  xmin=0.4,xmax=3.6,xtick={1,2,3},
+  xticklabels={Easy\\($n=49$),Medium\\($n=35$),Difficult\\($n=4$)},
+  xticklabel style={align=center, font=\footnotesize},
+  ylabel={$|$Tumour HU $-$ Pancreas HU$|$}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small}]
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.78,16.37) rectangle (axis cs:1.22,53.74);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.78,31.88) -- (axis cs:1.22,31.88);
+\draw[DarkBlue!70!black] (axis cs:1,53.74) -- (axis cs:1,109.79)  (axis cs:0.89,109.79) -- (axis cs:1.11,109.79);
+\draw[DarkBlue!70!black] (axis cs:1,16.37) -- (axis cs:1,0.83)  (axis cs:0.89,0.83) -- (axis cs:1.11,0.83);
+\draw[DarkBlue!85!black,fill=DarkBlue!45,line width=0.5pt] (axis cs:1.78,12.25) rectangle (axis cs:2.22,28.05);
+\draw[DarkBlue!85!black,line width=1pt] (axis cs:1.78,21.59) -- (axis cs:2.22,21.59);
+\draw[DarkBlue!85!black] (axis cs:2,28.05) -- (axis cs:2,51.75)  (axis cs:1.89,51.75) -- (axis cs:2.11,51.75);
+\draw[DarkBlue!85!black] (axis cs:2,12.25) -- (axis cs:2,2.01)  (axis cs:1.89,2.01) -- (axis cs:2.11,2.01);
+\draw[black!85,fill=black!20,line width=0.5pt] (axis cs:2.78,3.50) rectangle (axis cs:3.22,12.39);
+\draw[black!85,line width=1pt] (axis cs:2.78,7.36) -- (axis cs:3.22,7.36);
+\draw[black!85] (axis cs:3,12.39) -- (axis cs:3,18.63)  (axis cs:2.89,18.63) -- (axis cs:3.11,18.63);
+\draw[black!85] (axis cs:3,3.50) -- (axis cs:3,0.73)  (axis cs:2.89,0.73) -- (axis cs:3.11,0.73);
+\end{axis}\end{tikzpicture}
+\caption{Contrast per difficulty group.}
+\label{fig:contrast_difficulty_box}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.575\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=8.5cm,height=6.2cm,
+  xmode=log, ymode=log, log ticks with fixed point,
+  xmin=0.55,xmax=300, ymin=0.0045,ymax=3.2,
+  xtick={1,3,10,30,100}, ytick={0.01,0.03,0.1,0.3,1},
+  xminorticks=false, yminorticks=false,
+  xlabel={$|$Tumour HU $-$ Pancreas HU$|$},
+  ylabel={$V_{\mathrm{tumour}}/V_{\mathrm{parenchyma}}$},
+  xmajorgrids, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.5,-0.30)}, anchor=north, draw=black!25, fill=white,
+                font=\scriptsize, legend columns=3, column sep=3pt},
+  legend cell align=left]
+\draw[dashed, draw=black!55, line width=0.6pt] (axis cs:15,0.0045) -- (axis cs:15,3.2);
+\node[anchor=north east, font=\scriptsize, text=black!60, align=right]
+      at (axis cs:13.5,3.05) {isoattenuating\\($<15$\,HU)};
+\addplot[only marks, mark=*, mark size=1.6pt,
+         draw=DarkBlue!70!black, fill=DarkBlue!12, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (0.80,0.111) (37.30,0.063) (16.40,0.185) (43.30,0.207) (75.70,0.058) (6.30,0.183)
+    (31.90,1.073) (93.40,0.117) (41.10,0.184) (21.90,0.024) (71.80,0.587) (75.10,0.290)
+    (16.40,0.145) (32.60,0.498) (19.40,0.352) (25.10,0.939) (35.90,0.595) (115.20,0.088)
+    (31.60,0.094) (22.00,0.602) (67.60,0.009) (56.20,0.053) (15.40,0.037) (13.80,0.148)
+    (63.80,0.076) (53.70,0.064) (42.40,0.116) (198.70,0.033) (51.20,0.031) (42.30,0.164)
+    (11.10,0.309) (2.10,0.068) (14.30,0.106) (31.80,0.990) (9.70,0.145) (9.90,1.079)
+    (25.00,0.150) (12.80,0.030) (32.00,0.347) (21.40,0.099) (59.50,0.037) (25.10,0.139)
+    (26.50,0.251) (64.30,0.048) (39.50,0.068) (15.10,0.098) (34.00,0.136) (16.50,0.088)
+    (58.80,0.114)};
+\addlegendentry{Easy ($n=49$)}
+\addplot[only marks, mark=square*, mark size=1.7pt,
+         draw=DarkBlue!85!black, fill=DarkBlue!60, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (22.90,0.191) (22.20,0.336) (6.80,0.642) (23.60,0.055) (22.10,0.253) (31.70,0.238)
+    (14.10,0.223) (19.90,0.227) (25.30,0.269) (16.80,0.077) (2.00,0.222) (12.70,0.281)
+    (15.10,0.090) (23.80,0.058) (19.00,0.614) (59.60,0.034) (3.80,0.137) (25.10,0.136)
+    (11.80,0.287) (21.60,0.090) (33.60,0.347) (31.50,0.006) (36.60,0.123) (21.50,0.054)
+    (6.30,0.306) (14.00,0.221) (11.10,0.152) (63.20,0.338) (10.40,0.486) (50.60,0.026)
+    (37.90,0.187) (30.80,0.129) (11.50,0.511) (4.70,0.024) (23.30,0.011)};
+\addlegendentry{Medium ($n=35$)}
+\addplot[only marks, mark=triangle*, mark size=3pt,
+         draw=black, fill=black!85, line width=0.4pt,
+         mark options={fill opacity=0.85}] coordinates {
+    (0.70,0.086) (4.40,0.082) (18.60,0.091) (10.30,0.221)};
+\addlegendentry{Difficult ($n=4$)}
+\end{axis}\end{tikzpicture}
+\caption{Contrast against relative tumour size.}
+\label{fig:contrast_size_difficulty}
+\end{subfigure}
+\caption{Objective validation of the radiologist's subjective difficulty score. For each
+training case we measure the absolute difference between the mean intensity of the tumour
+and the mean intensity of the surrounding pancreatic parenchyma. A value close to zero
+means an \textit{isoattenuating} tumour, one that is essentially invisible against the
+gland.\\
+The relationship is monotone: the median contrast falls from $31.9$\,HU in the cases rated
+easy to $21.6$ in the medium ones and $7.4$ in the difficult ones, and the fraction of
+cases below $15$\,HU of contrast grows from $18\%$ to $34\%$ and then to $75\%$. The
+radiologist's rating therefore tracks a measurable image property and not only a
+subjective impression, although the difficult group only contains four cases.\\
+Panel~(b) adds the tumour burden to the picture: every training case is placed by
+its contrast and by the ratio between tumour and parenchyma volume, both on
+logarithmic axes (the ratio passes $1$ in the two cases where the tumour has
+replaced more of the gland than is left of it, since the two labels are disjoint).
+In~(b) that same separation runs along the horizontal axis alone. The three groups spread over the
+whole range of relative sizes, their median ratios are not ordered ($0.117$, $0.191$
+and $0.088$), and across the cohort contrast and relative size are essentially
+uncorrelated (Spearman $\rho=-0.19$). A difficult case is therefore not a small
+case: what the radiologist reacts to is the missing contrast, marked by the dashed
+$15$\,HU line, and not the amount of tumour present.}
+\label{fig:contrast_difficulty}
+\end{figure}
+
+A stratified 4-fold cross-validation split was constructed using these
+attributes to ensure balanced representation across folds.
+Each fold uses 66 cases for training and 22 for internal validation.
+All experiments in this work use fold~0 unless stated otherwise.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Computational Resources}
+\label{sec:computational_resources}
+The ultimate question we are trying to answer is ''which is the best deep learning pipeline configuration for improving the efficiency of Hospital San Cecilio's radiology department segmentations of pancreatic cancer cases?''.
+
+To answer this question, it is crucial to be able to compare the results of \textcite{lopezAnalisisAvanzadoImagenes} with ours in order to have a broader and more precise answer. This requirement leads to a series of restrictions during the experimentation methodology in order to ensure a fair comparison, one of them being the equitative use of computational resources.
+
+Having faster (higher FLOPS) GPUs does not provide better results, any difference can be compensated by longer run time. However, having a GPU with more V-RAM can provide better results for the following reasons:
+
+On the first hand, it let you introduce a bigger context to the network (path size)\footnote{As long as your volume size is not smaller than the V-RAM capacity, which very likely won't}, which can make more precisse decisions. On the other hand, use bigger networks with more weight that, with enough data and training can observe more complex patterns. And lastly, use a bigger batch size that make the loss function optimization converge faster and therefore (ideally) obtain peak generalisation with less epochs.
+
+Having \textit{more} GPUs even with the same V-RAM can also lead to unfair comparisons, as even if it doesn't let us use bigger patches or neural networks, it does allow us to use bigger batch sizes: we can compute the gradients of X forward passes in each GPU and then average the results, producing a 2X batch size gradient.
+
+This constrain is in practice unavoidable as both Alvaro and I are using the same high performance cluster provided by the University of Granada, with the same GPUs and same max v-ram (48GB for the Nvidia Quadro RTX 8000).
+
+
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Implementation}
+\label{sec:implementation}
+Due to the continuist nature of the project, the codebase was never developed from scratch but from mix of already mature codebases with personal modifications. This lead to major design and compatibility challenges that can be reflected by the multiple radical updates it suffers:
+
+\paragraph{Alvaro's Partial Fork} At first it was partial fork of \textcite{lopezAnalisisAvanzadoImagenes} codebase, taking the overall training pipeline and removing all the manual architectures as well as experiment's specific scripts and code. With this codebase just a few methodologically flawed (and thus not included in the results) experiments were made.
+
+\paragraph{nn-Unet plus Alvaro's hybrid} After the progressive understanding of the state of the art, using nn-Unet framework as the configurations starting point seemed like the only sensible approach. This is due to the empirically and theoretically proved superiority of nn-Unet heuristic-based decissions over manual ones. In consecuence, I tried to merge the nn-unet codebase with our personal pipeline.
+
+This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally setted parameters very difficult without breaking or corrupting the heuristic decissions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10 thousand lines of complex code.
+
+\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically design for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
+
+As an alternative, I opted for creating a fork of the MICCAI 2025 Panther challenge winner \textcite{MICDKFZPanther2026} for MRI pancreatic cancer segmentation, which is probably the best represention of the current state-of-the-art in pancreatic cancer segmentation.
+
+This codebase was at the same time a fork of nn-Unet repository with minor modifications: a few customized trainers and learning rate schedulers plus a valuable collection of evaluation scripts provided by the MICCAI challenge.
+
+\paragraph{Manual Wrapper} On top of it, a manually implemented wrapper provides an additional layer of abstration on top of nn-unet interface to centralize experiments definition and automate other tasks. The idea is similar to nn-unet's build-in plans: being able to manage an experiment configuration with a single file. In our case those definition files were bash scripts allowing you to set the following parameters:
+\begin{itemize}
+    \item All the parameters available in nn-unet plans.
+    \item All parameters that can be used in nn-unet's preprocessing and inference stages (which otherwise should be executed as independent jobs) like test time augmentation, ensembles management, spacing\footnote{Can be setted by the plans files but requires to re-run the plan-and-preprocess script}, dataset selection.
+    \item Some personal preprocessing settings not available in nn-unet: 3 customized cropping techniques for CT scans and stratified folds usage.
+    \item Computational Resources and Timing. The wrapper integrates nn-unet pipeline with SLURM, the workload manager used by the high performance computing cluster provided by the University of Granada (were all the experiments were run).
+    \item Selection of stage or stages to run consecutively as well as the possibility of resuming a failed job without re-setting everything.
+\end{itemize}
+
+The wrapper also features the following automations:
+\begin{itemize}
+    \item Jobs dependencies through SLURM.
+    \item Basic integrity checks for our specific datasets (resolution matching, count of test and train images and labels).
+    \item In case of no manual input, stablish a policy for the assignment of computational resources: prioritizing the nodes with more CPU resources for data-augmentation intensive runs, limiting the usage of low v-ram nodes for training jobs, assigning less powerful nodes for inference and restricting GPU usage for validation jobs.
+    \item The logging of job's output, mainly for troubleshooting and ensure replicability in case of accidental erase of the config files.
+    \item Integration with mlflow, specially ensuring that resumed runs are merged properly.
+\end{itemize}
+
+These features might seem like a few quality-of-life add-ons, but some of them were methodologically crucial: Using the raw slurm's \textit{sbatch} command would send the job to the first available node, whose GPUs can range from a basic 8GB Nvidia RTX 2080 to an incredible 48GB Nvidia Quadro 8000. Nn-unet computes its heuristics using the computational resources as one of the input variables. Specifically the available V-RAM, which directly influence (among other things) the selection of patch size, decoder stages (depth) and batch size, all of which influence significally in the configuration's performance and hence introduce unacceptable noise in the results that would make any comparison pointless.
+
+Moreover, minor customized code was added to nn-unet codebase itself: Focal Tversky, Focal Loss, 
+
+Most of the experiments were made in this version of the codebase.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experiment Tracking with MLflow}
+\label{sec:mlflow}
+% ══════════════════════════════════════════════════════════════════════════════
+
+The experimental campaign described in the following chapter produced 86 recorded
+runs distributed over seven tracked experiments, 65 of them on the final dataset alone.
+Most of them are single-factor ablations: two runs that differ only in the data
+augmentation policy, or only in the target spacing, or only in the loss function.
+When the differences between two configurations are that small and the differences
+between their scores are of the order of one Dice point, the bookkeeping stops being
+an administrative detail and becomes part of the method: an experiment whose exact
+configuration cannot be recovered afterwards cannot be compared, and therefore cannot
+be used as evidence.
+
+Nn-Unet already writes a considerable amount of per-run information to disk (a
+training log, a progress plot, the resolved plans, the checkpoint metadata and a
+validation summary in JSON). The problem is that all of it is \emph{per run}: answering
+a question such as \textit{``what is the average tumour Dice of every run that used the
+isotropic plans?''} requires opening dozens of folders by hand. What was missing was not
+logging but querying, and that is precisely the gap an experiment tracker fills.
+
+\subsection{What MLflow Is and Why It Was Chosen}
+
+MLflow is an open-source platform for the machine learning lifecycle
+\parencite{zahariaAcceleratingMachineLearning2018}. It is organised in several
+loosely-coupled components (Tracking, Projects, Models and a Model Registry) of which
+only \textit{Tracking} is used in this work. Its data model is deliberately small:
+
+\begin{itemize}
+    \item An \textbf{experiment} is a namespace that groups runs. Here the experiment
+          name is the dataset name, so that runs on different preprocessed datasets
+          never get mixed in the same comparison.
+    \item A \textbf{run} is one execution. It holds three kinds of information:
+          \textbf{parameters} (static configuration, written once), \textbf{metrics}
+          (numeric values that may form a time series indexed by a \textit{step}, i.e.
+          the epoch) and \textbf{tags} (categorical, searchable free-form key/values).
+          It may also store \textbf{artifacts}, arbitrary files attached to the run.
+\end{itemize}
+
+The distinction between the three is what makes the store queryable: parameters and
+tags are what one filters and groups \emph{by}, metrics are what one aggregates and
+plots.
+
+Two alternatives were considered. \textit{Weights \& Biases} is arguably more
+convenient, but it is cloud-first: it expects the training process to be able to reach
+an external service, and it ties the record of the project to a third-party account.
+\textit{TensorBoard}, on the other hand, is essentially a curve viewer and offers no
+notion of run metadata or cross-run querying.
+
+MLflow was chosen because its \textit{file store} backend fits the constraints of the
+cluster exactly. With
+\texttt{MLFLOW\_TRACKING\_URI=file://\ldots/experiments/mlruns} the whole tracking
+database is nothing but a directory tree of plain text files inside the repository:
+no server process, no SQL database and, crucially, no outbound network connection from
+the compute nodes, which are firewalled. As a side effect the tracking store is
+versioned together with the code and travels between the cluster and the local machine
+with the same \textit{rsync} script as everything else, so the dashboard can be browsed
+offline. The cost of this simplicity is that the store is a set of files that several
+concurrent jobs write into, which made a strict convention on \emph{who writes what}
+necessary.
+
+\subsection{Integration with the Pipeline}
+
+Tracking is wired into the pipeline at three different points, all of which write into
+the same run and share a single schema definition so that they cannot drift apart:
+
+\paragraph{Live training curves} A mixin module is called from three
+\texttt{nnUNetTrainer} lifecycle hooks (\texttt{on\_train\_start},
+\texttt{on\_epoch\_end} and \texttt{on\_train\_end}). No upstream logic is modified;
+the calls are appended at the end of each hook. On start it logs the resolved
+configuration as parameters, and on every epoch it logs the training and validation
+loss, the learning rate, the mean and exponential-moving-average foreground Dice, the
+per-class Dice and the epoch duration.
+
+\paragraph{Post-training evaluation} Once inference has finished, the evaluation job
+computes the metrics of Section~\ref{sec:evaluation} over the different subsets and
+uploads them to the \emph{same} run, so that a single row in the dashboard contains both
+how the model trained and how it finally scored.
+
+\paragraph{Reconstruction} A third script rebuilds a run from the artifacts left on
+disk. This was needed for the early experiments, which predate the integration, and as a
+recovery path for runs whose tracking was interrupted.
+
+The launcher exports the tracking configuration to the SLURM template, which derives the
+experiment name from the dataset, builds the run name as
+\texttt{TRAINER\_\_PLANS\_\_CONFIG\_\_foldN} and attaches the node and the internal
+experiment identifier as tags. Two details of the integration deserve to be mentioned
+because they were the source of actual data loss before being fixed:
+
+\begin{itemize}
+    \item \textbf{Requeue safety.} Cluster jobs have a wall-time limit, and a training
+          of 250 epochs frequently exceeds it, so nearly every long run was killed and
+          requeued at least once. Nn-Unet resumes from its checkpoint, but a naive
+          integration would start a \emph{new} MLflow run on every resumption,
+          fragmenting a single training into several partial curves. The run identifier
+          is therefore persisted in a sidecar file inside the fold directory: if the
+          file exists the job reattaches to the existing run, and only creates a new one
+          otherwise.
+    \item \textbf{Distributed training.} Every tracking call is guarded so that only the
+          rank-0 process communicates with the store; otherwise each GPU of a multi-GPU
+          job would log a duplicate copy of every metric.
+\end{itemize}
+
+Finally, a naming convention encodes the methodological caveat discussed in
+Section~\ref{sec:evaluation} directly into the metric names: metrics prefixed
+\texttt{test\_} and \texttt{trainval\_} are unbiased estimates, whereas
+\texttt{trainset\_} metrics include cases the model was trained on and must never be
+reported as generalisation. Table~\ref{tab:mlflow_schema} summarises the resulting
+schema.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical run schema. The split between the three categories is what makes the
+store queryable: parameters and tags are the axes one filters and groups by, metrics are
+the values one aggregates.}
+\label{tab:mlflow_schema}
+\begin{tabular}{@{}lp{0.66\textwidth}@{}}
+\toprule
+\textbf{Category} & \textbf{Contents} \\
+\midrule
+Parameters & Trainer class, plans, configuration, fold, dataset, checkpoint,
+             pretrained weights, patch size, batch size, target spacing, initial
+             learning rate, number of epochs, encoder stages, parameter count, GPU
+             model and available V-RAM. \\
+\addlinespace
+Metrics    & Per-epoch curves (training and validation loss, learning rate, mean and
+             EMA foreground Dice, per-class Dice, epoch duration) and final aggregates
+             per subset (\texttt{test\_*}, \texttt{trainval\_*}). \\
+\addlinespace
+Tags       & Trainer, plans, configuration, fold, dataset, checkpoint, experiment name,
+             execution node, SLURM job identifier, split strategy and number of
+             validation cases. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Dashboard in Practice}
+
+The immediate benefit of the tracker is the run table
+(Figure~\ref{fig:mlflow_runs_table}), which turns the whole campaign into a single
+sortable spreadsheet: any logged parameter or metric can be added as a column and used
+as the sort key, so ranking every run by test Dice is one click rather than a script.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/mlflow_runs_table.png}
+\caption{Run table of the main dataset, with the foreground and tumour test Dice, the
+tumour HD95, the fold and the plans added as columns and sorted by test Dice. The
+counter at the bottom shows the 65 runs tracked for this dataset, and the control on the
+right recalls that 116 further columns are available.}
+\label{fig:mlflow_runs_table}
+\end{figure}
+
+Because the categorical metadata lives in tags and parameters rather than in the run
+name, runs can be \emph{grouped} by any of them and the metrics aggregated within each
+group (Figure~\ref{fig:mlflow_group_by}). Grouping by fold, for instance, is what made
+the cross-validation analysis practical: the mean of an arm over its folds is read
+directly from the group row instead of being recomputed by hand.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/mlflow_group_by.png}
+\caption{The same table grouped by the \texttt{plans} parameter. Each group header shows
+the number of runs it contains and the average of every metric column, which is the
+aggregation used throughout the ablation analysis.}
+\label{fig:mlflow_group_by}
+\end{figure}
+
+The chart view (Figure~\ref{fig:mlflow_charts}) plots every logged metric as a function
+of the epoch for all selected runs simultaneously. Beyond the final numbers, this view
+was mostly used as a monitoring tool while jobs were running: divergence, a collapsed
+learning rate schedule or an anomalous epoch duration are visible immediately, which
+allows a broken run to be cancelled before it consumes an entire day of GPU time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/mlflow_charts.png}
+\caption{Chart view. Per-class validation Dice, the EMA foreground Dice and the epoch
+duration are plotted against the epoch for the visible runs; the panel on the left
+controls which runs are drawn.}
+\label{fig:mlflow_charts}
+\end{figure}
+
+Finally, the comparison view (Figure~\ref{fig:mlflow_compare_runs}) takes an explicit
+selection of runs and confronts them field by field. Its most useful control is the
+\textit{show diff only} toggle, which hides every parameter shared by all the selected
+runs and leaves exactly the ones that differ. Applied to a supposedly controlled
+ablation this is an audit: if anything other than the intended factor appears in the
+list, the comparison is confounded. The parallel coordinates plot on top of it relates
+those differing parameters to the resulting metric.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter3/mlflow_compare_runs.png}
+\caption{Comparison of four runs of the same architecture and fold that differ only in
+the trainer class. The \textit{show diff only} toggle reduces the parameter table to the
+three fields that actually differ, confirming that the ablation is controlled --- note
+that the GPU model is one of them, an uncontrolled factor detected precisely by this
+view.}
+\label{fig:mlflow_compare_runs}
+\end{figure}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+% ══════════════════════════════════════════════════════════════════════════════
+\subsection{Fixed Configuration}
+\label{subsec:fixed_config}
+Every experiment described in the following chapter changes \textit{one} factor at a time. Sometimes we consider the possibility of multi-factorial relationships and in those cases we test multiple factors at the same time, but in those cases we do paired experiments ($f_1 \times f_2$ where $f_1$ and $f_2$ are the set of possible values for each independent factor).
+
+Everything listed in Table~\ref{tab:fixed_config} is held constant across most of the experiments unless the experiment is precisely the one that is testing that specific factor or stated otherwise. This way we can attribute a difference in the metrics to the factor being changed.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Framework            & nn-unet v2 (fork of \textcite{MICDKFZPanther2026}) \\
+Configuration        & \texttt{3d\_fullres} \\
+Architecture         & Residual Encoder U-Net L size (24gb of v-ram budget) \\
+Features per stage   & 32, 64, 128, 256, 320, 320 (and 320 in the 7-stage plans) \\
+Encoder stages       & 6 \footnote{Except for a few isotropic spacing and cropped datasets configurations where nn-unet decided to use 7 instead.}\\
+Batch size           & 2 \\
+Optimizer            & SGD, Nesterov momentum $0.99$ \\
+Loss function         & Dice + cross entropy\\
+Learning rate        & $1 \cdot 10^{-2}$ if from scratch, $1 \cdot 10^{-3}$ if fine-tuning \\
+Weight decay         & $3 \cdot 10^{-5}$ (linear) \\
+Deep supervision     & Enabled (with exponentially decaying weights by stage)\\
+Epoch definition     & 250 iterations \\
+Cropping Preprocessing & $0$\,HU crop \\
+Intensity normalisation & \texttt{CTNormalization} (see below) \\
+Foreground oversampling & $33\%$, in theory $50\%$ in practice due to the batch size 2 \\
+Sliding window       & $50\%$ patch overlap, Gaussian weighting \\
+Cross-validation     & Stratified 4-fold, 66 train / 22 validation \\
+Test time augmentation & Mirroring on all axes (or in-plane axes for anisotropic datasets) \\
+Postprocessing        & Largest connected component of tumor. \\
+Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note that even if 48 where available we never used more than 24}, $4 \times$ Nvidia Titan RTX (24\,GB) \\
+\bottomrule
+\end{tabular}
+\caption{Settings held constant across all the experiments. Each experiment of the following chapter modifies only the factor it studies and inherits everything else from this table.}
+\label{tab:fixed_config}
+\end{table}
+
+\subsubsection{Intensity Normalisation}
+CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
+
+In our case we use the proposed normalisation technique proposed by nn-uent \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalizing over the hole dataset (rather than per case) as follows:
+\begin{enumerate}
+    \item Compute the intensity distribution of foreground voxels.
+    \item Clip every volume to the $0.5$ and $99.5$ percentiles of that distribution.
+    \item Finally apply Z-score normalisation (substract the global foreground mean and divide by it standard deviation).
+\end{enumerate}
+For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
+
+Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
+
+Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
+
+\subsubsection{Patch Sampling and Inference}
+During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
+
+That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
+
+At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlaped windows are combined with a Gaussian weighting. This way we give more relevance to the preditions that are closer to the center, where the network has more context available and therefore makes better predictions.
+
+\subsection{Baseline}
+Two reference results act as the baseline against which everything else is compared. Both are trained from randomly initialised weights on the original uncropped dataset (DS001), at the median spacing, with the default augmentation suite, the default Dice + cross entropy loss and the default learning rate schedule:
+\begin{enumerate}
+    \item Plain convolutional U-Net, the original nn-unet architecture, with its default configuration.
+    \item \textcite{lopezAnalisisAvanzadoImagenes} best model results (Attention U-Net).
+\end{enumerate}
+Both were trained for 250 and for 1000 epochs, which additionally gives us the training length comparison on a configuration that starts from scratch.
+
+\subsection{Summary of the Experiments}
+Table~\ref{tab:experiment_summary} lists a summary of all the experiments done and explained during the following chapter.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{3.5cm}p{5.4cm}>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Factor studied} & \textbf{Levels compared} & \textbf{Datasets} \\
+\midrule
+Architecture        & Plain U-Net, ResEnc-M, ResEnc-L                        & DS001, DS004 \\
+Field of view       & None, $-500$\,HU, $0$\,HU, label crop                  & DS001--DS004 \\
+Spacing             & Median, isotropic $1\times1\times1$\,mm                & DS001--DS004 \\
+Data augmentation   & Default, DA5, DA5ord0, DA5Segord0                      & DS001, DS002, DS004 \\
+Initialisation      & Random, pretrained                                     & DS001, DS004 \\
+Learning rate       & PolyLR, PolyLR + warmup                                & DS004 \\
+Loss function       & Dice+CE, Dice+TopK10, Focal Tversky                    & DS004 \\
+Tumour oversampling & Default, weight 3, weight 5                            & DS004 \\
+Training length     & 250, 1000 epochs                                       & DS001, DS004 \\
+Checkpoint          & Best, last                                             & All \\
+Connected component & 7 label combinations                                   & DS004 \\
+Test time augment.  & Off, mirroring                                         & DS004 \\
+Ensembles           & 2 folds, 4 folds, heterogeneous 8 folds                & DS004 \\
+Spacing routing     & Threshold sweep, oracle                                & DS004 \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the experiments performed. Each row varies a single factor while inheriting the rest of the configuration from Table~\ref{tab:fixed_config}.}
+\label{tab:experiment_summary}
+\end{table}
+
+% TODO (flagged during review): the isotropic plans use 7 encoder stages while the
+% pretrained checkpoint provides 6. The training logs of the DS001/DS002 isotropic runs
+% record "202 key(s) missing" (encoder.stages.6) plus "41 key(s) have shape mismatch"
+% (decoder.stages.1), all randomly initialised. This partially confounds the
+% isotropic-vs-median comparison whenever pretrained weights are used, and should be
+% stated explicitly in the Spacing section.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Evaluation}
+\label{sec:evaluation}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Metrics}
+
+Five metrics are reported per foreground class and per experiment:
+
+\begin{description}
+    \item[Dice Similarity Coefficient (DSC).] Harmonic mean of precision and
+        recall on the binary mask, ranging from 0 to 1.
+        The primary metric for inter-experiment comparison, consistent with
+        prior work on pancreatic segmentation.
+
+    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] Fraction of predicted
+        surface points within 5\,mm of the ground-truth surface and vice versa.
+        More informative than DSC for thin structures such as vessels.
+
+    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The 95th percentile
+        of surface-to-surface distances in mm.
+        Penalises large spatial outliers while being robust to annotation noise.
+
+    \item[Mean Average Surface Distance (MASD).] Symmetric mean of average
+        surface distances in both directions, complementing Dice with a
+        spatial measure.
+
+    \item[Volume RMSE (VolRMSE).] Root mean square error of predicted vs
+        ground-truth label volume in mm$^3$, relevant for tumour burden
+        estimation in treatment planning.
+\end{description}
+
+\subsection{About the test set dilema}
+One of the main challenges of this thesis has been the test set. Which is a proof that we are working with real data.
+
+The test set was previosly set by \textcite{lopezAnalisisAvanzadoImagenes}. The criteria to use it a test set was mostly fortuitous: the Hospital provided a batch of 28 cases when the project was already pretty advanced, consequently, using it in the training set would have required to re-train most of the models.
+
+The 28 extra cases, unlike the original 89 cases, did not include any annotations about the characteristics of the cases (difficulty, type of tumor or contrast phase). Thus, we could not verify wether this test set is representative of the clinical reality neither of the training set, and with a somewhat reduced cohort of 28 cases, that worry was not negligible.
+
+% Probablemente poner en discusion y analisis, no lo sé bien
+Indeed, the results as we will see in the next chapter, proved that that concern was justified:
+\begin{itemize}
+    \item There is a significantly less variance between inter-folds results\footnote{To make the validation against test results comparisons we used last checkpoint instead of the best one, as it would have been obviously biased.} versus folds-test results, the results are almost systematically worse in the test set.
+    \item In the test set, some settings that are mostly empirically proven to be better by the state of the art (tested of multiple competitions, huge and heterogeneous datasets, etc.) performed worse than expected while in the validation set they performed as expected.
+    \item A case by case analysis showed that most of the performance differences in the test set were explained by some particularly difficult cases. Failing miserably or slightly on those cases (ie classifing some far away region as tumor vs. just not seing the tumor) could drive most of the metrics differences rather than a general trend. This is probably due to the tumor's relevance on the metrics plus limited cohort size.
+    \item To find whether the number PDAC cases is close to the expected, I analyzed case by case the tumor's voxels HU values. This way we can tell the proportion of hypoenhancing tumors (which is the main characteristic of PDAC cases). I found that there was an abnormal amount of non-Hypoenhancing cases, which could led us think that there was a higher proportion of rarer and therefore harder (as there is less training data) tumors compared to the clinical reality and training set.\footnote{Note that the conclusions are just orientative. There are fewer cases of isoattenuating PDACs and the methodology of the analysis has significant flaws.}
+\end{itemize}
+% specify which empirically proven of the state of the art and show a chart or something
+% NOTE: the hypoenhancing comparison is now Figure~\ref{fig:hypoenhancing} below, but it
+% MEASURES THE OPPOSITE of what the bullet above claims: the test cohort has MORE
+% hypoenhancing tumours (71%) than the training one (62%), not fewer. Most of that shift
+% is explained by brighter parenchyma (a contrast-phase effect), not by darker tumours.
+% The bullet above needs rewriting to match. The third column ("clinical reality") is not
+% included because no reference for the expected proportion of hypoattenuating PDAC is
+% currently in the bibliography.  % TODO cite
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=11.6cm,height=6.2cm,ymin=-80,ymax=175,
+  xmin=0.4,xmax=3.6,xtick={1,2,3},
+  xticklabels={Tumour,Parenchyma,Contrast},
+  ylabel={Hounsfield Units}, ymajorgrids, grid style={draw=black!12},
+  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
+  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
+  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
+\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
+\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
+\draw[black!45,dashed] (axis cs:0.4,0) -- (axis cs:3.6,0);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.66,62.4) rectangle (axis cs:0.9800000000000001,97.9);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.66,82.4) -- (axis cs:0.9800000000000001,82.4);
+\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,97.9) -- (axis cs:0.8200000000000001,151.1) (axis cs:0.7400000000000001,151.1) -- (axis cs:0.9,151.1);
+\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,62.4) -- (axis cs:0.8200000000000001,27.0) (axis cs:0.7400000000000001,27.0) -- (axis cs:0.9,27.0);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,63.8) rectangle (axis cs:1.3399999999999999,101.3);
+\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,73.9) -- (axis cs:1.3399999999999999,73.9);
+\draw[mybrown!70!black] (axis cs:1.18,101.3) -- (axis cs:1.18,139.9) (axis cs:1.0999999999999999,139.9) -- (axis cs:1.26,139.9);
+\draw[mybrown!70!black] (axis cs:1.18,63.8) -- (axis cs:1.18,35.6) (axis cs:1.0999999999999999,35.6) -- (axis cs:1.26,35.6);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6600000000000001,69.6) rectangle (axis cs:1.98,102.4);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6600000000000001,82.9) -- (axis cs:1.98,82.9);
+\draw[DarkBlue!70!black] (axis cs:1.82,102.4) -- (axis cs:1.82,151.6) (axis cs:1.74,151.6) -- (axis cs:1.9000000000000001,151.6);
+\draw[DarkBlue!70!black] (axis cs:1.82,69.6) -- (axis cs:1.82,20.4) (axis cs:1.74,20.4) -- (axis cs:1.9000000000000001,20.4);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,79.6) rectangle (axis cs:2.3400000000000003,107.1);
+\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,97.3) -- (axis cs:2.3400000000000003,97.3);
+\draw[mybrown!70!black] (axis cs:2.18,107.1) -- (axis cs:2.18,148.5) (axis cs:2.1,148.5) -- (axis cs:2.2600000000000002,148.5);
+\draw[mybrown!70!black] (axis cs:2.18,79.6) -- (axis cs:2.18,51.9) (axis cs:2.1,51.9) -- (axis cs:2.2600000000000002,51.9);
+\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.6599999999999997,-25.0) rectangle (axis cs:2.98,21.5);
+\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.6599999999999997,-11.1) -- (axis cs:2.98,-11.1);
+\draw[DarkBlue!70!black] (axis cs:2.82,21.5) -- (axis cs:2.82,91.3) (axis cs:2.7399999999999998,91.3) -- (axis cs:2.9,91.3);
+\draw[DarkBlue!70!black] (axis cs:2.82,-25.0) -- (axis cs:2.82,-93.4) (axis cs:2.7399999999999998,-93.4) -- (axis cs:2.9,-93.4);
+\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,-34.1) rectangle (axis cs:3.3400000000000003,1.9);
+\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,-17.9) -- (axis cs:3.3400000000000003,-17.9);
+\draw[mybrown!70!black] (axis cs:3.18,1.9) -- (axis cs:3.18,44.1) (axis cs:3.1,44.1) -- (axis cs:3.2600000000000002,44.1);
+\draw[mybrown!70!black] (axis cs:3.18,-34.1) -- (axis cs:3.18,-69.0) (axis cs:3.1,-69.0) -- (axis cs:3.2600000000000002,-69.0);
+\node[anchor=west,font=\scriptsize\itshape,text=black!60] at (axis cs:0.5,-14) {hypoenhancing side};
+\end{axis}\end{tikzpicture}
+\caption{Enhancement analysis of the tumours, comparing the training and the test cohorts.
+The three groups are the mean intensity of the tumour, the mean intensity of the
+surrounding parenchyma, and their difference. A tumour is called \textit{hypoenhancing}
+when it is darker than the parenchyma around it, that is, when the third group falls below
+the dashed line. This
+is the classical radiological signature of a PDAC.\\
+Measured this way the test cohort is \textit{not} poorer in hypoenhancing tumours but
+richer: $71\%$ of its cases fall below zero against $62\%$ in training, and its median
+contrast is $-17.9$\,HU against $-11.1$.\\
+The first two groups show why this comparison has to be read carefully. Most of the shift
+does not come from the tumours being darker ($-8.5$\,HU of difference in the median) but
+from the parenchyma being brighter ($+14.4$\,HU), which is an effect of the acquisition and
+contrast protocol rather than of the tumour itself. Since the contrast phase of the test
+cases was not annotated, the two causes cannot be separated with the data available.}
+\label{fig:hypoenhancing}
+\end{figure}
+% attach some kind of visualization showing how the most difficult cases drive most of the differences
+% attach table showing inter-fold and folds-test set variance
+\paragraph{Why not changing it?} Given this set of problems anyone would recommend using other test set. Probably the ideal alternative would have been doing a homogeneus train and test set using the original 89 cases plus the extra 28, and stratifing with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another altervative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that make me refrain me from those options, at least as \textit{alternatives} rather than additions:
+\begin{enumerate}
+    \item In response to independent dataset option: the goal of this thesis is obtaining a model that achieve the best possible performance for the hospital that provided the data. \textit{We are not seeking generalisation}, at least not in the broadest sense. The distribution that we are trying to model is not the general ''pancreatic cancer CT scan segmentation'' but ''Hospital San Cecilio radiologists segmentations of the CT scans produced by their machines''. Note that they are mutually exclusive as long as for us, a model that performs well in scans produced by \textit{any} machine is worse than one that performs flawlessly in \textit{our} machine but horribly in any other. Therefore, the evaluation methodology \textit{should reflect this preference} and a external independent dataset does not.
+    \item In response to the re-distributed train-test split. It would have being technically ideally, but doing so would not have let us compare Alvaro's results. That comparison is an essential part of this thesis as we are building on his work and he did a significant amount of valuable experiments \textit{on the exact same problem}. Modifing a significant part of the evaluation without re-doing the experiments would invalidate almost any performance difference claim. This is specially true if we take into account that the performance gains between models are usually very small (<5\%) when comparing already state-of-the-art settings and given the high variability characteristic of the original test set.
+    \item The extra 28 cases might be somewhat unbalanced, slightly harder, and proner to variability, but the difference is still bearable. The results, even with more variability and some unexected results, clearly correlate with validation. High performance gains in validation are reflected in test.
+    \item Having a slightly unbalanced and harder test set, even if not representative of the underlying distribution, might be a \textit{valid and even possitive} evaluation strategy as long as we conceive it as \textit{evaluating the model behavor against a subset of harder unknown cases produced by the same distribution} (like a worst case scenario) rather than a simulation of the real distribution like usual test sets do. This is specially relevant in the context of pancreatic cancer, where sensitivity (performing decently even in the most difficult cases) is way more relevant than precission: A highly sensitive model can perform reliable screenings without supervision which would save radiologist a lot of time (the main goal), and spend the extra time refining the segmentation if needed for treatments like surgery.
+    \item And finally, a maybe more controversial statement: Having a proper test set is not \textit{so} relevant. The decissions regarding architecture selection, preprocessing settings, hyperparameters election etc. Are not (and should never be) taken by the test results but by the evaluation results. The test results are only relevant in the final analysis stage, where we validate wether your choosen model has actually generalized using unknown data from ideally, the same distribution. Having a non-representative test set leads to an unreliable evaluation of the final model performance (which indeed we can diagnose like we did before comparing with a proper validation set), but does ot invalidate the model and more importantly, the model selection methodology.
+\end{enumerate}
+
+
+
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Planification}
+\label{sec:planification}
+% ══════════════════════════════════════════════════════════════════════════════
+
+% TODO: review the phase boundaries and the hour/cost estimates below. The phases were
+% reconstructed from the repository history (first commit 2025-07-09, last 2026-08-23);
+% the effort figures are approximations and should be adjusted to the real dedication.
+
+\subsection{Working Methodology}
+
+The project was carried out iteratively rather than in a single waterfall pass. Each
+iteration follows the same loop: formulate a hypothesis about one factor of the
+pipeline, express it as a configuration file, launch it on the cluster, evaluate it
+against the fixed baseline, and either adopt the change or discard it. The
+experimental setup described in Section~\ref{sec:experimental_setup} is precisely what
+makes those iterations comparable to each other.
+
+Two practical constraints shaped the schedule more than anything else. First, a single
+training run takes on the order of a day of exclusive GPU time, so the number of
+experiments that fit in the calendar is bounded by the cluster queue and not by the
+time needed to design them; the work therefore had to be planned so that the queue was
+never empty while analysis and writing progressed in parallel. Second, the experiments
+are not independent: the result of one iteration decides the base configuration of the
+next one, which forces a mostly sequential ordering of the factors studied in
+Chapter~\ref{chap:methodology} and explains why the ablations follow the order of the
+processing pipeline (preprocessing, architecture, optimisation, post-processing).
+
+Version control was used as the actual planning instrument: the code, the experiment
+definitions, the tracking database and the manuscript live in the same repository, so
+every result can be traced back to the exact configuration that produced it.
+
+\subsection{Temporal Planning}
+
+The work spans from July 2025, when the topic was defined and the bibliographic review
+started, to September 2026. Table~\ref{tab:planification_phases} lists the phases and
+Figure~\ref{fig:gantt} shows how they overlap in time. Note that the first phase runs at
+a much lower intensity than the rest, as it was carried out in parallel with the
+remaining coursework of the degree, while the experimentation phases concentrate most of
+the dedication.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.8cm}p{6.6cm}p{3.1cm}c}
+\toprule
+& \textbf{Phase} & \textbf{Period} & \textbf{Est. hours} \\
+\midrule
+P1 & Problem definition and bibliographic review           & Jul 2025 -- Mar 2026 & 90 \\
+P2 & Data preparation and first training pipeline          & Mar 2026 -- Apr 2026 & 80 \\
+P3 & Migration to the nn-unet fork and experiment wrapper  & Apr 2026 -- May 2026 & 100 \\
+P4 & Core experimentation: preprocessing, architecture and optimisation & May 2026 -- Jul 2026 & 150 \\
+P5 & Post-processing, ensembles and uncertainty quantification & Jul 2026 -- Aug 2026 & 110 \\
+P6 & Results analysis and writing of the manuscript        & Jul 2026 -- Sep 2026 & 120 \\
+\midrule
+\multicolumn{3}{l}{\textbf{Total}} & \textbf{650} \\
+\bottomrule
+\end{tabular}
+\caption{Phases of the project. The periods were reconstructed from the repository
+history and the hours are an estimation of the effective dedication, which is far from
+uniform: P1 overlaps with the last courses of the degree while P4 and P5 concentrate the
+experimental work.}
+\label{tab:planification_phases}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.62cm, y=0.62cm, font=\small]
+% month grid
+\foreach \m in {0,...,15} { \draw[black!12] (\m,0.35) -- (\m,-6.5); }
+\draw[black!45] (0,0.35) -- (15,0.35);
+\draw[black!45] (0,-6.5) -- (15,-6.5);
+% month labels
+\foreach \m/\lab in {0/J,1/A,2/S,3/O,4/N,5/D,6/J,7/F,8/M,9/A,10/M,11/J,12/J,13/A,14/S}
+  { \node[font=\scriptsize, text=black!70, anchor=south] at (\m+0.5,0.42) {\lab}; }
+% year labels
+\node[font=\scriptsize\itshape, text=black!60, anchor=south] at (3,1.15) {2025};
+\node[font=\scriptsize\itshape, text=black!60, anchor=south] at (10.5,1.15) {2026};
+\draw[black!30] (6,0.35) -- (6,1.35);
+% bars
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (0,-0.32) rectangle (9,-0.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-0.55) {P1 Review and problem definition};
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (8,-1.32) rectangle (10,-1.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-1.55) {P2 Data and first pipeline};
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (9,-2.32) rectangle (11,-2.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-2.55) {P3 nn-unet fork and wrapper};
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (10,-3.32) rectangle (13,-3.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-3.55) {P4 Core experimentation};
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (12,-4.32) rectangle (14,-4.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-4.55) {P5 Ensembles and uncertainty};
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (12,-5.32) rectangle (15,-5.78);
+\node[anchor=east, font=\scriptsize] at (-0.2,-5.55) {P6 Analysis and writing};
+\end{tikzpicture}
+\caption{Gantt diagram of the project. Months are labelled by their initial, from July
+2025 to September 2026. The blue phases correspond to the preparatory work and the
+brown ones to the experimentation and analysis, which overlap because the cluster runs
+unattended while the previous batch of results is being analysed and written.}
+\label{fig:gantt}
+\end{figure}
+
+\subsection{Resources and Cost Estimation}
+
+The material resources of the project are essentially the ones already described in this
+chapter: the computing cluster of the University of Granada
+(Section~\ref{sec:computational_resources}) and the private dataset provided by the
+Hospital Universitario Clínico San Cecilio (Section~\ref{sec:dataset}). All the
+software used is free and open source (Python, PyTorch, nn-unet, MLflow, pixi, \LaTeX),
+so its cost is zero.
+
+Table~\ref{tab:planification_cost} estimates what the project would have cost if it had
+been carried out under a commercial contract. The human cost assumes the rate of a
+junior machine-learning engineer, and the hardware cost is the amortisation of the
+GPU nodes over the fraction of time they were occupied by this project, not their
+purchase price.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Concept} & \textbf{Quantity} & \textbf{Unit cost} & \textbf{Total} \\
+\midrule
+Engineering work            & 650\,h  & 20\,\texteuro/h   & 13\,000\,\texteuro \\
+Supervision                 & 40\,h   & 45\,\texteuro/h   & 1\,800\,\texteuro \\
+GPU cluster (amortisation)  & 1\,500\,h & 0.90\,\texteuro/h & 1\,350\,\texteuro \\
+Workstation (amortisation)  & 14 months & 25\,\texteuro/month & 350\,\texteuro \\
+Software licences           & ---     & ---           & 0\,\texteuro \\
+\midrule
+\textbf{Total}              &         &               & \textbf{16\,500\,\texteuro} \\
+\bottomrule
+\end{tabular}
+\caption{Estimated cost of the project. The dataset is not included because it was
+provided by the hospital as part of an ongoing collaboration, and the software is free
+in all cases.}
+\label{tab:planification_cost}
+\end{table}

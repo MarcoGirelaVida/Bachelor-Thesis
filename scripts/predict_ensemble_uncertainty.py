@@ -33,10 +33,13 @@ Outputs per case (cropped to the Median-ensemble predicted-foreground bbox+margi
        entropy_median  H(median-ensemble mean)              total unc. of the winner
        lc_median       1 - max_c median-ensemble mean       least confidence (winner)
        bald_median     H(med_mean) - mean_fold H(p_fold)    Median fold disagreement
+       entropy_iso     H(iso-ensemble mean)                 total unc. of the ISO family
+       lc_iso          1 - max_c iso-ensemble mean          least confidence (ISO)
        bald_iso        same for the ISO ensemble            ISO fold disagreement
        intermodel_jsd  JSD(median_mean || iso_mean)/log2    spacing disagreement [0,1]
        intermodel_var  max_c Var over {median_mean, iso_mean}  spacing disagreement (var)
        + bbox (z0,z1,y0,y1,x0,x1) + orig_shape (z,y,x)
+       with --save_members, also member_segs uint8 [8,z,y,x] + member_names
   <case>.nii.gz         uint8 Median-ensemble argmax  (FULL size, geometry anchor)
   <case>_iso.nii.gz     uint8 ISO-ensemble argmax     (FULL size, for disagreement viz)
 
@@ -70,6 +73,8 @@ from nnunetv2.inference.export_prediction import (
 from nnunetv2.utilities.helpers import empty_cache
 
 EPS = 1e-12
+# Segmentation classes (background = 0 omitted): tumor is the clinically hard one.
+CLASS_NAMES = {1: "pancreas", 2: "tumor", 3: "veins", 4: "arteries"}
 
 
 # ── small scalar-map helpers (natural log, normalized to [0,1] by log C) ────────
@@ -77,6 +82,15 @@ def entropy(prob, axis=0):
     p = np.clip(prob, EPS, 1.0)
     h = -(p * np.log(p)).sum(axis=axis)
     return (h / np.log(prob.shape[axis])).astype(np.float32)
+
+
+def binary_entropy(p):
+    """Binary (one-vs-rest) Shannon entropy of a single class-probability map,
+    normalized to [0,1] by log 2. High where p≈0.5 (model unsure whether this
+    voxel IS the class) — the class-specific analogue of predictive entropy."""
+    pc = np.clip(p, EPS, 1.0 - EPS)
+    h = -(pc * np.log(pc) + (1 - pc) * np.log(1 - pc))
+    return (h / np.log(2.0)).astype(np.float32)
 
 
 def jsd(p, q, axis=0):
@@ -135,15 +149,26 @@ def make_predictor(model_dir, folds, checkpoint, device):
 
 
 @torch.inference_mode()
-def family_mean_and_entropy(predictor, data, properties):
+def family_mean_and_entropy(predictor, data, properties, keep_member_segs=False):
     """Run every fold of one family on the preprocessed `data`, export each fold's
-    softmax to ORIGINAL geometry, and return (mean_prob [C,*], mean_fold_entropy
-    [*]). Mirrors nnUNetPredictor.predict_logits_from_preprocessed_data but keeps
-    the per-fold reductions instead of only the averaged logits."""
+    softmax to ORIGINAL geometry, and return
+        (mean_prob [C,*], mean_fold_entropy [*], mean_prob_sq [C,*], member_segs).
+    Mirrors nnUNetPredictor.predict_logits_from_preprocessed_data but keeps the
+    per-fold reductions instead of only the averaged logits. The extra
+    mean_prob_sq = E_fold[p_c^2] lets us form per-class member variance downstream
+    (Var_c = E[p_c^2] - E[p_c]^2), which is what a tumor-specific epistemic map
+    needs — impossible from the foreground-reduced scalars alone.
+
+    `keep_member_segs` additionally returns each fold's own argmax [n_folds, *].
+    Only the family MEANS are otherwise kept, which makes a per-member (rather
+    than per-family) oracle impossible after the fact — the individual folds are
+    exactly the granularity a "which of the 8 models is right here" analysis
+    needs, and uint8 argmaps cost far less than 8 float softmaxes."""
     from nnunetv2.utilities.helpers import empty_cache as _ec
-    from torch.nn.parallel import DataParallel  # noqa: F401  (only for isinstance safety)
     sum_prob = None
+    sum_prob_sq = None
     sum_ent = None
+    member_segs = [] if keep_member_segs else None
     n = len(predictor.list_of_parameters)
     for params in predictor.list_of_parameters:
         net = predictor.network
@@ -157,15 +182,19 @@ def family_mean_and_entropy(predictor, data, properties):
             predictor.label_manager, properties, return_probabilities=True)
         probs = probs.astype(np.float32)          # [C, *orig]
         del logits
+        if keep_member_segs:
+            member_segs.append(probs.argmax(axis=0).astype(np.uint8))
         if sum_prob is None:
             sum_prob = probs.copy()
+            sum_prob_sq = probs * probs
             sum_ent = entropy(probs, axis=0)
         else:
             sum_prob += probs
+            sum_prob_sq += probs * probs
             sum_ent += entropy(probs, axis=0)
         del probs
         _ec(predictor.device)
-    return sum_prob / n, (sum_ent / n).astype(np.float32)
+    return sum_prob / n, (sum_ent / n).astype(np.float32), sum_prob_sq / n, member_segs
 
 
 def main():
@@ -178,6 +207,9 @@ def main():
     ap.add_argument("--output_dir", required=True)
     ap.add_argument("--crop_margin", type=int, default=32)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--save_members", action="store_true",
+                    help="also store each individual fold's argmax (uint8 [8,z,y,x]) so a "
+                         "PER-MEMBER oracle is possible, not just per-family")
     args = ap.parse_args()
 
     device = torch.device(args.device)
@@ -211,8 +243,10 @@ def main():
         assert case == os.path.basename(pi["ofile"]), "iterator order mismatch"
         print(f"\n[ens-unc] {case}  ({len(args.folds)} folds × 2 families, mirror TTA)")
 
-        med_mean, med_ent = family_mean_and_entropy(pred_med, get_data(pm), pm["data_properties"])
-        iso_mean, iso_ent = family_mean_and_entropy(pred_iso, get_data(pi), pi["data_properties"])
+        med_mean, med_ent, med_sq, med_segs = family_mean_and_entropy(
+            pred_med, get_data(pm), pm["data_properties"], args.save_members)
+        iso_mean, iso_ent, iso_sq, iso_segs = family_mean_and_entropy(
+            pred_iso, get_data(pi), pi["data_properties"], args.save_members)
 
         # ── derive scalar maps (full original geometry) ─────────────────────────
         grand_mean = 0.5 * (med_mean + iso_mean)          # 8-member mean (4+4, equal weight)
@@ -222,12 +256,42 @@ def main():
         entropy_median = entropy(med_mean, axis=0)
         lc_median = (1.0 - med_mean.max(axis=0)).astype(np.float32)
         bald_median = np.clip(entropy_median - med_ent, 0.0, None).astype(np.float32)
-        bald_iso = np.clip(entropy(iso_mean, axis=0) - iso_ent, 0.0, None).astype(np.float32)
+        # ISO's own consensus uncertainty. Earlier runs saved only `bald_iso`,
+        # from which H(iso_mean) cannot be recovered (the subtracted mean per-fold
+        # entropy was never stored) — so no symmetric "which family is more
+        # confident here" rule was computable. Store both halves this time.
+        entropy_iso = entropy(iso_mean, axis=0)
+        lc_iso = (1.0 - iso_mean.max(axis=0)).astype(np.float32)
+        bald_iso = np.clip(entropy_iso - iso_ent, 0.0, None).astype(np.float32)
         intermodel_jsd = jsd(med_mean, iso_mean, axis=0)
         intermodel_var = fg_max_var_between(med_mean, iso_mean)
 
         seg_med = med_mean.argmax(axis=0).astype(np.uint8)
         seg_iso = iso_mean.argmax(axis=0).astype(np.uint8)
+
+        # ── PER-CLASS uncertainty (foreground classes 1..4) ─────────────────────
+        # 1=pancreas 2=tumor 3=veins 4=arteries. Per class we keep only the two
+        # ORTHOGONAL axes that proved useful in the fg-reduced study — one-vs-rest
+        # so tumor uncertainty is never masked by vessels:
+        #   binent_<cls>  binary entropy of the grand-ensemble class prob (consensus)
+        #   epi_<cls>     8-member variance of the class prob (epistemic disagreement)
+        #                 Var_c = E_member[p_c^2] - E_member[p_c]^2 via the moment
+        #                 sums, averaged over the 8 members as 0.5*(median + iso).
+        # The between-model (spacing) signal is dropped: the fg-reduced study showed
+        # it is redundant with ensemble disagreement, so we don't carry it here.
+        grand_sq = 0.5 * (med_sq + iso_sq)                # E_member[p_c^2]
+        grand_var = np.clip(grand_sq - grand_mean * grand_mean, 0.0, None)  # [C,*]
+        # `prob_tumor` is the GRAND (8-member) tumor probability. The exported
+        # segmentation, however, is the Median-only argmax, so any post-hoc rule
+        # that re-thresholds `prob_tumor` against that seg silently mixes the two
+        # families. Save the family-specific tumor probabilities too, so such a
+        # rule can be stated consistently within one family.
+        per_class = {"prob_tumor": grand_mean[2].astype(np.float32),
+                     "prob_tumor_median": med_mean[2].astype(np.float32),
+                     "prob_tumor_iso": iso_mean[2].astype(np.float32)}
+        for cls, name in CLASS_NAMES.items():
+            per_class[f"binent_{name}"] = binary_entropy(grand_mean[cls])
+            per_class[f"epi_{name}"] = grand_var[cls].astype(np.float32)
 
         # ── crop to Median predicted-fg bbox + margin ───────────────────────────
         orig_shape = np.asarray(seg_med.shape, dtype=np.int32)
@@ -237,11 +301,20 @@ def main():
         maps = dict(
             entropy_grand=entropy_grand, aleatoric=aleatoric, epistemic=epistemic,
             entropy_median=entropy_median, lc_median=lc_median, bald_median=bald_median,
+            entropy_iso=entropy_iso, lc_iso=lc_iso,
             bald_iso=bald_iso, intermodel_jsd=intermodel_jsd, intermodel_var=intermodel_var,
+            **per_class,
         )
+        extra = {}
+        if args.save_members:
+            # [n_members, z, y, x] uint8 argmax, ordered Median folds then ISO folds.
+            extra["member_segs"] = np.stack(
+                [crop_zyx(s, bbox) for s in (med_segs + iso_segs)]).astype(np.uint8)
+            extra["member_names"] = np.asarray(
+                [f"median_f{f}" for f in args.folds] + [f"iso_f{f}" for f in args.folds])
         np.savez_compressed(
             os.path.join(args.output_dir, f"{case}_ensmaps.npz"),
-            bbox=np.asarray(bbox, np.int32), orig_shape=orig_shape,
+            bbox=np.asarray(bbox, np.int32), orig_shape=orig_shape, **extra,
             **{k: crop_zyx(v, bbox).astype(np.float16) for k, v in maps.items()})
         write_nii(seg_med, os.path.join(args.output_dir, f"{case}.nii.gz"), ref_img)
         write_nii(seg_iso, os.path.join(args.output_dir, f"{case}_iso.nii.gz"), ref_img)

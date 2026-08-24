@@ -36,6 +36,28 @@ def load_pretrained_weights(network, fname, verbose=False):
     if isinstance(mod, OptimizedModule):
         mod = mod._orig_mod
 
+    # Opt-in input-channel expansion. Networks that widen the CT input (e.g. the
+    # multi-window trainers, which feed identity + extra HU windows) set this flag in
+    # their build_network_architecture. Their stem differs from a 1-channel checkpoint
+    # ONLY in the conv's input-channel dimension, so it is surgically transferable
+    # rather than skippable: the pretrained kernel goes on channel 0 (which those
+    # trainers define as the identity channel) and the added channels start at ZERO.
+    # The network is then numerically identical to the pretrained one at step 0.
+    # Inert for every other trainer -- the attribute simply is not set.
+    expand_input = bool(getattr(mod, '_nnunet_expand_input_from_1ch', False))
+
+    # Opt-in full transfer for a SAME-TASK continuation. Both default skips exist for
+    # cross-task pretraining: 'stem' because the first layer often does not fit, and
+    # '.seg_layers.' because the label set differs. When a trainer continues on the same
+    # dataset with the same labels, keeping a random stem and a random output head
+    # discards most of what makes the checkpoint worth starting from. Dropping the skips
+    # is safe: anything whose shape genuinely differs still falls through to the
+    # warn-and-reinitialise path below (or, for a 1 -> N input widening, to the
+    # expansion path).
+    if bool(getattr(mod, '_nnunet_same_task_continuation', False)) or expand_input:
+        skip_strings_in_pretrained = [s for s in skip_strings_in_pretrained
+                                      if s not in ('stem', '.seg_layers.')]
+
     model_dict = mod.state_dict()
     # Warn (don't assert) for missing keys or shape mismatches — allows partial weight transfer
     # when architectures differ (e.g. different number of stages between pretrained and fine-tuned model).
@@ -46,6 +68,22 @@ def load_pretrained_weights(network, fname, verbose=False):
                 missing_keys.append(key)
             elif model_dict[key].shape != pretrained_dict[key].shape:
                 shape_mismatch_keys.append(key)
+    expanded_dict = {}
+    if expand_input:
+        for key in list(shape_mismatch_keys):
+            ms, ps = model_dict[key].shape, pretrained_dict[key].shape
+            # only a 5D conv kernel differing purely in the input-channel dim, 1 -> N
+            if (len(ms) == 5 and len(ps) == 5 and ps[1] == 1 and ms[1] > 1
+                    and ms[0] == ps[0] and tuple(ms[2:]) == tuple(ps[2:])):
+                w = torch.zeros(ms, dtype=pretrained_dict[key].dtype)
+                w[:, :1] = pretrained_dict[key]
+                expanded_dict[key] = w
+                shape_mismatch_keys.remove(key)
+        if expanded_dict:
+            print(f"[MultiWindow] expanded {len(expanded_dict)} input-conv kernel(s) 1 -> "
+                  f"{model_dict[next(iter(expanded_dict))].shape[1]} channels "
+                  f"(pretrained kernel on ch0, added channels zero-initialised)")
+
     if missing_keys:
         print(f"[WARNING] {len(missing_keys)} key(s) missing in pretrained weights — "
               f"will be randomly initialized: {missing_keys[:5]}{'...' if len(missing_keys) > 5 else ''}")
@@ -60,6 +98,7 @@ def load_pretrained_weights(network, fname, verbose=False):
                        and all([i not in k for i in skip_strings_in_pretrained])}
 
     model_dict.update(pretrained_dict)
+    model_dict.update(expanded_dict)
 
     print("################### Loading pretrained weights from file ", fname, '###################')
     if verbose:
