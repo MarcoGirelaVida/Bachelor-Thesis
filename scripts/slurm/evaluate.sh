@@ -43,6 +43,15 @@ CKPT_NAME="${CKPT_NAME/checkpoint_/}"
 CKPT_NAME="${CKPT_NAME/.pth/}"
 RUN_TAG="DS${DATASET_ID}__${TRAINER}__${PLANS}__${CONFIG}__f${FOLD}__${CKPT_NAME}"
 
+# Must match infer.sh: a TTA-off run lives in its own predictions dir and gets its
+# own MLflow run, so it never clobbers the TTA-on numbers for the same checkpoint.
+RUN_SUFFIX=""
+if [[ "${DISABLE_TTA:-0}" == "1" ]]; then
+    RUN_TAG="${RUN_TAG}__nott"
+    RUN_SUFFIX="nott"
+fi
+
+
 PRED_TEST="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/test"
 PRED_TRAIN="${PROJECT_ROOT}/experiments/nnunet/predictions/${RUN_TAG}/train"
 
@@ -89,6 +98,7 @@ ${PIXI} run python scripts/evaluate_and_upload.py \
     --plans          "${PLANS}" \
     --checkpoint     "${CKPT_NAME}" \
     --dataset_name   "${DATASET_NAME}" \
+    --run_suffix     "${RUN_SUFFIX}" \
     "${EVAL_EXTRA_FLAGS[@]}"
 
 echo ""

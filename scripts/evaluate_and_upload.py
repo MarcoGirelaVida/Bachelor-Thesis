@@ -231,6 +231,11 @@ def main() -> None:
                         help="Skip MLflow upload (dry-run mode).")
     parser.add_argument("--fresh_run",  action="store_true",
                         help="Create a new MLflow run instead of resuming from .mlflow_run_id.")
+    parser.add_argument("--run_suffix", default="",
+                        help="Optional discriminator appended to a fresh run's name and "
+                             "logged as the 'run_suffix' tag. Used for inference-variant "
+                             "evaluations (e.g. 'nott' = TTA disabled) so they get their "
+                             "own run instead of overwriting the canonical one.")
     parser.add_argument("--dataset_name", default=None,
                         help="nnUNet dataset directory name (e.g. Dataset001_PancreasMultilabel). "
                              "Used to locate the fold directory for .mlflow_run_id.")
@@ -438,6 +443,8 @@ def main() -> None:
         # final checkpoint is not name-identical to the best-checkpoint run.
         if args.checkpoint not in ("best", "checkpoint_best"):
             run_name += f"__{args.checkpoint}"
+        if args.run_suffix:
+            run_name += f"__{args.run_suffix}"
         ctx = mlflow.start_run(run_name=run_name)
         print(f"\n[4/4] Creating fresh MLflow run in experiment '{exp_name}'...")
     else:
@@ -477,6 +484,8 @@ def main() -> None:
             "checkpoint": args.checkpoint,
             "dataset":    args.dataset_name or "",
         }
+        if args.run_suffix:
+            tags["run_suffix"] = args.run_suffix
 
         # Measured architecture + split provenance (the enrichment the rebuild added).
         # evaluate runs after training, so the checkpoint exists here.
@@ -498,10 +507,19 @@ def main() -> None:
         mlflow.log_artifacts(str(eval_out_dir), artifact_path="eval")
         print(f"  Artifacts uploaded from {eval_out_dir}")
 
+        # Adopt the fresh run as the fold's canonical run ONLY if the fold has no
+        # pointer yet (the case --fresh_run was added for: training predating the
+        # persistent-run-id mechanism). If a pointer already exists it belongs to the
+        # real training run, and an inference-variant eval (final checkpoint, TTA off,
+        # ...) must not hijack it — several such variants share one fold dir, so the
+        # last one to finish would otherwise silently own the fold.
         if args.fresh_run:
-            new_run_id = active_run.info.run_id
-            run_id_file.write_text(new_run_id)
-            print(f"  .mlflow_run_id updated: {run_id_file}")
+            if run_id_file.exists():
+                print(f"  .mlflow_run_id left untouched (fold already owned by "
+                      f"{run_id_file.read_text().strip()})")
+            else:
+                run_id_file.write_text(active_run.info.run_id)
+                print(f"  .mlflow_run_id updated: {run_id_file}")
 
     print(f"\n[OK] Done. MLflow run: {active_run.info.run_id}")
     print(f"     View with: pixi run mlflow ui --backend-store-uri {PROJECT_ROOT}/experiments/mlruns")

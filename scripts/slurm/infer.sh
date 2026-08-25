@@ -11,6 +11,8 @@
 #
 # Both use --save_probabilities (saves .npz softmax outputs alongside .nii.gz).
 # TTA (test-time augmentation via mirroring) is enabled by default in nnU-Net.
+# Set DISABLE_TTA=1 in a config to turn it off; the run tag then gains a __nott
+# suffix so the TTA-off predictions live beside, not on top of, the TTA-on ones.
 #
 # Postprocessing (Step 3): keep-largest connected component for the labels in
 # POSTPROCESS_LABELS (config-overridable, default "2" = tumor). Validated on ds004:
@@ -53,6 +55,18 @@ CKPT_NAME="$(basename "${CHECKPOINT}")"
 CKPT_NAME="${CKPT_NAME/checkpoint_/}"
 CKPT_NAME="${CKPT_NAME/.pth/}"
 RUN_TAG="DS${DATASET_ID}__${TRAINER}__${PLANS}__${CONFIG}__f${FOLD}__${CKPT_NAME}"
+
+# ── Optional: disable test-time augmentation ─────────────────────────────────
+# nnU-Net mirrors along every spatial axis at predict time (8x forward passes)
+# unless told otherwise. Set DISABLE_TTA=1 in a config to measure what that buys.
+# The tag gets a __nott suffix so a TTA-off run writes to its OWN predictions dir
+# and can never overwrite the TTA-on results of the same checkpoint.
+TTA_FLAGS=()
+if [[ "${DISABLE_TTA:-0}" == "1" ]]; then
+    TTA_FLAGS+=(--disable_tta)
+    RUN_TAG="${RUN_TAG}__nott"
+fi
+
 
 # Input: raw images 
 # Check whether the user indicated a custom input directory (e.g. for inference on new data). If not, use the default nnU-Net raw data structure.
@@ -102,7 +116,8 @@ ${PIXI} run nnUNetv2_predict \
     -p  "${PLANS}" \
     -f  "${FOLD}" \
     -chk "${CHECKPOINT}" \
-    --save_probabilities
+    --save_probabilities \
+    "${TTA_FLAGS[@]}"
 
 echo "  Test predictions → ${OUTPUT_TEST}"
 
@@ -119,7 +134,8 @@ ${PIXI} run nnUNetv2_predict \
     -p  "${PLANS}" \
     -f  "${FOLD}" \
     -chk "${CHECKPOINT}" \
-    --save_probabilities
+    --save_probabilities \
+    "${TTA_FLAGS[@]}"
 
 echo "  Train predictions → ${OUTPUT_TRAIN}"
 
