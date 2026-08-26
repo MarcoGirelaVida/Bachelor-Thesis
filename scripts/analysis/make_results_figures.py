@@ -291,9 +291,7 @@ def fig_stages(P, figdir):
     D = pd.DataFrame({"Median\n6 stages": arm(P, MED, folds),
                       "1 mm iso\n6 stages": arm(P, ISO6, folds),
                       "1 mm iso\n7 stages": arm(P, ISO, folds)})
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 4.3),
-                             gridspec_kw={"width_ratios": [1, 1.25]})
-    ax = axes[0]
+    fig, ax = plt.subplots(figsize=(6.2, 4.2))
     m, sd = D.mean(), D.std()
     ax.bar(range(3), m, color=[NAVY, GREEN, BROWN], alpha=.75, width=.62,
            edgecolor="#333333", lw=.7)
@@ -306,13 +304,6 @@ def fig_stages(P, figdir):
     ax.set_ylabel("Tumour Dice (test)"); ax.set_ylim(0, .75)
     ax.grid(axis="x", visible=False)
 
-    ax = axes[1]
-    for case in D.index:
-        ax.plot([0, 1, 2], D.loc[case], color=GRAY, lw=.7, alpha=.55, marker="o", ms=2.6)
-    ax.plot([0, 1, 2], m, color=NAVY, lw=2.4, marker="o", ms=7, zorder=5, label="mean")
-    ax.set_xticks(range(3)); ax.set_xticklabels(D.columns, fontsize=9.5)
-    ax.set_ylabel("Tumour Dice (test)"); ax.set_xlim(-.35, 2.35)
-    ax.legend(fontsize=9); ax.grid(axis="x", visible=False)
     fig.savefig(figdir / "fig_stage_mismatch.png")
     plt.close(fig)
     print("\n=== FIG 2 stage mismatch (folds 0-1) ===")

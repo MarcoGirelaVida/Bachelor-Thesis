@@ -1,0 +1,50 @@
+{
+  "subset": "trainval_type_adc",
+  "note": "Fold 1 val filtered to type=ADC (12 cases, unbiased).",
+  "n_cases": 12,
+  "foreground_mean": {
+    "mean_dice": 0.8156626642605539,
+    "mean_nsd5": 0.9327924394959546,
+    "mean_hd95": 10.218193881538786,
+    "mean_masd": 1.4518518065275197,
+    "volume_rmse": 6964.324496590403
+  },
+  "per_class": {
+    "1": {
+      "mean_dice": 0.8669692502525327,
+      "mean_nsd5": 0.9644909809827108,
+      "mean_hd95": 12.094953951603374,
+      "mean_masd": 1.1735857178268179,
+      "volume_rmse": 7648.8166242141915,
+      "n_cases": 12,
+      "n_valid": 12
+    },
+    "2": {
+      "mean_dice": 0.645865454321673,
+      "mean_nsd5": 0.8737548730802581,
+      "mean_hd95": 8.597542304288908,
+      "mean_masd": 2.135550836917749,
+      "volume_rmse": 8274.298959991218,
+      "n_cases": 12,
+      "n_valid": 12
+    },
+    "3": {
+      "mean_dice": 0.8946668938212324,
+      "mean_nsd5": 0.961536683796441,
+      "mean_hd95": 6.086571685255641,
+      "mean_masd": 0.7819396174408153,
+      "volume_rmse": 3448.0087602631284,
+      "n_cases": 12,
+      "n_valid": 12
+    },
+    "4": {
+      "mean_dice": 0.8551490586467776,
+      "mean_nsd5": 0.9313872201244083,
+      "mean_hd95": 14.093707585007222,
+      "mean_masd": 1.716331053924696,
+      "volume_rmse": 8486.173641893074,
+      "n_cases": 12,
+      "n_valid": 12
+    }
+  }
+}

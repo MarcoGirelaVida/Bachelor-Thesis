@@ -89,6 +89,9 @@ def main() -> None:
         m = measure_checkpoint(ckpt_path)
         log = m["log"]
         is_dicefocal = "DiceFocal" in trainer
+        # NOTE: this is a heuristic and it is WRONG for the from-scratch baselines
+        # (they are logged as pretrained=true). The ground truth is PRETRAINED_WEIGHTS
+        # in the run's config/*.sh; do not use this param to select runs.
         pretrained = not is_dicefocal
 
         split_tags = resolve_split_tags(fold_dir, fold)

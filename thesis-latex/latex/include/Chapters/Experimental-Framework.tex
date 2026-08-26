@@ -683,30 +683,100 @@ Spacing routing     & Threshold sweep, oracle                                & D
 
 \subsection{Metrics}
 
-Five metrics are reported per foreground class and per experiment:
+Five metrics are reported per foreground class and per experiment. Throughout,
+$G$ and $P$ denote the ground-truth and predicted voxel sets, $\partial G$ and
+$\partial P$ their surfaces, $A(\cdot)$ a surface area, and
+$d(x,S)=\min_{y\in S}\lVert x-y\rVert$ the distance from a point to a surface.
+All surface quantities are weighted by the area of each surface element rather
+than counted per voxel.
 
 \begin{description}
-    \item[Dice Similarity Coefficient (DSC).] Harmonic mean of precision and
-        recall on the binary mask, ranging from 0 to 1.
-        The primary metric for inter-experiment comparison, consistent with
-        prior work on pancreatic segmentation.
+    \item[Dice Similarity Coefficient (DSC).] The volumetric overlap of the two
+        masks,
+        \[
+            \mathrm{DSC}=\frac{2\,|G\cap P|}{|G|+|P|}
+                        =\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} .
+        \]
+        It answers ``how much of the two masks coincide''. Two properties matter
+        for reading this thesis. It is \emph{relative to scale}: the same
+        one-millimetre boundary error costs far more on a $1$\,ml lesion than on
+        a $50$\,ml one, so a low DSC does not by itself mean a badly drawn
+        boundary. And it is insensitive to \emph{where} the disagreement is: a
+        prediction that is uniformly too small and one that is displaced can
+        score the same. It is the primary metric for inter-experiment comparison,
+        consistent with prior work on pancreatic segmentation.
 
-    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] Fraction of predicted
-        surface points within 5\,mm of the ground-truth surface and vice versa.
-        More informative than DSC for thin structures such as vessels.
+    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] The fraction of the two
+        surfaces that lie within a tolerance $\tau$ of each other,
+        \[
+            \mathrm{NSD}_\tau=
+            \frac{A\!\left(\{x\in\partial G: d(x,\partial P)\le\tau\}\right)+
+                  A\!\left(\{x\in\partial P: d(x,\partial G)\le\tau\}\right)}
+                 {A(\partial G)+A(\partial P)},\qquad \tau=5\,\text{mm}.
+        \]
+        The intuition is ``what fraction of the contour would a radiologist not
+        bother to redraw'', with $\tau$ standing for the disagreement they would
+        consider clinically irrelevant. Because $\tau$ is an absolute distance,
+        NSD$_\tau$ is \emph{not} relative to scale: one could find a small lesion
+        whose surface is everywhere within $5$\,mm of the annotation --- so
+        NSD$_5$ is near $1$ --- while its DSC is poor simply because the object is
+        small. The two together therefore separate ``the boundary is wrong'' from
+        ``the object is small''. The price is that NSD$_\tau$ saturates when the
+        structure is itself only a few $\tau$ across, so it is most informative on
+        the larger lesions and on thin structures such as the vessels.
 
-    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The 95th percentile
-        of surface-to-surface distances in mm.
-        Penalises large spatial outliers while being robust to annotation noise.
+    \item[Mean Average Surface Distance (MASD).] The mean distance between the
+        two surfaces, symmetrised,
+        \[
+            \mathrm{MASD}=\tfrac{1}{2}
+            \left(\bar d(\partial G\!\to\!\partial P)+\bar d(\partial P\!\to\!\partial G)\right),
+            \qquad
+            \bar d(S\!\to\!S')=\frac{1}{A(S)}\int_{S} d(x,S')\,\mathrm{d}A .
+        \]
+        It answers ``on average, how far apart are the two contours''. Being a
+        plain mean it has no threshold to choose, and it is the metric that
+        responds to a small offset spread over the whole surface --- a prediction
+        systematically one voxel inside the annotation everywhere.
 
-    \item[Mean Average Surface Distance (MASD).] Symmetric mean of average
-        surface distances in both directions, complementing Dice with a
-        spatial measure.
+    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The tail of the same
+        distance distribution,
+        \[
+            \mathrm{HD}_{95}=\max\Big(
+              Q_{95}\{d(x,\partial P): x\in\partial G\},\;
+              Q_{95}\{d(x,\partial G): x\in\partial P\}\Big),
+        \]
+        with $Q_{95}$ the area-weighted $95$th percentile. It answers ``how bad is
+        the worst part of the boundary'', and discarding the top $5\%$ is what
+        makes it robust to a few mislabelled voxels in the annotation. That
+        robustness is also its blind spot: a spurious component placed far from
+        the organ contributes only a small fraction of the surface, so a
+        sufficiently small one can hide inside the $5\%$ that is thrown away,
+        where MASD would still register it. MASD and HD$_{95}$ are thus the mean
+        and the tail of the same quantity, and are reported together for that
+        reason.
 
-    \item[Volume RMSE (VolRMSE).] Root mean square error of predicted vs
-        ground-truth label volume in mm$^3$, relevant for tumour burden
-        estimation in treatment planning.
+    \item[Volume RMSE (VolRMSE).] The error of the volume itself, aggregated over
+        the $N$ cases of a subset,
+        \[
+            \mathrm{VolRMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(V^{P}_{i}-V^{G}_{i}\right)^{2}},
+        \]
+        with $V$ in mm$^3$. It answers ``how wrong is the number a clinician would
+        read off the mask'', which is the quantity that matters for tumour burden
+        estimation and treatment planning. It is deliberately blind to
+        \emph{where} that volume sits --- a displaced but correctly-sized
+        prediction scores perfectly --- and it is the only one of the five that
+        reacts to a systematic scale bias. One could imagine a configuration with
+        a high DSC and a low HD$_{95}$ that nonetheless reports two thirds of the
+        true tumour burden on every case; none of the other four metrics would
+        show it.
 \end{description}
+
+The five are kept rather than reduced to overlap plus a distance because they fail
+in different directions: DSC and NSD$_5$ disagree when a structure is small,
+MASD and HD$_{95}$ disagree when an error is concentrated rather than spread, and
+VolRMSE is the only one that sees a bias in the predicted amount of tissue.
+Reporting the full suite also keeps our numbers directly comparable with the
+PANTHER challenge, which uses it.
 
 \subsection{About the test set dilema}
 One of the main challenges of this thesis has been the test set. Which is a proof that we are working with real data.
