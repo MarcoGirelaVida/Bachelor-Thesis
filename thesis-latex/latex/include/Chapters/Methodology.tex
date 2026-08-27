@@ -12,6 +12,7 @@
 % (the data, the setup and the evaluation protocol live in the Experimental Framework chapter)
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Data Augmentation Variants}
+\label{sec:meth_aug}
 In order to answer which data augmentation pipeline is more beneficial. We tested the following suites:
 \subsection{Default nn-unet suite for 3D Isotropic Data}
 One dataset is considered isotropic if the obtained patch lengh of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch lengh.
@@ -57,6 +58,7 @@ These are three variants of the DA5 suite that modify the interpolation strategi
 As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using nearest neighbour interpolations reduce boundaries artifacts which leads to a better boundary detection (lower values in the distance metrics like hausdorff distance and mean average surface distance). While on the other hand, bicubic interpolations produce more realistic transformations, which leads to a more realistic anatomical understanding and therefore better results in the volume metrics (dice, surface dice).
 \section{Preprocessing}
 \subsection{Volumes Cropping}
+\label{sec:meth_crop}
 \subsubsection{Background}
 One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximatelly -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
 \subsubsection{Motivation, Hypothesis}
@@ -128,6 +130,7 @@ DS003 (Label crop)      & 100x168x227 &  3.9 & $6.8\times$                      
 \label{tab:cropping_volumes}
 \end{table}
 \subsection{Spacing}
+\label{sec:meth_spacing}
 \subsubsection{Background and Motivation}
 What makes a dataset anisotropic or isotropic in practice is not so much the spacing or size of the volume, but rather wether the network sees, approximately, the same ammount of anatomical context in each axis. If a patch has the same size in each axis, but the spacing is too different, the network will see a disproportionatelly ammount of broad context in one axis and a lot of narrow context in the others.
 
@@ -186,11 +189,12 @@ DS004 (Crop, $0$\,HU)   & 1.02x0.81x0.81 &  96x224x320  & 1x1x1 & 112x256x256 \\
 Aditionally, we also tested the effect of using isotropic and anisotropic spacing in the pretrained weights configuration, to see if the pretrained weights are more sensitive perform worse when they use a spacing where the network was not trained on.
 
 \section{Network Architecture}
+\label{sec:meth_arch}
 
 \subsubsection{Background}
 % Explain ResEncUNetL vs default nnUNetPlans.
 
-Nn-unet proved that the architecture is a secondary factor compared to a proper overall configuration. Nevertheless, over years some architectures have been proven to be better than others independently of the configuration, amount of data and other factors.
+Every architecture discussed in this section descends from the same one: the U-Net of \textcite{ronnebergerUNetConvolutionalNetworks2015}, an encoder--decoder with skip connections between the two paths, which remains the backbone of essentially all competitive medical segmentation pipelines a decade later. Nn-unet proved that the architecture is a secondary factor compared to a proper overall configuration --- its own network is that original U-Net, changed only in the ways its configuration rules dictate. Nevertheless, over years some architectures have been proven to be better than others independently of the configuration, amount of data and other factors.
 
 The current state-of-the-art architecture for pancreatic cancer segmentation is the \emph{Residual Encoder U-Net Large} (\texttt{nnUNetResEncUNetLPlans}), a larger architecture with residual connections in the encoder introduced by \textcite{isenseeAttemptBeating3D2019a}, tested extensively by \textcite{isenseeNnUNetRevisitedCall2024} and adopted by the winning solution of the PANTHER challenge.
 
@@ -249,6 +253,7 @@ nnU-Net framework, and \emph{A3DS} denotes methods run through Auto3DSeg.}
 
 \subsubsection{} 
 \section{Pretraining and Finetunning}
+\label{sec:meth_pretrain}
 The most relevant factor that can affect the performance of a deep learning model is the amount of information it has seen during training. Specifically for pancreatic cancer segmentation, due to the heterogeneity of the tumors, complex borders and the low contrast they have with the surrounding tissue, seeing more cases is crucial.
 
 The goal of this project is still maximizing the performance of the segmentation pipeline specifically for the Hospital San Cecilio's radiology department. Nevertheless, the anatomical knowledge, relationships and characteristics of the tumors are independendent of the machine that acquired the images, the contrast phase, the patient or the hospital. Therefore, we can use any other dataset that contains pancreatic cancer cases to pretrain our model and then finetune it with our specific dataset so it performs better there.
@@ -300,6 +305,7 @@ In the case of the randomly initialized weights, we used the default learning ra
 Both configurations where tested with the same base settings (see Section~\ref{sec:experimental_setup}) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
 \section{Optimization Loop}
 \subsection{Learning Rate Scheduler}
+\label{sec:meth_lr}
 \subsubsection{Background}
 By default, nn-unet uses plain stochastic gradient descent (with Nesterov momentum $ = 0.99$, weight decay $= 3\cdot10^{-5}$, initial learning rate $= 10^{-2}$) and polynomial decay scheduler \cite{isenseeNnUNetSelfconfiguringMethod2021}.
 
@@ -397,6 +403,7 @@ Note that this comparison was only done with pretrained models. The runs startin
 \label{fig:lr_schedules}
 \end{figure}
 \subsection{Loss Functions}
+\label{sec:meth_loss}
 \subsubsection{Background}
 By default, nn-unet uses as training loss function the combination with equal weights of two other loss functions:
 \begin{enumerate}
@@ -406,7 +413,7 @@ By default, nn-unet uses as training loss function the combination with equal we
 
 The combination of both terms is motivated because each one provide different properties that are beneficial:
 \begin{itemize}
-    \item \textbf{Dice} it was pressented in the paper \textcite{VNetFullyConvolutional}. It is also one of the main evaluation metrics. It is computed per class and normalized by the size of the class, so a small structure counts as much as a big one. The problem is that its gradient is usually unstable when the classes are unbalanced inside the batch.
+    \item \textbf{Dice} it was pressented in the paper \textcite{milletariVNetFullyConvolutional2016}. It is also one of the main evaluation metrics. It is computed per class and normalized by the size of the class, so a small structure counts as much as a big one. The problem is that its gradient is usually unstable when the classes are unbalanced inside the batch.
     \item \textbf{Cross entropy} is computed per voxel. The main benefit it that it provides a smooth, well behaved gradient everywhere. Although is not a good target metric, as every voxel weighs the same, so the most common classes dominate the average.
 \end{itemize}
 \[ \mathcal{L}_{\mathrm{Dice}} = -\frac{1}{|C|} \sum_{c \in C}
@@ -497,6 +504,7 @@ During his experiments, \textcite{lopezAnalisisAvanzadoImagenes} used pacient ea
 
 Regarding training time, we used two different training times 250 and 1000 epochs. In both cases an epoch is defined as 250 forward passes. 250 epochs, even if suboptimal and not always convergent if starting from scratch, is usually enough for the model to reach a good performance that let us compare substantially different configurations. 1000 epochs is the recommended amount by nn-unet and is almost always enough for convergence in ''average'' datasets and architectures. In our case, we used 250 for exploratory experiments with weights randomly initiallize and all the configurations that used pretrained weights. On the other hand, we used 1000 for already mature configurations that started from scratch.
 \section{Postprocessing}
+\label{sec:meth_post}
 After training the models, a new question arises: How can we get the best possible performance from the trained models?. To answer this question we did a series of postprocessing experiments that are described in the following subsections:
 \subsection{Checkpoint Selection}
 \subsubsection{Background}

@@ -64,6 +64,24 @@ that the reader can tell a difference in the typical case from a difference in t
 tail. For the distance metrics the gap between the two is far larger still, and
 Section~\ref{ssec:res_islands} is about exactly that.
 
+The \textbf{h} column is the training cost of one fold, in GPU hours. It is not
+raw wall-clock: several early runs stopped short of their epoch budget, so what is
+reported is the measured mean duration of one epoch multiplied by the number of
+epochs the configuration was meant to run. Otherwise the arm that simply ran least
+would look like the cheapest one. Three caveats come with it:
+
+\begin{itemize}
+    \item It is comparable \emph{within} a table, not across the whole chapter.
+        The cluster is shared and heterogeneous, and the card used was not
+        recorded for the earliest runs.
+    \item For most configurations the four folds agree to within $5\%$. The
+        exception is the isotropic seven-stage plan, whose folds differ by up to
+        a factor of two purely from contention on the node.
+    \item Rows that only change what happens at inference time --- post-processing,
+        test-time augmentation, routing --- reuse an already trained checkpoint and
+        add no training cost, so those tables carry no \textbf{h} column.
+\end{itemize}
+
 Three conventions apply everywhere:
 
 \begin{itemize}
@@ -128,16 +146,16 @@ that difference (Section~\ref{ssec:res_spacing}).}
 
 \begin{table}[htbp]
 \centering\small\setlength{\tabcolsep}{4pt}
-\begin{tabular}{l cc cccc}
+\begin{tabular}{l c cc cccc}
 \toprule
-\textbf{Setting} & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
+\textbf{Setting} & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
 \midrule
-Plain U-Net, median, $1000$ ep.        & 0.481 & 0.548 & 0.628 & 126.41 & 133.38 & 0.848 \\
-Plain U-Net, iso, $1000$ ep.           & 0.447 & 0.495 & 0.611 & 106.27 & 113.76 & \textbf{0.850} \\
-Plain U-Net ($24$\,GB re-plan), median & 0.485 & 0.500 & 0.670 & 54.47 & 65.31 & 0.846 \\
-Plain U-Net ($24$\,GB re-plan), iso    & \textbf{0.531} & \textbf{0.555} & \textbf{0.706} & \textbf{28.91} & \textbf{42.52} & 0.847 \\
-ResEnc-L, median                       & 0.492 & 0.537 & 0.664 & 79.00 & 86.06 & 0.846 \\
-ResEnc-L, iso                          & 0.497 & 0.542 & 0.642 & 126.38 & 132.59 & 0.844 \\
+Plain U-Net, median, $1000$ ep.        & $100.9$ & 0.481 & 0.548 & 0.628 & 126.41 & 133.38 & 0.848 \\
+Plain U-Net, iso, $1000$ ep.           & $30.9$ & 0.447 & 0.495 & 0.611 & 106.27 & 113.76 & \textbf{0.850} \\
+Plain U-Net ($24$\,GB re-plan), median & $20.3$ & 0.485 & 0.500 & 0.670 & 54.47 & 65.31 & 0.846 \\
+Plain U-Net ($24$\,GB re-plan), iso    & $73.1$ & \textbf{0.531} & \textbf{0.555} & \textbf{0.706} & \textbf{28.91} & \textbf{42.52} & 0.847 \\
+ResEnc-L, median                       & $22.0$ & 0.492 & 0.537 & 0.664 & 79.00 & 86.06 & 0.846 \\
+ResEnc-L, iso                          & $79.7$ & 0.497 & 0.542 & 0.642 & 126.38 & 132.59 & 0.844 \\
 \bottomrule
 \end{tabular}
 \caption{The six from-scratch baselines on the $28$ test cases: uncropped DS001,
@@ -184,16 +202,16 @@ millimetres, which is not the boundary-precision statement it looks like
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{l c cc cccc}
+\begin{tabular}{l cc cc cccc}
 \toprule
-\textbf{Setting} & \textbf{MVox} & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
+\textbf{Setting} & \textbf{MVox} & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
 \midrule
-DS001 --- no crop                        & 26.3 & 0.514 & 0.596 & 0.708 & 32.23 & 40.26 & 0.848 \\
-DS002 --- crop at $-500$\,HU             & 14.6 & 0.540 & 0.588 & 0.744 & 30.43 & 46.40 & \textbf{0.850} \\
-DS003 --- label crop, full-image score   & 3.9 & 0.568 & 0.596 & 0.719 & 13.41 & 74.85 & 0.738 \\
-DS003 --- label crop, scored in the crop & 3.9 & \textbf{0.603} & --- & \textbf{0.779} & \textbf{4.89} & \textbf{17.66} & 0.846 \\
+DS001 --- no crop                        & 26.3 & $166.8$ & 0.514 & 0.596 & 0.708 & 32.23 & 40.26 & 0.848 \\
+DS002 --- crop at $-500$\,HU             & 14.6 & $169.2$ & 0.540 & 0.588 & 0.744 & 30.43 & 46.40 & \textbf{0.850} \\
+DS003 --- label crop, full-image score   & 3.9 & $119.7$ & 0.568 & 0.596 & 0.719 & 13.41 & 74.85 & 0.738 \\
+DS003 --- label crop, scored in the crop & 3.9 & $119.7$ & \textbf{0.603} & --- & \textbf{0.779} & \textbf{4.89} & \textbf{17.66} & 0.846 \\
 \midrule
-DS004 --- crop at $0$\,HU$^{\dagger}$    & 12.0 & 0.587 & \textbf{0.667} & 0.768 & 10.87 & 21.83 & 0.845 \\
+DS004 --- crop at $0$\,HU$^{\dagger}$    & 12.0 & $35.4$ & 0.587 & \textbf{0.667} & 0.768 & 10.87 & 21.83 & 0.845 \\
 \bottomrule
 \end{tabular}
 \caption{Field of view. The first four rows share one fixed recipe (pretrained
@@ -224,6 +242,15 @@ Cropping the air away with a threshold at $-500$\,HU buys $+0.026$ tumour Dice a
 no cost to any other class, and cuts the mean volume from $26.3$ to $14.6$
 megavoxels. This is the only variant of the three that is deployable as it stands.
 
+What it does \emph{not} buy is training time. DS001 and DS002 cost the same
+$167$ and $169$ GPU hours per fold despite the second holding $44\%$ fewer
+voxels, because nn-unet trains on a fixed number of patches of a fixed size per
+epoch, and the re-planner gave both datasets the same $112{\times}256{\times}256$
+patch. Cropping only becomes cheaper when it changes the patch geometry, which is
+what happens with the much more aggressive label crop of DS003
+($128{\times}160{\times}192$, $120$ hours). The saving from cropping is in storage
+and preprocessing, not in the GPU.
+
 DS004 pushes the same idea one step further: the threshold moves to $0$\,HU, which
 also removes the subcutaneous fat, and the mean volume falls to $12.0$ megavoxels.
 Its closest available run reaches $0.587$ tumour Dice, above DS002's $0.540$ and in
@@ -253,18 +280,18 @@ crop at inference would need the labels.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-\multicolumn{10}{l}{\emph{(a) as originally designed}} \\
-Isotropic $1$\,mm ($7$ stages) & 4 & 0.530 & 0.566 & 0.729 & 27.41 & 35.00 & 0.842 & --- & --- \\
-Median spacing ($6$ stages)    & 4 & \textbf{0.620} & \textbf{0.674} & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & \textbf{0.846} & $+0.090$ & \textbf{0.003} \\
+\multicolumn{11}{l}{\emph{(a) as originally designed}} \\
+Isotropic $1$\,mm ($7$ stages) & 4 & $25.4$ & 0.530 & 0.566 & 0.729 & 27.41 & 35.00 & 0.842 & --- & --- \\
+Median spacing ($6$ stages)    & 4 & $21.8$ & \textbf{0.620} & \textbf{0.674} & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & \textbf{0.846} & $+0.090$ & \textbf{0.003} \\
 \midrule
-\multicolumn{10}{l}{\emph{(b) with the encoder depth controlled}} \\
-Isotropic $1$\,mm, $7$ stages  & 2 & 0.491 & 0.478 & 0.689 & 33.52 & 42.59 & 0.842 & --- & --- \\
-Isotropic $1$\,mm, $6$ stages  & 2 & \textbf{0.620} & \textbf{0.699} & 0.791 & 28.40 & 33.54 & 0.847 & $+0.128$ & \textbf{0.001} \\
-Median spacing, $6$ stages     & 2 & 0.613 & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & $+0.121$ & \textbf{0.003} \\
+\multicolumn{11}{l}{\emph{(b) with the encoder depth controlled}} \\
+Isotropic $1$\,mm, $7$ stages  & 2 & $27.6$ & 0.491 & 0.478 & 0.689 & 33.52 & 42.59 & 0.842 & --- & --- \\
+Isotropic $1$\,mm, $6$ stages  & 2 & $23.3$ & \textbf{0.620} & \textbf{0.699} & 0.791 & 28.40 & 33.54 & 0.847 & $+0.128$ & \textbf{0.001} \\
+Median spacing, $6$ stages     & 2 & $21.8$ & 0.613 & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & $+0.121$ & \textbf{0.003} \\
 \bottomrule
 \end{tabular}
 \caption{Spacing, before and after controlling for encoder depth. Block~(a) is the
@@ -322,12 +349,12 @@ partially randomly-initialised encoder'', not as ``isotropic spacing''.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-ResEnc-M ($64{\times}160{\times}224$) & 4 & 0.552 & 0.629 & 0.735 & 30.74 & 36.73 & \textbf{0.847} & --- & --- \\
-ResEnc-L ($96{\times}224{\times}320$) & 4 & \textbf{0.620} & \textbf{0.674} & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & 0.846 & $+0.068$ & 0.066 \\
+ResEnc-M ($64{\times}160{\times}224$) & 4 & $8.9$ & 0.552 & 0.629 & 0.735 & 30.74 & 36.73 & \textbf{0.847} & --- & --- \\
+ResEnc-L ($96{\times}224{\times}320$) & 4 & $21.8$ & \textbf{0.620} & \textbf{0.674} & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & 0.846 & $+0.068$ & 0.066 \\
 \bottomrule
 \end{tabular}
 \caption{Network size, median plan, fine-tuned, four folds. The two arms differ in
@@ -355,21 +382,21 @@ appears once pretraining is in play.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-ResEnc-M, random init., $1000$ ep. & 4 & 0.419 & 0.447 & 0.585 & 79.83 & 87.47 & 0.845 & --- & --- \\
-ResEnc-M, fine-tuned, $250$ ep.    & 4 & \textbf{0.552} & \textbf{0.629} & \textbf{0.735} & \textbf{30.74} & \textbf{36.73} & \textbf{0.847} & $+0.132$ & \textbf{0.001} \\
+ResEnc-M, random init., $1000$ ep. & 4 & $36.9$ & 0.419 & 0.447 & 0.585 & 79.83 & 87.47 & 0.845 & --- & --- \\
+ResEnc-M, fine-tuned, $250$ ep.    & 4 & $8.9$ & \textbf{0.552} & \textbf{0.629} & \textbf{0.735} & \textbf{30.74} & \textbf{36.73} & \textbf{0.847} & $+0.132$ & \textbf{0.001} \\
 \midrule
-ResEnc-L, random init., $1000$ ep. & 1 & 0.487 & 0.519 & 0.694 & 11.22 & 19.13 & 0.845 & --- & --- \\
-ResEnc-L, fine-tuned, $250$ ep.    & 1 & \textbf{0.613} & \textbf{0.699} & \textbf{0.824} & \textbf{2.85} & \textbf{9.75} & \textbf{0.848} & $+0.126$ & \textbf{0.008} \\
+ResEnc-L, random init., $1000$ ep. & 1 & $86.0$ & 0.487 & 0.519 & 0.694 & 11.22 & 19.13 & 0.845 & --- & --- \\
+ResEnc-L, fine-tuned, $250$ ep.    & 1 & $21.2$ & \textbf{0.613} & \textbf{0.699} & \textbf{0.824} & \textbf{2.85} & \textbf{9.75} & \textbf{0.848} & $+0.126$ & \textbf{0.008} \\
 \bottomrule
 \end{tabular}
 \caption{Initialisation, median plan, identical hardware. Each block is
-fold-matched and paired within itself. Per fold the fine-tuned ResEnc-M costs
-$8.8$ GPU hours against $35.4$ for the from-scratch run; the fine-tuned ResEnc-L
-costs $21.6$.}
+fold-matched and paired within itself. The \textbf{h} column makes the second
+argument for pretraining: it buys the accuracy \emph{and} costs four times less,
+because $250$ fine-tuning epochs replace $1000$ from scratch.}
 \label{tab:pretrain}
 \end{table}
 
@@ -407,19 +434,19 @@ the arm where the checkpoint does not fully load.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-\multicolumn{10}{l}{\emph{(a) median plan, checkpoint loads completely}} \\
-Default (3D anisotropic suite) & 2 & 0.613 & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & --- & --- \\
-DA5                            & 2 & \textbf{0.614} & \textbf{0.682} & 0.803 & 14.87 & 22.33 & 0.845 & $+0.001$ & 0.386 \\
-DA5Segord0                     & 2 & 0.593 & 0.677 & 0.766 & 16.97 & 23.53 & 0.844 & $-0.020$ & 0.451 \\
-DA5ord0                        & 2 & 0.581 & 0.658 & 0.751 & 29.37 & 35.38 & 0.845 & $-0.032$ & \textbf{0.026} \\
+\multicolumn{11}{l}{\emph{(a) median plan, checkpoint loads completely}} \\
+Default (3D anisotropic suite) & 2 & $21.8$ & 0.613 & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & --- & --- \\
+DA5                            & 2 & $21.5$ & \textbf{0.614} & \textbf{0.682} & 0.803 & 14.87 & 22.33 & 0.845 & $+0.001$ & 0.386 \\
+DA5Segord0                     & 2 & $21.8$ & 0.593 & 0.677 & 0.766 & 16.97 & 23.53 & 0.844 & $-0.020$ & 0.451 \\
+DA5ord0                        & 2 & $22.2$ & 0.581 & 0.658 & 0.751 & 29.37 & 35.38 & 0.845 & $-0.032$ & \textbf{0.026} \\
 \midrule
-\multicolumn{10}{l}{\emph{(b) isotropic $7$-stage plan, one encoder stage random}} \\
-Default (3D anisotropic suite) & 1 & 0.485 & 0.474 & \textbf{0.726} & \textbf{25.03} & \textbf{35.98} & 0.845 & --- & --- \\
-DA5                            & 1 & \textbf{0.550} & \textbf{0.559} & 0.705 & 40.81 & 52.44 & \textbf{0.845} & $+0.065$ & 0.269 \\
+\multicolumn{11}{l}{\emph{(b) isotropic $7$-stage plan, one encoder stage random}} \\
+Default (3D anisotropic suite) & 1 & $31.9$ & 0.485 & 0.474 & \textbf{0.726} & \textbf{25.03} & \textbf{35.98} & 0.845 & --- & --- \\
+DA5                            & 1 & $26.6$ & \textbf{0.550} & \textbf{0.559} & 0.705 & 40.81 & 52.44 & \textbf{0.845} & $+0.065$ & 0.269 \\
 \bottomrule
 \end{tabular}
 \caption{Augmentation suites, fine-tuned. On four matched folds the default-vs-DA5
@@ -453,25 +480,25 @@ of several factors whose sign is set by whether the transfer is intact.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-\multicolumn{10}{l}{\emph{(a) median plan, default augmentation}} \\
-PolyLR      & 2 & \textbf{0.613} & \textbf{0.676} & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & --- & --- \\
-$+$ warm-up & 2 & 0.546 & 0.655 & 0.718 & 42.01 & 48.48 & 0.844 & $-0.067$ & \textbf{0.012} \\
+\multicolumn{11}{l}{\emph{(a) median plan, default augmentation}} \\
+PolyLR      & 2 & $21.8$ & \textbf{0.613} & \textbf{0.676} & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & --- & --- \\
+$+$ warm-up & 2 & $22.7$ & 0.546 & 0.655 & 0.718 & 42.01 & 48.48 & 0.844 & $-0.067$ & \textbf{0.012} \\
 \midrule
-\multicolumn{10}{l}{\emph{(b) median plan, DA5}} \\
-PolyLR      & 2 & \textbf{0.614} & \textbf{0.682} & \textbf{0.803} & \textbf{14.87} & \textbf{22.33} & \textbf{0.845} & --- & --- \\
-$+$ warm-up & 2 & 0.603 & 0.679 & 0.775 & 24.97 & 33.61 & 0.845 & $-0.011$ & 0.079 \\
+\multicolumn{11}{l}{\emph{(b) median plan, DA5}} \\
+PolyLR      & 2 & $21.5$ & \textbf{0.614} & \textbf{0.682} & \textbf{0.803} & \textbf{14.87} & \textbf{22.33} & \textbf{0.845} & --- & --- \\
+$+$ warm-up & 2 & $22.2$ & 0.603 & 0.679 & 0.775 & 24.97 & 33.61 & 0.845 & $-0.011$ & 0.079 \\
 \midrule
-\multicolumn{10}{l}{\emph{(c) isotropic $7$-stage plan, default augmentation}} \\
-PolyLR      & 1 & 0.485 & 0.474 & 0.726 & 25.03 & \textbf{35.98} & 0.845 & --- & --- \\
-$+$ warm-up & 1 & \textbf{0.566} & \textbf{0.652} & \textbf{0.767} & \textbf{24.51} & 36.66 & \textbf{0.847} & $+0.081$ & 0.124 \\
+\multicolumn{11}{l}{\emph{(c) isotropic $7$-stage plan, default augmentation}} \\
+PolyLR      & 1 & $31.9$ & 0.485 & 0.474 & 0.726 & 25.03 & \textbf{35.98} & 0.845 & --- & --- \\
+$+$ warm-up & 1 & $28.0$ & \textbf{0.566} & \textbf{0.652} & \textbf{0.767} & \textbf{24.51} & 36.66 & \textbf{0.847} & $+0.081$ & 0.124 \\
 \midrule
-\multicolumn{10}{l}{\emph{(d) isotropic $7$-stage plan, DA5}} \\
-PolyLR      & 1 & 0.550 & 0.559 & 0.705 & 40.81 & 52.44 & \textbf{0.845} & --- & --- \\
-$+$ warm-up & 1 & \textbf{0.623} & \textbf{0.687} & \textbf{0.828} & \textbf{4.39} & \textbf{13.87} & 0.844 & $+0.073$ & \textbf{0.044} \\
+\multicolumn{11}{l}{\emph{(d) isotropic $7$-stage plan, DA5}} \\
+PolyLR      & 1 & $26.6$ & 0.550 & 0.559 & 0.705 & 40.81 & 52.44 & \textbf{0.845} & --- & --- \\
+$+$ warm-up & 1 & $26.9$ & \textbf{0.623} & \textbf{0.687} & \textbf{0.828} & \textbf{4.39} & \textbf{13.87} & 0.844 & $+0.073$ & \textbf{0.044} \\
 \bottomrule
 \end{tabular}
 \caption{The $50$-epoch linear warm-up in the four cells of the
@@ -521,13 +548,13 @@ the warm-up recovers most of what the mismatch costs.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-Dice $+$ cross-entropy & 2 & \textbf{0.567} & \textbf{0.666} & \textbf{0.750} & \textbf{16.68} & \textbf{28.74} & 0.844 & --- & --- \\
-Focal Tversky & 2 & 0.531 & 0.602 & 0.715 & 25.16 & 34.39 & 0.832 & $-0.036$ & 0.064 \\
-Dice $+$ Top-K $10$ & 2 & 0.518 & 0.617 & 0.700 & 48.48 & 55.21 & \textbf{0.845} & $-0.049$ & 0.124 \\
+Dice $+$ cross-entropy & 2 & $31.9$ & \textbf{0.567} & \textbf{0.666} & \textbf{0.750} & \textbf{16.68} & \textbf{28.74} & 0.844 & --- & --- \\
+Focal Tversky & 2 & $34.4$ & 0.531 & 0.602 & 0.715 & 25.16 & 34.39 & 0.832 & $-0.036$ & 0.064 \\
+Dice $+$ Top-K $10$ & 2 & $33.4$ & 0.518 & 0.617 & 0.700 & 48.48 & 55.21 & \textbf{0.845} & $-0.049$ & 0.124 \\
 \bottomrule
 \end{tabular}
 \caption{Loss ablation on the isotropic seven-stage plan with DA5 and warm-up ---
@@ -560,17 +587,17 @@ test.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{l c cc ccc c cc}
+\begin{tabular}{l cc cc ccc c cc}
 \toprule
-\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
-\multicolumn{10}{l}{\emph{(a) median plan}} \\
-Default sampling  & 2 & \textbf{0.613} & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & 0.848 & --- & --- \\
-Tumour $\times3$  & 2 & 0.597 & \textbf{0.689} & 0.779 & 7.65 & 14.07 & \textbf{0.848} & $-0.016$ & 0.797 \\
+\multicolumn{11}{l}{\emph{(a) median plan}} \\
+Default sampling  & 2 & $21.8$ & \textbf{0.613} & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & 0.848 & --- & --- \\
+Tumour $\times3$  & 2 & $21.6$ & 0.597 & \textbf{0.689} & 0.779 & 7.65 & 14.07 & \textbf{0.848} & $-0.016$ & 0.797 \\
 \midrule
-\multicolumn{10}{l}{\emph{(b) isotropic $7$-stage plan}} \\
-Default sampling  & 2 & \textbf{0.567} & \textbf{0.666} & \textbf{0.750} & \textbf{16.68} & \textbf{28.74} & 0.844 & --- & --- \\
-Tumour $\times3$  & 2 & 0.539 & 0.599 & 0.717 & 24.21 & 31.52 & \textbf{0.845} & $-0.028$ & 0.249 \\
+\multicolumn{11}{l}{\emph{(b) isotropic $7$-stage plan}} \\
+Default sampling  & 2 & $31.9$ & \textbf{0.567} & \textbf{0.666} & \textbf{0.750} & \textbf{16.68} & \textbf{28.74} & 0.844 & --- & --- \\
+Tumour $\times3$  & 2 & $23.6$ & 0.539 & 0.599 & 0.717 & 24.21 & 31.52 & \textbf{0.845} & $-0.028$ & 0.249 \\
 \bottomrule
 \end{tabular}
 \caption{Raising the tumour's share of the forced-foreground patches from $12.5\%$
@@ -687,7 +714,96 @@ The failures are more informative than the win:
 
 The only rule that survives is the one with the weakest prior and the strongest
 evidence: a single tumour, inside a field of view that always contains the whole
-gland.
+gland. Section~\ref{ssec:res_tta} shows the same spurious components
+being fought one step earlier, at predict time, by averaging over mirrored
+orientations.
+
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{Test-time augmentation}
+\label{ssec:res_tta}
+% ──────────────────────────────────────────────────────────────────────────────
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l c cc ccc c cc}
+\toprule
+\textbf{Setting} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
+\midrule
+Mirroring TTA (default) & 4 & \textbf{0.620} & 0.674 & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & \textbf{0.846} & --- & --- \\
+No TTA                  & 4 & 0.604 & \textbf{0.685} & 0.782 & 13.06 & 19.06 & 0.842 & $-0.016$ & 0.150 \\
+\bottomrule
+\end{tabular}
+\caption{Mirroring test-time augmentation switched off on the selected
+configuration, all four folds. The two arms share the same trained checkpoints
+and differ only in the \texttt{-\/-disable\_tta} flag at predict time; the
+keep-largest-component step of Section~\ref{ssec:res_cc} was applied identically
+to both, which was verified in the inference logs of the four jobs.}
+\label{tab:tta}
+\end{table}
+
+This is the one experiment in the chapter where the mean and the median tell
+opposite stories, and the disagreement is the result.
+
+On the mean, mirroring is worth $+0.016$ Dice --- but at $n=28$ that is not
+significant ($p=0.15$), and on the median case it is worth nothing at all. The
+median Dice is in fact slightly \emph{higher} without TTA ($0.685$ against
+$0.674$) and the median tumour MASD is unchanged ($1.87$ against $1.91$\,mm).
+Whatever mirroring is doing, it is not sharpening the boundary of a case that was
+already segmented correctly.
+
+The entire gap sits in the tail. Over the $28$ test cases predicted by each of the
+$4$ folds --- $112$ predictions per arm, which are of course not $112$ independent
+observations --- the counts are:
+
+\begin{itemize}
+    \item \textbf{Tumour missed completely} (Dice exactly $0$): $5$ with
+        mirroring, $10$ without.
+    \item \textbf{Tumour MASD above $20$\,mm}: $2$ with mirroring, $7$ without;
+        above $50$\,mm, $0$ against $2$.
+\end{itemize}
+
+The two worst are worth quoting because of their size. On fold $1$,
+\texttt{rtum094} has a tumour MASD of $3.0$\,mm with mirroring and $593$\,mm
+without; \texttt{rtum095}, on the same fold, goes from $1.4$\,mm to $420$\,mm.
+
+Those numbers say what the failure is. Only the largest tumour component survives
+post-processing, so a MASD of $593$\,mm is not a badly drawn contour --- it is a
+prediction on the far side of the abdomen. The true tumour was not merely
+mis-segmented, it lost the size contest to a false positive somewhere else in the
+volume. Averaging eight mirrored passes damps activations that only fire in one
+orientation, and that is enough to keep the real component the largest one. So
+mirroring is behaving as a \emph{detection-stability} device rather than a
+boundary-refinement one, which is exactly what the unchanged median distances
+already implied. It is the same mechanism as the connected-component rule of
+Section~\ref{ssec:res_cc}, attacked one step earlier: there the spurious component
+is deleted after the fact, here it is never allowed to win.
+
+\texttt{rtum093} is the one case that resists both readings. It is zero on all
+four folds without TTA and zero on three of four with it, reaching $0.513$ only on
+fold $2$. That is a case sitting at the edge of detectability, not one that
+mirroring rescues.
+
+The other three classes behave completely differently, and much more boringly:
+
+\begin{itemize}
+    \item Pancreas $0.851\to0.856$ ($p<0.001$).
+    \item Veins $0.839\to0.843$ ($p=0.002$).
+    \item Arteries $0.836\to0.839$ ($p=0.001$).
+\end{itemize}
+
+Tiny and highly significant --- the signature of plain variance reduction on
+structures the network always finds. The gain is real, consistent and far too
+small to matter clinically.
+
+Mirroring TTA is therefore kept on in every row of this chapter, at a cost of
+eight forward passes per patch instead of one. The justification is not the mean
+Dice, which is not significant, and certainly not the median, which is
+marginally against it: it is that on this cohort mirroring roughly halves the
+rate at which the tumour is
+missed outright. A radiologist reviewing a draft segmentation can correct a
+boundary that is a few millimetres wide; they cannot correct a tumour the model
+never proposed.
 
 % ──────────────────────────────────────────────────────────────────────────────
 \subsection{Ensembles}
@@ -696,24 +812,24 @@ gland.
 
 \begin{table}[htbp]
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{l c cc cccc c c}
+\begin{tabular}{l cc cc cccc c c}
 \toprule
-\textbf{Family} & $k$ & \textbf{Mean} & \textbf{Best} & \textbf{Dice}$\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ \\
- & & \multicolumn{2}{c}{\emph{member}} & \multicolumn{5}{c}{\emph{ensemble}} & \emph{vs mean} \\
+\textbf{Family} & $k$ & \textbf{h}$\downarrow$ & \textbf{Mean} & \textbf{Best} & \textbf{Dice}$\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ \\
+ & & & \multicolumn{2}{c}{\emph{member}} & \multicolumn{5}{c}{\emph{ensemble}} & \emph{vs mean} \\
 \midrule
-ResEnc-L median              & 2 & 0.613 & 0.613 & 0.623 & \textbf{0.842} & \textbf{2.90} & \textbf{9.21} & 0.849 & $+0.010$ \\
-ResEnc-L median              & 4 & 0.620 & 0.653 & \textbf{0.640} & 0.834 & 3.14 & 9.26 & 0.850 & $+0.021$ \\
-ResEnc-L iso $+$ DA5 $+$ w.u.& 2 & 0.567 & 0.623 & 0.594 & 0.780 & 25.83 & 39.27 & 0.846 & $+0.028$ \\
-ResEnc-L iso $+$ DA5 $+$ w.u.& 4 & 0.587 & 0.625 & 0.621 & 0.815 & 4.51 & 14.00 & 0.849 & $+0.033$ \\
-ResEnc-M median              & 2 & 0.553 & 0.574 & 0.570 & 0.739 & 40.15 & 51.40 & 0.845 & $+0.018$ \\
-ResEnc-M median              & 4 & 0.552 & 0.574 & 0.557 & 0.727 & 40.37 & 51.19 & 0.849 & $+0.005$ \\
-ResEnc-L median $+$ DA5      & 2 & 0.614 & 0.639 & 0.622 & 0.822 & 4.43 & 14.02 & 0.847 & $+0.008$ \\
-ResEnc-L median DA5Segord0   & 2 & 0.593 & 0.612 & 0.616 & 0.799 & 5.13 & 15.86 & 0.847 & $+0.023$ \\
-ResEnc-L median DA5ord0      & 2 & 0.581 & 0.616 & 0.599 & 0.780 & 25.76 & 35.30 & 0.849 & $+0.018$ \\
-ResEnc-L median, tumour $\times3$ & 2 & 0.597 & 0.611 & 0.597 & 0.777 & 9.94 & 17.31 & 0.849 & $+0.000$ \\
-ResEnc-M median, from scratch & 2 & 0.398 & 0.401 & 0.400 & 0.569 & 45.12 & 53.54 & 0.847 & $+0.002$ \\
+ResEnc-L median              & 2 & $44$ & 0.613 & 0.613 & 0.623 & \textbf{0.842} & \textbf{2.90} & \textbf{9.21} & 0.849 & $+0.010$ \\
+ResEnc-L median              & 4 & $87$ & 0.620 & 0.653 & \textbf{0.640} & 0.834 & 3.14 & 9.26 & 0.850 & $+0.021$ \\
+ResEnc-L iso $+$ DA5 $+$ w.u.& 2 & $64$ & 0.567 & 0.623 & 0.594 & 0.780 & 25.83 & 39.27 & 0.846 & $+0.028$ \\
+ResEnc-L iso $+$ DA5 $+$ w.u.& 4 & $142$ & 0.587 & 0.625 & 0.621 & 0.815 & 4.51 & 14.00 & 0.849 & $+0.033$ \\
+ResEnc-M median              & 2 & $18$ & 0.553 & 0.574 & 0.570 & 0.739 & 40.15 & 51.40 & 0.845 & $+0.018$ \\
+ResEnc-M median              & 4 & $36$ & 0.552 & 0.574 & 0.557 & 0.727 & 40.37 & 51.19 & 0.849 & $+0.005$ \\
+ResEnc-L median $+$ DA5      & 2 & $43$ & 0.614 & 0.639 & 0.622 & 0.822 & 4.43 & 14.02 & 0.847 & $+0.008$ \\
+ResEnc-L median DA5Segord0   & 2 & $44$ & 0.593 & 0.612 & 0.616 & 0.799 & 5.13 & 15.86 & 0.847 & $+0.023$ \\
+ResEnc-L median DA5ord0      & 2 & $44$ & 0.581 & 0.616 & 0.599 & 0.780 & 25.76 & 35.30 & 0.849 & $+0.018$ \\
+ResEnc-L median, tumour $\times3$ & 2 & $43$ & 0.597 & 0.611 & 0.597 & 0.777 & 9.94 & 17.31 & 0.849 & $+0.000$ \\
+ResEnc-M median, from scratch & 2 & $75$ & 0.398 & 0.401 & 0.400 & 0.569 & 45.12 & 53.54 & 0.847 & $+0.002$ \\
 \midrule
-Heterogeneous (median $\times$ iso) & 8 & --- & --- & 0.629 & 0.824 & 4.09 & 13.70 & \textbf{0.852} & --- \\
+Heterogeneous (median $\times$ iso) & 8 & $229$ & --- & --- & 0.629 & 0.824 & 4.09 & 13.70 & \textbf{0.852} & --- \\
 \bottomrule
 \end{tabular}
 \caption{Cross-fold softmax ensembles of best-checkpoint members, on the $28$ test
@@ -813,12 +929,6 @@ smaller than the gap between two folds of the same configuration. That is the
 ceiling of \emph{any} router built on these two models, so there is no room
 underneath it for a deployable rule.
 
-\paragraph{Test-time augmentation.} Mirroring TTA is enabled in every row of this
-chapter, following nnU-Net's default and the fixed configuration of
-Table~\ref{tab:fixed_config}. The planned off-versus-on comparison was never run:
-the inference jobs were queued behind the training experiments and did not
-complete. The factor is not measured here and no claim is made about it.
-
 % ──────────────────────────────────────────────────────────────────────────────
 \subsection{The selected configuration}
 \label{ssec:res_selected}
@@ -897,11 +1007,16 @@ pretraining) the selected configuration gains $+0.109$; against the plain nnU-Ne
 default trained for $1000$ epochs ($0.481$), $+0.159$; and against its own
 from-scratch counterpart in block~(b) below ($0.487$), $+0.153$. The three adjacent
 structures moved by less than $0.01$ throughout, which is the same statement in
-another form.
+another form. In absolute terms the ensemble's $0.640$ mean and $0.722$ median sit
+just under the $0.699$ at which three radiologists agree with each other on this
+structure (Section~\ref{ssec:sota_readers}), and the pancreas' $0.862$ well under
+the $0.94$ reachable with thousands of annotated cases --- so the two classes are
+at very different distances from their respective ceilings.
 
-One fold costs a median of $311$ seconds per epoch and $21.6$ GPU hours, so the
-four-fold ensemble costs about $86$ GPU hours to train --- against $4\times$ more
-per fold for the from-scratch alternative it replaces.
+One fold costs $314$ seconds per epoch and $21.8$ GPU hours, so the four-fold
+ensemble costs about $87$ GPU hours to train. The from-scratch alternative it
+replaces costs $86$ hours \emph{per fold}, $3.9\times$ more, because it needs
+$1000$ epochs where the fine-tuned model needs $250$.
 
 
 % ──────────────────────────────────────────────────────────────────────────────
@@ -920,10 +1035,12 @@ table is good for is locating a configuration quickly, seeing the range the whol
 study covered, and checking any number quoted elsewhere in the chapter.
 
 {\footnotesize\setlength{\tabcolsep}{3.4pt}
-\begin{longtable}{p{5.3cm} c cc ccc c}
+\begin{longtable}{p{5.2cm} cc cc ccc c}
 \caption{Every evaluated configuration on the $28$ held-out test cases. Columns as
 in Section~\ref{sec:how_to_read}: $k$ is the number of folds averaged (for the
-ensembles, the number of members), the first five metric columns are the tumour's
+ensembles, the number of members), \textbf{h} is GPU hours per fold --- and for
+the ensemble rows the cost of \emph{all} their members, since that is what
+building one requires --- the first five metric columns are the tumour's
 and the last is the mean Dice of pancreas, veins and arteries. Distances are in
 mm. Rows within a block are comparable; rows across blocks generally are not.
 Medians are unavailable for most ensembles because the evaluation pipeline stored
@@ -936,66 +1053,67 @@ magnitude. The last column is left unshaded because it varies by about $0.01$
 across the whole table.}
 \label{tab:master} \\
 \toprule
-\textbf{Configuration} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
+\textbf{Configuration} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Configuration} & $k$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
+\textbf{Configuration} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{8}{l}{\emph{DS001, random init}} \\
-Plain U-Net, median, 1000 ep. & 1 & \cellcolor{mybrown!11}0.481 & \cellcolor{mybrown!9}0.548 & \cellcolor{mybrown!20}0.628 & \cellcolor{mybrown!35}126.41 & \cellcolor{mybrown!35}133.38 & 0.848 \\
-Plain U-Net, iso, 1000 ep. & 1 & \cellcolor{mybrown!21}0.447 & \cellcolor{mybrown!23}0.495 & \cellcolor{mybrown!24}0.611 & \cellcolor{mybrown!32}106.27 & \cellcolor{mybrown!31}113.76 & 0.850 \\
-Plain U-Net (24 GB re-plan), median, 250 ep. & 1 & \cellcolor{mybrown!10}0.485 & \cellcolor{mybrown!21}0.500 & \cellcolor{mybrown!9}0.670 & \cellcolor{mybrown!19}54.47 & \cellcolor{mybrown!16}65.31 & 0.846 \\
-Plain U-Net (24 GB re-plan), iso, 250 ep. & 1 & \cellcolor{DarkBlue!3}0.531 & \cellcolor{mybrown!8}0.555 & 0.706 & \cellcolor{mybrown!8}28.91 & \cellcolor{mybrown!5}42.52 & 0.847 \\
-ResEnc-L median, 250 ep. & 1 & \cellcolor{mybrown!8}0.492 & \cellcolor{mybrown!12}0.537 & \cellcolor{mybrown!11}0.664 & \cellcolor{mybrown!26}79.00 & \cellcolor{mybrown!24}86.06 & 0.846 \\
-ResEnc-L iso, 250 ep. & 1 & \cellcolor{mybrown!7}0.497 & \cellcolor{mybrown!11}0.542 & \cellcolor{mybrown!16}0.642 & \cellcolor{mybrown!35}126.38 & \cellcolor{mybrown!35}132.59 & 0.844 \\
+\multicolumn{9}{l}{\emph{DS001, random init}} \\
+Plain U-Net, median, 1000 ep. & 1 & 100.9 & \cellcolor{mybrown!11}0.481 & \cellcolor{mybrown!9}0.548 & \cellcolor{mybrown!20}0.628 & \cellcolor{mybrown!35}126.41 & \cellcolor{mybrown!35}133.38 & 0.848 \\
+Plain U-Net, iso, 1000 ep. & 1 & 30.9 & \cellcolor{mybrown!21}0.447 & \cellcolor{mybrown!23}0.495 & \cellcolor{mybrown!24}0.611 & \cellcolor{mybrown!32}106.27 & \cellcolor{mybrown!31}113.76 & 0.850 \\
+Plain U-Net (24 GB re-plan), median, 250 ep. & 1 & 20.3 & \cellcolor{mybrown!10}0.485 & \cellcolor{mybrown!21}0.500 & \cellcolor{mybrown!9}0.670 & \cellcolor{mybrown!19}54.47 & \cellcolor{mybrown!16}65.31 & 0.846 \\
+Plain U-Net (24 GB re-plan), iso, 250 ep. & 1 & 73.1 & \cellcolor{DarkBlue!3}0.531 & \cellcolor{mybrown!8}0.555 & 0.706 & \cellcolor{mybrown!8}28.91 & \cellcolor{mybrown!5}42.52 & 0.847 \\
+ResEnc-L median, 250 ep. & 1 & 22.0 & \cellcolor{mybrown!8}0.492 & \cellcolor{mybrown!12}0.537 & \cellcolor{mybrown!11}0.664 & \cellcolor{mybrown!26}79.00 & \cellcolor{mybrown!24}86.06 & 0.846 \\
+ResEnc-L iso, 250 ep. & 1 & 79.7 & \cellcolor{mybrown!7}0.497 & \cellcolor{mybrown!11}0.542 & \cellcolor{mybrown!16}0.642 & \cellcolor{mybrown!35}126.38 & \cellcolor{mybrown!35}132.59 & 0.844 \\
 \midrule
-\multicolumn{8}{l}{\emph{Field of view (fine-tuned, DA5Segord0)}} \\
-DS001 no crop & 1 & \cellcolor{mybrown!2}0.514 & \cellcolor{DarkBlue!3}0.596 & \cellcolor{DarkBlue!1}0.708 & \cellcolor{mybrown!10}32.23 & \cellcolor{mybrown!4}40.26 & 0.848 \\
-DS002 crop $-500$ HU & 1 & \cellcolor{DarkBlue!6}0.540 & \cellcolor{DarkBlue!1}0.588 & \cellcolor{DarkBlue!10}0.744 & \cellcolor{mybrown!9}30.43 & \cellcolor{mybrown!7}46.40 & 0.850 \\
-DS003 label crop & 1 & \cellcolor{DarkBlue!14}0.568 & \cellcolor{DarkBlue!3}0.596 & \cellcolor{DarkBlue!3}0.719 & \cellcolor{DarkBlue!7}13.41 & \cellcolor{mybrown!20}74.85 & 0.738 \\
+\multicolumn{9}{l}{\emph{Field of view (fine-tuned, DA5Segord0)}} \\
+DS001 no crop & 1 & 166.8 & \cellcolor{mybrown!2}0.514 & \cellcolor{DarkBlue!3}0.596 & \cellcolor{DarkBlue!1}0.708 & \cellcolor{mybrown!10}32.23 & \cellcolor{mybrown!4}40.26 & 0.848 \\
+DS002 crop $-500$ HU & 1 & 169.2 & \cellcolor{DarkBlue!6}0.540 & \cellcolor{DarkBlue!1}0.588 & \cellcolor{DarkBlue!10}0.744 & \cellcolor{mybrown!9}30.43 & \cellcolor{mybrown!7}46.40 & 0.850 \\
+DS003 label crop & 1 & 119.7 & \cellcolor{DarkBlue!14}0.568 & \cellcolor{DarkBlue!3}0.596 & \cellcolor{DarkBlue!3}0.719 & \cellcolor{DarkBlue!7}13.41 & \cellcolor{mybrown!20}74.85 & 0.738 \\
 \midrule
-\multicolumn{8}{l}{\emph{DS004, random init}} \\
-ResEnc-L, median & 1 & \cellcolor{mybrown!10}0.487 & \cellcolor{mybrown!17}0.519 & \cellcolor{mybrown!3}0.694 & \cellcolor{DarkBlue!10}11.22 & \cellcolor{DarkBlue!16}19.13 & 0.845 \\
-ResEnc-L, iso 7-stage & 1 & \cellcolor{mybrown!9}0.489 & \cellcolor{mybrown!7}0.558 & \cellcolor{mybrown!4}0.690 & \cellcolor{mybrown!20}55.06 & \cellcolor{mybrown!16}64.98 & 0.845 \\
-ResEnc-L, median $+$ DA5 & 1 & \cellcolor{mybrown!29}0.422 & \cellcolor{mybrown!33}0.456 & \cellcolor{mybrown!35}0.569 & \cellcolor{mybrown!32}106.66 & \cellcolor{mybrown!32}118.61 & 0.846 \\
-ResEnc-L, iso $+$ DA5 & 1 & \cellcolor{mybrown!12}0.479 & \cellcolor{mybrown!17}0.517 & \cellcolor{mybrown!9}0.669 & \cellcolor{mybrown!6}27.06 & \cellcolor{mybrown!3}39.60 & 0.849 \\
-ResEnc-M, median & 4 & \cellcolor{mybrown!29}0.419 & \cellcolor{mybrown!35}0.447 & \cellcolor{mybrown!31}0.585 & \cellcolor{mybrown!26}79.83 & \cellcolor{mybrown!24}87.47 & 0.845 \\
+\multicolumn{9}{l}{\emph{DS004, random init}} \\
+ResEnc-L, median & 1 & 86.0 & \cellcolor{mybrown!10}0.487 & \cellcolor{mybrown!17}0.519 & \cellcolor{mybrown!3}0.694 & \cellcolor{DarkBlue!10}11.22 & \cellcolor{DarkBlue!16}19.13 & 0.845 \\
+ResEnc-L, iso 7-stage & 1 & --- & \cellcolor{mybrown!9}0.489 & \cellcolor{mybrown!7}0.558 & \cellcolor{mybrown!4}0.690 & \cellcolor{mybrown!20}55.06 & \cellcolor{mybrown!16}64.98 & 0.845 \\
+ResEnc-L, median $+$ DA5 & 1 & 73.6 & \cellcolor{mybrown!29}0.422 & \cellcolor{mybrown!33}0.456 & \cellcolor{mybrown!35}0.569 & \cellcolor{mybrown!32}106.66 & \cellcolor{mybrown!32}118.61 & 0.846 \\
+ResEnc-L, iso $+$ DA5 & 1 & 98.0 & \cellcolor{mybrown!12}0.479 & \cellcolor{mybrown!17}0.517 & \cellcolor{mybrown!9}0.669 & \cellcolor{mybrown!6}27.06 & \cellcolor{mybrown!3}39.60 & 0.849 \\
+ResEnc-M, median & 4 & 36.9 & \cellcolor{mybrown!29}0.419 & \cellcolor{mybrown!35}0.447 & \cellcolor{mybrown!31}0.585 & \cellcolor{mybrown!26}79.83 & \cellcolor{mybrown!24}87.47 & 0.845 \\
 \midrule
-\multicolumn{8}{l}{\emph{DS004, fine-tuned}} \\
-ResEnc-L median, default (selected) & 4 & \cellcolor{DarkBlue!29}0.620 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!29}0.818 & \cellcolor{DarkBlue!32}3.34 & \cellcolor{DarkBlue!29}11.43 & 0.846 \\
-ResEnc-L median $+$ DA5 & 4 & \cellcolor{DarkBlue!28}0.616 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!25}0.803 & \cellcolor{DarkBlue!6}14.01 & \cellcolor{DarkBlue!14}20.84 & 0.845 \\
-ResEnc-L median $+$ DA5Segord0 & 2 & \cellcolor{DarkBlue!21}0.593 & \cellcolor{DarkBlue!23}0.677 & \cellcolor{DarkBlue!16}0.766 & \cellcolor{DarkBlue!2}16.97 & \cellcolor{DarkBlue!10}23.53 & 0.844 \\
-ResEnc-L median $+$ DA5ord0 & 2 & \cellcolor{DarkBlue!18}0.581 & \cellcolor{DarkBlue!19}0.658 & \cellcolor{DarkBlue!12}0.751 & \cellcolor{mybrown!8}29.37 & 35.38 & 0.845 \\
-ResEnc-L median $+$ warm-up & 2 & \cellcolor{DarkBlue!7}0.546 & \cellcolor{DarkBlue!18}0.655 & \cellcolor{DarkBlue!3}0.718 & \cellcolor{mybrown!15}42.01 & \cellcolor{mybrown!9}48.48 & 0.844 \\
-ResEnc-L median $+$ DA5 $+$ warm-up & 2 & \cellcolor{DarkBlue!24}0.603 & \cellcolor{DarkBlue!24}0.679 & \cellcolor{DarkBlue!18}0.775 & \cellcolor{mybrown!5}24.97 & \cellcolor{DarkBlue!1}33.61 & 0.845 \\
-ResEnc-L median $+$ tumour $\times3$ & 2 & \cellcolor{DarkBlue!22}0.597 & \cellcolor{DarkBlue!27}0.689 & \cellcolor{DarkBlue!19}0.779 & \cellcolor{DarkBlue!17}7.65 & \cellcolor{DarkBlue!24}14.07 & 0.848 \\
-ResEnc-L iso 7-stage, default & 4 & \cellcolor{DarkBlue!3}0.530 & \cellcolor{mybrown!5}0.566 & \cellcolor{DarkBlue!6}0.729 & \cellcolor{mybrown!7}27.41 & 35.00 & 0.842 \\
-ResEnc-L iso 7-stage $+$ DA5 & 1 & \cellcolor{DarkBlue!9}0.550 & \cellcolor{mybrown!6}0.559 & 0.705 & \cellcolor{mybrown!14}40.81 & \cellcolor{mybrown!11}52.44 & 0.845 \\
-ResEnc-L iso 7-stage $+$ warm-up & 1 & \cellcolor{DarkBlue!13}0.566 & \cellcolor{DarkBlue!17}0.652 & \cellcolor{DarkBlue!16}0.767 & \cellcolor{mybrown!5}24.51 & \cellcolor{mybrown!1}36.66 & 0.847 \\
-ResEnc-L iso 7-stage $+$ DA5 $+$ warm-up & 4 & \cellcolor{DarkBlue!20}0.587 & \cellcolor{DarkBlue!21}0.667 & \cellcolor{DarkBlue!16}0.768 & \cellcolor{DarkBlue!11}10.87 & \cellcolor{DarkBlue!12}21.83 & 0.845 \\
-\quad $+$ tumour $\times3$ & 2 & \cellcolor{DarkBlue!5}0.539 & \cellcolor{DarkBlue!4}0.599 & \cellcolor{DarkBlue!3}0.717 & \cellcolor{mybrown!4}24.21 & \cellcolor{DarkBlue!3}31.52 & 0.845 \\
-\quad $+$ Focal Tversky & 2 & \cellcolor{DarkBlue!3}0.531 & \cellcolor{DarkBlue!4}0.602 & \cellcolor{DarkBlue!2}0.715 & \cellcolor{mybrown!5}25.16 & 34.39 & 0.832 \\
-\quad $+$ Dice $+$ Top-K 10 & 2 & \cellcolor{mybrown!1}0.518 & \cellcolor{DarkBlue!8}0.617 & \cellcolor{mybrown!1}0.700 & \cellcolor{mybrown!17}48.48 & \cellcolor{mybrown!12}55.21 & 0.845 \\
-ResEnc-L iso 6-stage, default & 2 & \cellcolor{DarkBlue!29}0.620 & \cellcolor{DarkBlue!29}0.699 & \cellcolor{DarkBlue!22}0.791 & \cellcolor{mybrown!7}28.40 & \cellcolor{DarkBlue!1}33.54 & 0.847 \\
-ResEnc-M median, default & 4 & \cellcolor{DarkBlue!9}0.552 & \cellcolor{DarkBlue!11}0.629 & \cellcolor{DarkBlue!8}0.735 & \cellcolor{mybrown!9}30.74 & \cellcolor{mybrown!1}36.73 & 0.847 \\
+\multicolumn{9}{l}{\emph{DS004, fine-tuned}} \\
+ResEnc-L median, default (selected) & 4 & 21.8 & \cellcolor{DarkBlue!29}0.620 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!29}0.818 & \cellcolor{DarkBlue!32}3.34 & \cellcolor{DarkBlue!29}11.43 & 0.846 \\
+\quad no mirroring TTA & 4 & --- & \cellcolor{DarkBlue!25}0.604 & \cellcolor{DarkBlue!26}0.685 & \cellcolor{DarkBlue!20}0.782 & \cellcolor{DarkBlue!7}13.06 & \cellcolor{DarkBlue!16}19.06 & 0.842 \\
+ResEnc-L median $+$ DA5 & 4 & 21.7 & \cellcolor{DarkBlue!28}0.616 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!25}0.803 & \cellcolor{DarkBlue!6}14.01 & \cellcolor{DarkBlue!14}20.84 & 0.845 \\
+ResEnc-L median $+$ DA5Segord0 & 2 & 21.8 & \cellcolor{DarkBlue!21}0.593 & \cellcolor{DarkBlue!23}0.677 & \cellcolor{DarkBlue!16}0.766 & \cellcolor{DarkBlue!2}16.97 & \cellcolor{DarkBlue!10}23.53 & 0.844 \\
+ResEnc-L median $+$ DA5ord0 & 2 & 22.2 & \cellcolor{DarkBlue!18}0.581 & \cellcolor{DarkBlue!19}0.658 & \cellcolor{DarkBlue!12}0.751 & \cellcolor{mybrown!8}29.37 & 35.38 & 0.845 \\
+ResEnc-L median $+$ warm-up & 2 & 22.7 & \cellcolor{DarkBlue!7}0.546 & \cellcolor{DarkBlue!18}0.655 & \cellcolor{DarkBlue!3}0.718 & \cellcolor{mybrown!15}42.01 & \cellcolor{mybrown!9}48.48 & 0.844 \\
+ResEnc-L median $+$ DA5 $+$ warm-up & 2 & 22.2 & \cellcolor{DarkBlue!24}0.603 & \cellcolor{DarkBlue!24}0.679 & \cellcolor{DarkBlue!18}0.775 & \cellcolor{mybrown!5}24.97 & \cellcolor{DarkBlue!1}33.61 & 0.845 \\
+ResEnc-L median $+$ tumour $\times3$ & 2 & 21.6 & \cellcolor{DarkBlue!22}0.597 & \cellcolor{DarkBlue!27}0.689 & \cellcolor{DarkBlue!19}0.779 & \cellcolor{DarkBlue!17}7.65 & \cellcolor{DarkBlue!24}14.07 & 0.848 \\
+ResEnc-L iso 7-stage, default & 4 & 25.4 & \cellcolor{DarkBlue!3}0.530 & \cellcolor{mybrown!5}0.566 & \cellcolor{DarkBlue!6}0.729 & \cellcolor{mybrown!7}27.41 & 35.00 & 0.842 \\
+ResEnc-L iso 7-stage $+$ DA5 & 1 & 26.6 & \cellcolor{DarkBlue!9}0.550 & \cellcolor{mybrown!6}0.559 & 0.705 & \cellcolor{mybrown!14}40.81 & \cellcolor{mybrown!11}52.44 & 0.845 \\
+ResEnc-L iso 7-stage $+$ warm-up & 1 & 28.0 & \cellcolor{DarkBlue!13}0.566 & \cellcolor{DarkBlue!17}0.652 & \cellcolor{DarkBlue!16}0.767 & \cellcolor{mybrown!5}24.51 & \cellcolor{mybrown!1}36.66 & 0.847 \\
+ResEnc-L iso 7-stage $+$ DA5 $+$ warm-up & 4 & 35.4 & \cellcolor{DarkBlue!20}0.587 & \cellcolor{DarkBlue!21}0.667 & \cellcolor{DarkBlue!16}0.768 & \cellcolor{DarkBlue!11}10.87 & \cellcolor{DarkBlue!12}21.83 & 0.845 \\
+\quad $+$ tumour $\times3$ & 2 & 23.6 & \cellcolor{DarkBlue!5}0.539 & \cellcolor{DarkBlue!4}0.599 & \cellcolor{DarkBlue!3}0.717 & \cellcolor{mybrown!4}24.21 & \cellcolor{DarkBlue!3}31.52 & 0.845 \\
+\quad $+$ Focal Tversky & 2 & 34.4 & \cellcolor{DarkBlue!3}0.531 & \cellcolor{DarkBlue!4}0.602 & \cellcolor{DarkBlue!2}0.715 & \cellcolor{mybrown!5}25.16 & 34.39 & 0.832 \\
+\quad $+$ Dice $+$ Top-K 10 & 2 & 33.4 & \cellcolor{mybrown!1}0.518 & \cellcolor{DarkBlue!8}0.617 & \cellcolor{mybrown!1}0.700 & \cellcolor{mybrown!17}48.48 & \cellcolor{mybrown!12}55.21 & 0.845 \\
+ResEnc-L iso 6-stage, default & 2 & 23.3 & \cellcolor{DarkBlue!29}0.620 & \cellcolor{DarkBlue!29}0.699 & \cellcolor{DarkBlue!22}0.791 & \cellcolor{mybrown!7}28.40 & \cellcolor{DarkBlue!1}33.54 & 0.847 \\
+ResEnc-M median, default & 4 & 8.9 & \cellcolor{DarkBlue!9}0.552 & \cellcolor{DarkBlue!11}0.629 & \cellcolor{DarkBlue!8}0.735 & \cellcolor{mybrown!9}30.74 & \cellcolor{mybrown!1}36.73 & 0.847 \\
 \midrule
-\multicolumn{8}{l}{\emph{Ensembles (fine-tuned, DS004)}} \\
-ResEnc-L median, 2 folds & 2 & \cellcolor{DarkBlue!30}0.623 & --- & \cellcolor{DarkBlue!35}0.842 & \cellcolor{DarkBlue!35}2.90 & \cellcolor{DarkBlue!35}9.21 & 0.849 \\
-ResEnc-L median, 4 folds (selected) & 4 & \cellcolor{DarkBlue!35}0.640 & \cellcolor{DarkBlue!35}0.722 & \cellcolor{DarkBlue!33}0.834 & \cellcolor{DarkBlue!34}3.14 & \cellcolor{DarkBlue!35}9.26 & 0.850 \\
-ResEnc-L median $+$ DA5, 2 folds & 2 & \cellcolor{DarkBlue!30}0.622 & --- & \cellcolor{DarkBlue!30}0.822 & \cellcolor{DarkBlue!27}4.43 & \cellcolor{DarkBlue!24}14.02 & 0.847 \\
-ResEnc-L median DA5Segord0, 2 folds & 2 & \cellcolor{DarkBlue!28}0.616 & --- & \cellcolor{DarkBlue!24}0.799 & \cellcolor{DarkBlue!24}5.13 & \cellcolor{DarkBlue!21}15.86 & 0.847 \\
-ResEnc-L median DA5ord0, 2 folds & 2 & \cellcolor{DarkBlue!23}0.599 & --- & \cellcolor{DarkBlue!19}0.780 & \cellcolor{mybrown!5}25.76 & 35.30 & 0.849 \\
-ResEnc-L median tumour $\times3$, 2 folds & 2 & \cellcolor{DarkBlue!22}0.597 & --- & \cellcolor{DarkBlue!18}0.777 & \cellcolor{DarkBlue!12}9.94 & \cellcolor{DarkBlue!18}17.31 & 0.849 \\
-ResEnc-L iso $+$ DA5 $+$ w.u., 2 folds & 2 & \cellcolor{DarkBlue!22}0.594 & --- & \cellcolor{DarkBlue!19}0.780 & \cellcolor{mybrown!6}25.83 & \cellcolor{mybrown!3}39.27 & 0.846 \\
-ResEnc-L iso $+$ DA5 $+$ w.u., 4 folds & 4 & \cellcolor{DarkBlue!29}0.621 & \cellcolor{DarkBlue!22}0.671 & \cellcolor{DarkBlue!28}0.815 & \cellcolor{DarkBlue!27}4.51 & \cellcolor{DarkBlue!24}14.00 & 0.849 \\
-ResEnc-M median, 2 folds & 2 & \cellcolor{DarkBlue!15}0.570 & --- & \cellcolor{DarkBlue!8}0.739 & \cellcolor{mybrown!14}40.15 & \cellcolor{mybrown!10}51.40 & 0.845 \\
-ResEnc-M median, 4 folds & 4 & \cellcolor{DarkBlue!11}0.557 & --- & \cellcolor{DarkBlue!5}0.727 & \cellcolor{mybrown!14}40.37 & \cellcolor{mybrown!10}51.19 & 0.849 \\
-ResEnc-M median from scratch, 2 folds & 2 & \cellcolor{mybrown!35}0.400 & --- & \cellcolor{mybrown!35}0.569 & \cellcolor{mybrown!16}45.12 & \cellcolor{mybrown!11}53.54 & 0.847 \\
-Heterogeneous median $\times$ iso, 8 folds & 8 & \cellcolor{DarkBlue!32}0.629 & --- & \cellcolor{DarkBlue!30}0.824 & \cellcolor{DarkBlue!29}4.09 & \cellcolor{DarkBlue!25}13.70 & 0.852 \\
+\multicolumn{9}{l}{\emph{Ensembles (fine-tuned, DS004)}} \\
+ResEnc-L median, 2 folds & 2 & 44 & \cellcolor{DarkBlue!30}0.623 & --- & \cellcolor{DarkBlue!35}0.842 & \cellcolor{DarkBlue!35}2.90 & \cellcolor{DarkBlue!35}9.21 & 0.849 \\
+ResEnc-L median, 4 folds (selected) & 4 & 87 & \cellcolor{DarkBlue!35}0.640 & \cellcolor{DarkBlue!35}0.722 & \cellcolor{DarkBlue!33}0.834 & \cellcolor{DarkBlue!34}3.14 & \cellcolor{DarkBlue!35}9.26 & 0.850 \\
+ResEnc-L median $+$ DA5, 2 folds & 2 & 43 & \cellcolor{DarkBlue!30}0.622 & --- & \cellcolor{DarkBlue!30}0.822 & \cellcolor{DarkBlue!27}4.43 & \cellcolor{DarkBlue!24}14.02 & 0.847 \\
+ResEnc-L median DA5Segord0, 2 folds & 2 & 44 & \cellcolor{DarkBlue!28}0.616 & --- & \cellcolor{DarkBlue!24}0.799 & \cellcolor{DarkBlue!24}5.13 & \cellcolor{DarkBlue!21}15.86 & 0.847 \\
+ResEnc-L median DA5ord0, 2 folds & 2 & 44 & \cellcolor{DarkBlue!23}0.599 & --- & \cellcolor{DarkBlue!19}0.780 & \cellcolor{mybrown!5}25.76 & 35.30 & 0.849 \\
+ResEnc-L median tumour $\times3$, 2 folds & 2 & 43 & \cellcolor{DarkBlue!22}0.597 & --- & \cellcolor{DarkBlue!18}0.777 & \cellcolor{DarkBlue!12}9.94 & \cellcolor{DarkBlue!18}17.31 & 0.849 \\
+ResEnc-L iso $+$ DA5 $+$ w.u., 2 folds & 2 & 64 & \cellcolor{DarkBlue!22}0.594 & --- & \cellcolor{DarkBlue!19}0.780 & \cellcolor{mybrown!6}25.83 & \cellcolor{mybrown!3}39.27 & 0.846 \\
+ResEnc-L iso $+$ DA5 $+$ w.u., 4 folds & 4 & 142 & \cellcolor{DarkBlue!29}0.621 & \cellcolor{DarkBlue!22}0.671 & \cellcolor{DarkBlue!28}0.815 & \cellcolor{DarkBlue!27}4.51 & \cellcolor{DarkBlue!24}14.00 & 0.849 \\
+ResEnc-M median, 2 folds & 2 & 18 & \cellcolor{DarkBlue!15}0.570 & --- & \cellcolor{DarkBlue!8}0.739 & \cellcolor{mybrown!14}40.15 & \cellcolor{mybrown!10}51.40 & 0.845 \\
+ResEnc-M median, 4 folds & 4 & 36 & \cellcolor{DarkBlue!11}0.557 & --- & \cellcolor{DarkBlue!5}0.727 & \cellcolor{mybrown!14}40.37 & \cellcolor{mybrown!10}51.19 & 0.849 \\
+ResEnc-M median from scratch, 2 folds & 2 & 75 & \cellcolor{mybrown!35}0.400 & --- & \cellcolor{mybrown!35}0.569 & \cellcolor{mybrown!16}45.12 & \cellcolor{mybrown!11}53.54 & 0.847 \\
+Heterogeneous median $\times$ iso, 8 folds & 8 & 229 & \cellcolor{DarkBlue!32}0.629 & --- & \cellcolor{DarkBlue!30}0.824 & \cellcolor{DarkBlue!29}4.09 & \cellcolor{DarkBlue!25}13.70 & 0.852 \\
 \bottomrule
 \end{longtable}
 }
@@ -1217,8 +1335,10 @@ $-1.26$\,ml and a tumour volume RMSE of $6\,335$\,mm$^3$.
 
 On the development cohort, where the annotations exist, the radiologists' own
 difficulty label tracks the result well ($0.725$ easy, $0.609$ medium, $0.402$
-difficult) and the contrast phase tracks it moderately (dual-phase $0.713$, portal
-$0.629$, arterial $0.612$). By tumour type the strata are too small to be
+difficult) --- the same monotone collapse PANTHER reports when it stratifies by
+tumour visibility, and there the readers disagree with \emph{each other} just as
+steeply (Section~\ref{ssec:sota_readers}). The contrast phase tracks it
+moderately (dual-phase $0.713$, portal $0.629$, arterial $0.612$). By tumour type the strata are too small to be
 reliable. Neither annotation exists for the test cohort, which is the gap
 quantified next.
 
@@ -1402,7 +1522,8 @@ it almost everywhere --- $3.97$\,ml predicted against $4.90$ annotated. The
 pancreas has the mirror-image error, a boundary drawn slightly wide. Neither is a
 mistake about \emph{what} is there; both are disagreements about exactly where the
 edge falls, which is also what the median NSD$_5$ of $0.945$
-(Table~\ref{tab:final_metrics}) says in a number.
+(Table~\ref{tab:final_metrics}) says in a number --- and the kind of disagreement
+two annotators of the same tumour also have (Section~\ref{ssec:sota_readers}).
 
 \paragraph{The volumetric failure is not a miss --- it is an under-segmentation.}
 This is why \texttt{rtum095} is the more instructive of the two failures. The
@@ -1412,7 +1533,10 @@ place, with no false-positive island anywhere else (its HD$_{95}$ is $3.53$\,mm
 against a cohort mean of $9.26$). What it gets wrong is the extent. It predicts
 $0.12$\,ml, four times too little, and that alone drives the Dice down to $0.387$.
 The 3-D view makes the point immediately: two red blobs in the same location, one
-visibly much smaller than the other.
+visibly much smaller than the other. Under-segmentation of exactly this kind is
+the dominant failure mode across every PANTHER entry, and most pronounced on the
+least visible lesions (Section~\ref{ssec:sota_readers}), so this is the cohort's
+version of a general problem rather than a peculiarity of this model.
 
 \paragraph{The boundary failure is the opposite.} \texttt{rtum115} has an ordinary
 tumour Dice ($0.837$) and an ordinary pancreas Dice ($0.889$), and it would pass
@@ -1572,7 +1696,9 @@ Dice is what the change of framework and of preprocessing is worth on its own,
 before any of the experiments of Section~\ref{sec:results}. Adding the pretrained
 backbone and the four-fold ensemble takes it to $0.640$, $+0.225$ over the
 inherited model, and Figure~\ref{fig:forest} attributes almost all of that second
-step to the transfer. The three adjacent structures gain $0.03$ to $0.07$ and then
+step to the transfer. For scale, that closes most of the distance between the
+inherited $0.415$ and the inter-reader $0.699$ of
+Section~\ref{ssec:sota_readers}. The three adjacent structures gain $0.03$ to $0.07$ and then
 stop moving, as everywhere else in this chapter.
 
 Figure~\ref{fig:lopez_qual} reproduces that work's own qualitative figures for its
@@ -1616,10 +1742,9 @@ volumetric overlap, whereas here they are worse on Dice, NSD$_5$, MASD and
 HD$_{95}$ simultaneously (Section~\ref{ssec:res_aug}). That is why our
 heterogeneous ensemble interpolates between its parents instead of beating them.
 
-\paragraph{What is missing.} Three factors of
+\paragraph{What is missing.} Two factors of
 Table~\ref{tab:experiment_summary} are not resolved above and remain open:
-test-time augmentation was never run with the flag off
-(Section~\ref{ssec:res_router}); the $\times5$ tumour oversampling variant never
+the $\times5$ tumour oversampling variant never
 obtained an allocation (Section~\ref{ssec:res_sampling}); and the field-of-view
 variants were compared on DS001--DS003 under one recipe only, so DS004's adoption
 rests on the DS001-to-DS002 trend plus its volume reduction rather than on a

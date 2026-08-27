@@ -404,20 +404,613 @@ In the literature, this model of the segmentation problem is referred as \textit
 \end{figure}
 
 \section{State of the Art in Medical Semantic Segmentation}
-\subsection{Alvaro's Work on this Dataset}
-The only and therefore most valuable work that worked on exactly the same problem (same dataset, same labels, same computational resources, same goal) is the one done by \textcite{lopezAnalisisAvanzadoImagenes} during his Bachelor Thesis in 2025 which served as the motivation to this Thesis as a continuation. It is worth to dedicate a subsection to summarize the scope and results of his research.
+\label{sec:sota}
 
-His methodology was empirically comparing multiple configurations performance on the San Cecilio's Hospital dataset. The main variables he experimented with are:
-\begin{itemize}
-    \item Architecture: Is the most 
-\end{itemize}
-% unet2d, deeplabv3, unet3d (manual), unet 4M, unet 19M, unet 70M, dynunet, attention unet, segresnet (con y sin learning rate scheduler), vnet, unetr, swin unetr (100 y 300)
-%
-\subsection{nn-Unet framework}
+This section describes the landscape the thesis is built on. It is deliberately
+short, because most of the literature that justifies a \emph{specific} design
+decision is presented next to the experiment that tests it, in
+Chapter~\ref{chap:methodology}: the architecture benchmark accompanies the
+architecture ablation, the pretraining provenance accompanies the fine-tuning
+experiment, and so on. Table~\ref{tab:sota_pointers} says where each of those
+discussions lives. What is collected here instead is the problem-level picture ---
+who else segments the pancreas and its tumours, how well they do it, and what
+yardstick the results of Chapter~\ref{chap:analysis} should be read against.
 
-\section{General Segmentation}
-\section{Segmentation in Medical Images}
-\section{Segmentation of the Pancreas}
-\section{General Deep Learning}
-\section{Deep Learning for Medical Image Segmentation}
-\section{Semi-automatic approaches}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Factor} & \textbf{Where its background is discussed} \\
+\midrule
+Network architecture      & Section~\ref{sec:meth_arch} \\
+Field of view, spacing    & Sections~\ref{sec:meth_crop} and~\ref{sec:meth_spacing} \\
+Pretraining               & Section~\ref{sec:meth_pretrain} \\
+Data augmentation         & Section~\ref{sec:meth_aug} \\
+Loss, learning rate       & Sections~\ref{sec:meth_loss} and~\ref{sec:meth_lr} \\
+Post-processing, ensembles & Section~\ref{sec:meth_post} \\
+Uncertainty quantification & Section~\ref{sec:uncertainty} \\
+\bottomrule
+\end{tabular}
+\caption{Technique-level related work is placed beside the experiment it
+motivates rather than collected here, so that the reader meets it where the
+decision is actually made.}
+\label{tab:sota_pointers}
+\end{table}
+
+\paragraph{How this review was conducted.} The primary strategy was not a keyword
+search but a survey of the \emph{competitions} on the problem and of what their
+winners did. Segmentation challenges impose a fixed dataset, a fixed metric suite
+and a held-out test set on every participant at once, which makes them the closest
+thing the field has to a controlled comparison of methods; a paper reporting a new
+architecture on its own split is far easier to over-read. Two challenges carried
+most of the weight, and both are organised within MICCAI: \textbf{PANTHER} (2025),
+on pancreatic tumour segmentation, and \textbf{PANORAMA} (2024), on PDAC
+detection. A large single-institution study and the nn-U-Net line of work complete
+the picture.
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{The PANTHER challenge (2025)}
+\label{ssec:sota_panther}
+% ──────────────────────────────────────────────────────────────────────────────
+
+PANTHER \cite{betancourttarifaPANTHERChallengeReport2026} is the most recent and
+most directly comparable reference. It targets pancreatic tumour segmentation on
+MRI --- diagnostic T1-weighted contrast-enhanced images in Task~1 and MRI-Linac
+images in Task~2 --- and attracted $285$ registered participants with $12$ and $9$
+final submissions respectively. The modality is not ours, but the findings largely
+are: the tumour is the same structure with the same clinical meaning, and, as the
+next paragraphs show, several of the top entries were pretrained on \emph{CT}. The
+genuine modality-specific differences are confined to intensity normalisation and,
+to a lesser degree, to which augmentations are physically meaningful. Its most
+valuable contribution to this thesis is not its leaderboard but its measurement of
+how far three radiologists disagree with each other on the same tumours, which is
+the subject of Section~\ref{ssec:sota_readers}.
+
+\paragraph{The winning method.} Task~1 was won by MIC-DKFZ with a Dice of $0.727$,
+a surface Dice of $0.920$, HD$_{95}$ of $8.59$\,mm and MASD of $1.67$\,mm ---
+first rank on every single metric. Their recipe
+\cite{durugolMultiStageFineTuningEnsembling2025,MICDKFZPanther2026} is nn-U-Net
+with the residual-encoder architecture and four deliberate deviations from its
+defaults:
+
+\begin{enumerate}
+    \item \textbf{Spacing} chosen manually rather than left to the planner.
+    \item \textbf{An extended augmentation suite} (DA5) instantiated with three
+        different interpolation schemes, which produces models with different
+        error profiles.
+    \item \textbf{A three-stage pretraining chain}: MultiTalentV2
+        \cite{ulrichMultiTalentV2ChallengeEdition2024} for general abdominal
+        anatomy, then pancreas and tumour CT data from PANORAMA and the MSD, then
+        fine-tuning on the challenge set.
+    \item \textbf{A heterogeneous, six-fold ensemble} that deliberately mixes a
+        volumetric specialist with a boundary specialist, exploiting the fact that
+        the interpolation variants of point~2 are good at different things.
+\end{enumerate}
+
+This recipe is the direct template for the present work, and the reader will
+recognise all four elements as factors of Chapter~\ref{chap:methodology}.
+
+\paragraph{What everyone else did.} Table~\ref{tab:panther_methods} reproduces the
+challenge report's cross-method design analysis. The pattern is the point of
+including it: of the thirteen Task~1 entries, ten are nn-U-Net or an explicit
+nn-U-Net derivative, and the exceptions are a Mamba variant, a Transformer and an
+Auto3DSeg SegResNet, none of which reached the podium. Almost every competitive
+entry combined a pancreas-informed prior with multi-fold ensembling, and the
+report's own conclusion is that differences among the top methods were driven
+``by how aggressively transfer learning and ensembling were exploited, rather than
+by architectural novelty alone''. The organisers' plain nn-U-Net baseline ranked
+ninth of thirteen --- beaten, but by refinements of itself.
+
+\begin{table}[htbp]
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{clllll}
+\toprule
+\textbf{Rank} & \textbf{Team} & \textbf{Backbone} & \textbf{Pretraining / init.} & \textbf{Pancreas prior} & \textbf{Ensemble} \\
+\midrule
+1  & MIC-DKFZ    & nnU-Net v2 (ResEncL)      & MultiTalentV2 $+$ CT pancreas   & Multi-class training     & Yes (heterog., 6-fold) \\
+   &             &                           & (PANORAMA$+$MSD)                &                          & \\
+2  & SpaceCY     & BLUNet (nnU-Net custom)   & MSD                             & MRSegmentator crop       & No (single) \\
+3  & sjtu\_lab426 & UmambaBot                & None                            & TotalSegmentator mask    & Yes (2 models, union) \\
+4  & ntua        & 3D SegFormer              & None                            & Multi-class $+$ proximity & No (single) \\
+5  & PolySmart   & nnU-Net v2 (ResEncL)      & None                            & MRSegmentator proximity  & Yes (5-fold) \\
+6  & Blue Devils & Auto3DSeg/SegResNet       & None                            & Pancreas region crop     & Yes (5-fold STAPLE) \\
+7  & DeepLearnAI & nnU-Net-based Bi-xLSTM    & NR                              & NR                       & NR \\
+7  & bulab       & nnU-Net v2                & None                            & MRSegmentator post-proc  & Yes (8-fold) \\
+9  & Baseline    & nnU-Net v2                & PANORAMA model                  & MRSegmentator post-proc  & Yes (3-fold) \\
+10 & Libo Zhang  & nnU-Net v2 (ResEncM)      & MSD                             & MRSegmentator crop       & Yes (5-fold) \\
+11 & MEDAI--SJTU & nnU-Net v2                & None                            & NR                       & No (single) \\
+12 & BreizhSeg   & nnU-Net v2 (ResEncL)      & PANORAMA model                  & Pancreas intersection    & Yes (5-fold) \\
+13 & neuro       & nnU-Net v2                & PANORAMA model                  & Pancreas proximity       & Yes (5-fold) \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Cross-method design factor analysis of PANTHER Task~1, reproduced
+from Table~3a of \textcite{betancourttarifaPANTHERChallengeReport2026}.}
+``None'' indicates no pretraining or external data; ``NR'' that the information
+was not reported in the submission. Ten of the thirteen entries are nn-U-Net or a
+direct derivative of it. Semi-supervised learning, a further column of the
+original table, was used only by SpaceCY (pseudo-labels) and Libo Zhang (Noisy
+Student) and is omitted here for width.}
+\label{tab:panther_methods}
+\end{table}
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{The PANORAMA challenge (2024)}
+\label{ssec:sota_panorama}
+% ──────────────────────────────────────────────────────────────────────────────
+
+PANORAMA \cite{alvesArtificialIntelligenceRadiologists2026} is one year older and
+addresses \emph{detection} of PDAC on
+contrast-enhanced CT rather than segmentation, so its metrics --- patient-level
+AUROC and lesion-level average precision --- do not transfer directly. Two things
+about it do. First, it is much larger than PANTHER: roughly $3\,000$
+portal-venous CT scans, split into $2\,238$ for training, $86$ for validation and
+$957$ for testing \cite{liuPanDxAIassistedEarly2025}, which makes its leaderboard
+considerably harder to win by chance. Second, and more
+importantly, the modality is exactly ours.
+
+The result worth carrying forward is a negative one. The challenge baseline
+\cite{alvesFullyAutomaticDeep2022} was a plain nn-U-Net-based detector, and
+\textbf{only three of all submitted teams beat it}. The winner, PanDx \cite{liuPanDxAIassistedEarly2025}, reached an AUROC of
+$0.9263$ against the baseline's $0.9223$ --- a margin of four thousandths --- and
+separated itself mainly on average precision ($0.7243$ against $0.6335$). Its two
+contributions were a stratified ensembling scheme that balances lesion difficulty
+across folds, and a ``peak-scaled lesion candidate extraction'' step that
+thresholds the softmax map relative to its own maximum tumour probability before
+extracting connected components.
+
+Neither transfers cleanly to a segmentation task. The second one, however, is the
+origin of an idea used later in this thesis: that the softmax map contains
+exploitable information beyond its \emph{argmax}, and that reasoning about the
+shape of that distribution is a cheap source of signal. That is the intuition
+behind the uncertainty experiments of Section~\ref{sec:uncertainty}.
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{How far automatic pancreas segmentation can go}
+\label{ssec:sota_ceiling}
+% ──────────────────────────────────────────────────────────────────────────────
+
+Challenges are constrained by their dataset size. To see what the method does
+when data is not the limiting factor, the most useful reference is
+\textcite{mukherjeePancreasSegmentationUsing2025}, who trained on what they
+describe as the largest CT dataset assembled for this task: $3\,031$ patients from
+the Mayo Clinic, with multi-institutional external validation. Their model is a
+3D nn-U-Net, five-fold ensembled.
+
+The results establish a rough ceiling for the \emph{gland}: Dice $0.94\pm0.05$ on
+their internal test set ($n=452$), and $0.96\pm0.04$ on the public AbdomenCT-1K
+cohort ($n=585$). A systematic review of the field
+\cite{mogliaDeepLearningPancreas2025} places most published pancreas results
+between $0.65$ and $0.91$, so this is a genuine upper bound rather than a typical
+one, and it is what having thousands of annotated cases buys.
+
+The instructive part is where the number drops. On the NIH-PCT public dataset the
+same model scores only $0.87\pm0.04$, and the authors attribute the gap not to the
+model but to the reference: those segmentations were produced by a medical student
+and subsequently reviewed by a radiologist, a workflow they argue introduces
+delineation inaccuracies along subtle boundaries. The lesson generalises to any
+small-cohort study, this one included --- past a certain point, a Dice score is
+measuring the annotation as much as the prediction.
+
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{Machines against readers}
+\label{ssec:sota_readers}
+% ──────────────────────────────────────────────────────────────────────────────
+
+Every number in this thesis is computed against a reference segmentation drawn by
+a person, and treated as if it were the truth. For most structures that fiction is
+harmless. For the pancreatic tumour it is not: the boundary is genuinely
+ambiguous, and three independent studies have now measured how ambiguous. Their
+common finding is that a sizeable part of what gets reported as model error is not
+error at all, but disagreement of a kind that two radiologists would also have
+with each other.
+
+\paragraph{The tumour, measured three times.} The PANTHER organisers had three
+radiologists independently segment all $30$ test cases
+\cite{betancourttarifaPANTHERChallengeReport2026}. Table~\ref{tab:panther_readers}
+compares how well those readers agreed with each other against how well the best
+algorithm agreed with them. The overall figures are $0.699$ and $0.681$: the
+machine sits essentially inside the band the humans occupy.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Tumour visibility} & $N$ & \textbf{Human vs.\ human} & \textbf{AI vs.\ human} \\
+\midrule
+Poor      & 7  & 0.565 & \textbf{0.597} \\
+Fair      & 10 & \textbf{0.732} & 0.690 \\
+Good      & 12 & \textbf{0.764} & 0.723 \\
+Excellent & 1  & 0.530 & \textbf{0.683} \\
+\midrule
+\textbf{Overall} & \textbf{30} & \textbf{0.699} & 0.681 \\
+\bottomrule
+\end{tabular}
+\caption{Mean pairwise Dice between the three PANTHER readers, against the mean
+agreement of the best automatic method with those same three readers, stratified
+by how visible the readers judged the tumour to be. Adapted from Table~6 of
+\textcite{betancourttarifaPANTHERChallengeReport2026}. The challenge ranking
+itself used a STAPLE consensus, so these are agreement statistics rather than
+leaderboard scores, and the AI column is highest against the reader whose
+annotations were used for training.}
+\label{tab:panther_readers}
+\end{table}
+
+The stratification is the interesting part. Agreement of both kinds collapses on
+the same cases --- when a tumour is hard to see, the readers disagree with each
+other as much as the model disagrees with them --- and on the poor-visibility
+group the model actually agrees with the readers slightly \emph{better} than they
+agree with one another. Whatever is failing on those cases is not specific to the
+algorithm. The challenge report notes that the overall figure of $0.70$ matches
+earlier reports of inter-observer agreement on pancreatic tumours, so this is a
+property of the task rather than of this particular cohort.
+
+\paragraph{The gland, inspected case by case.} The largest pancreas study to date
+\cite{mukherjeePancreasSegmentationUsing2025} did not stop at the aggregate. Every
+case below the $5$th percentile of Dice was pulled out and reviewed --- $23$ of
+$452$ internally, $30$ of $585$ on the public AbdomenCT-1K cohort --- and each
+failure classified as under-segmentation, over-segmentation or both.
+
+The errors turned out to be highly repetitive, and anatomically specific: the
+interface between the pancreatic head and the duodenum, and the tail where it
+meets the jejunum or the splenic vessels. Those are, in the authors' own words,
+regions ``known to be challenging for segmentation, even for expert radiologists,
+due to their complex anatomy and the subtlety of tissue boundaries''. The
+recurring causes they identify --- fatty atrophy, overlapping bowel and
+vasculature, absent peripancreatic fat planes --- are all descriptions of an
+\emph{image} in which the boundary is not clearly visible to anyone.
+
+\paragraph{When the model is right and the reference is wrong.} The same study
+provides the sharpest version of the argument. On the public NIH-PCT dataset,
+whose segmentations were produced by a medical student and afterwards reviewed by
+a radiologist, their model scores $0.87$ --- well below the $0.94$--$0.96$ it
+reaches elsewhere. Rather than accept the drop, the authors inspected those cases
+and report that in several of them the model's segmentation was
+\emph{qualitatively more accurate than the ground truth it was being scored
+against}. The Dice was measuring the annotation, not the prediction.
+
+A third study reaches the same place from the detection side: the PANORAMA winner
+ran a radiologist-guided review of its own failures
+\cite{liuPanDxAIassistedEarly2025} and found them concentrated in cystic lesions
+mistaken for tumour and in lesions with poorly defined margins --- again, the two
+categories a human reader also finds hardest.
+
+\paragraph{What this means here.} Three consequences run through the rest of this
+thesis:
+
+\begin{enumerate}
+    \item \textbf{A tumour Dice of $0.7$ does not mean the model is $30\%$
+        wrong.} It means it is about as close to the reference as a second
+        radiologist would be. Chapter~\ref{chap:analysis} is written with that
+        scale in mind, and the pancreas --- where agreement is high and $0.94$ is
+        attainable --- has to be judged completely differently from the tumour.
+    \item \textbf{Aggregate metrics are not enough.} All three studies found what
+        they found by opening the worst cases and looking at them. That is why
+        Section~\ref{ssec:res_percase} does the same rather than only tabulating
+        them.
+    \item \textbf{It is an argument for quantifying uncertainty rather than
+        eliminating it.} If the model is least reliable exactly where the
+        reference is least reliable, then training that disagreement away is
+        partly training on annotation noise. Pointing a radiologist at those
+        regions is the more honest use of the signal, and it is what
+        Section~\ref{sec:uncertainty} sets out to do.
+\end{enumerate}
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{nn-U-Net, and whether it is still the state of the art}
+\label{ssec:sota_nnunet}
+% ──────────────────────────────────────────────────────────────────────────────
+
+The same name keeps appearing. It won PANTHER, it is the backbone of ten of the
+thirteen PANTHER entries, it is the PANORAMA baseline that all but three teams
+failed to beat, and it is what the largest pancreas study to date chose. That
+convergence is the reason this thesis is built on it, and it deserves an
+explanation.
+
+\paragraph{What nn-U-Net actually is.} Published in $2019$ and consolidated in
+\textcite{isenseeNnUNetSelfconfiguringMethod2021}, nn-U-Net is not an
+architecture but a \emph{method for configuring} one --- and the one it
+configures is the original U-Net of \textcite{ronnebergerUNetConvolutionalNetworks2015},
+essentially unchanged. Its claim, radical at the time, was that the architecture
+is a secondary factor and that most of the performance attributed to novel network
+designs actually comes from how well the pipeline is matched to the dataset. Its
+evidence is Figure~\ref{fig:nnunet_competitions}, and it repays a close look: that
+same plain U-Net, automatically configured, entered into $53$ segmentation tasks across $23$ public
+datasets from international competitions, placing first or near-first in almost
+all of them --- against fields that in some cases exceeded three hundred entries,
+and against methods that held the state of the art on those benchmarks.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{figure/Chapter2/winning-nnunet.png}
+\caption{\textbf{nn-U-Net against the field, on $53$ segmentation tasks from $23$
+public datasets. Taken from the nn-U-Net repository of
+\textcite{isenseeNnUNetSelfconfiguringMethod2021} (Apache~2.0).} Each panel is one
+task; each blue marker is one competing entry on that task's leaderboard, and the
+red marker is nn-U-Net. The rank is printed in the corner of every panel. Two
+things are worth noting. The first is how rarely the red dot is beaten ---
+including on \emph{Pancreatic cancer (D7, CT)}, the task closest to ours. The
+second is the shape of the distributions: on most tasks the leaderboard has a
+dense cluster near the top and a long tail below it, so the distance between a
+well-configured pipeline and a badly configured one is far larger than the
+distance between the best entries. That gap is the one this thesis tries to
+close.}
+\label{fig:nnunet_competitions}
+\end{figure}
+
+The mechanism is a taxonomy of decisions, sketched in
+Figure~\ref{fig:nnunet_config}. From a \emph{dataset fingerprint} --- image sizes,
+voxel spacings, intensity distributions, class ratios --- it derives the
+parameters that can be computed by rule (target spacing, patch size, batch size,
+network depth, normalisation scheme), keeps fixed those that were found to be
+robust across all datasets (loss, optimiser, learning-rate schedule, augmentation
+suite), and settles empirically the few that cannot be predicted (which of its
+configurations to use, and whether connected-component post-processing helps).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure/Chapter2/nnU-Net_overview.png}
+\caption{\textbf{What nn-U-Net configures, and how. Taken from the nn-U-Net
+repository of \textcite{isenseeNnUNetSelfconfiguringMethod2021} (Apache~2.0).}
+The \emph{data fingerprint} on the left is measured from the training cases; the
+\emph{rule-based} block derives from it everything a practitioner would normally
+tune by hand --- target spacing, resampling strategy, patch and batch size,
+network topology, normalisation --- under an explicit GPU memory limit. The
+\emph{fixed} block is what proved robust enough across datasets to be left alone,
+and only the \emph{empirical} block --- which configuration to keep, and whether
+post-processing helps --- is settled by trial. The lower panels show the diversity
+of tasks the same procedure was applied to. In these terms, the experiments of
+Chapter~\ref{chap:methodology} are an investigation of where the rule-based
+block's decisions can be beaten by knowledge of this particular dataset.}
+\label{fig:nnunet_config}
+\end{figure}
+
+\paragraph{Is it still the state of the art?} Six years is a long time, and a
+steady stream of Transformer-, Mamba- and NAS-based methods have claimed to
+surpass it. The question is answered directly by
+\textcite{isenseeNnUNetRevisitedCall2024}, who propose nothing new and instead
+re-implement the main contenders and benchmark them against each other under
+matched conditions on six datasets selected for their suitability as benchmarks.
+The outcome, reproduced in Table~\ref{tab:architecture_benchmark} of
+Chapter~\ref{chap:methodology}, is that almost none of the challengers actually
+beats a properly configured nn-U-Net, and the ones that edge ahead do so by a
+fraction of a Dice point while consuming several times the VRAM or the training
+time. The one change that does pay for itself consistently is the
+\textbf{residual encoder}, which is why it is the architecture used throughout
+this work.
+
+The paper's more transferable contribution is a diagnosis of \emph{why} so many
+methods appeared to win when they did not. Its four validation pitfalls, and the
+recommendations attached to them, are summarised in
+Table~\ref{tab:revisited_pitfalls}; they are the reason several design choices in
+Chapter~\ref{chap:methodology} may look unnecessarily conservative, and the reason
+Chapter~\ref{chap:analysis} reports fold-matched, case-paired comparisons rather
+than best-run-versus-best-run ones.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{p{0.5cm}p{5.1cm}p{6.6cm}}
+\toprule
+& \textbf{Pitfall} & \textbf{Recommendation} \\
+\midrule
+P1 & Coupling the claimed innovation with confounding performance boosters:
+     residual connections, extra training data, self-supervised pretraining or a
+     larger compute budget that the baseline does not get.
+   & (R1) Isolate the effect of the innovation: the baseline must receive every
+     booster the proposed method receives. \\
+\addlinespace
+P2 & Comparing against an ill-configured baseline --- typically a hand-tuned
+     U-Net with non-transparent hyperparameters.
+   & (R2) Benchmark against a standardised, auto-configured baseline; new methods
+     should ship adaptation instructions or live inside such a framework. \\
+\addlinespace
+P3 & Too few or unsuitable datasets. The median study uses three, and over half
+     of the benchmark is often BTCV or BraTS, which have too much statistical and
+     too little systematic variance respectively.
+   & (R3) Use enough datasets, diverse enough, and check that each is actually
+     able to resolve the claimed advancement. \\
+\addlinespace
+P4 & Inconsistent reporting: varying ensembling, TTA and post-processing between
+     leaderboard entries, custom splits with small test sets, and selective
+     reporting of classes.
+   & (R4) Five-fold cross-validation with a rotating validation set; ideally
+     separate development and test dataset pools. \\
+\bottomrule
+\end{tabular}
+\caption{The four validation pitfalls and recommendations of
+\textcite{isenseeNnUNetRevisitedCall2024}, condensed. They amount to an argument
+that most claimed methodological progress in 3D medical segmentation is an
+artefact of how it was measured.}
+\label{tab:revisited_pitfalls}
+\end{table}
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{Uncertainty quantification}
+\label{ssec:sota_uq}
+% ──────────────────────────────────────────────────────────────────────────────
+
+The uncertainty component of this thesis began as an independent idea --- if the
+model could say where it is likely to be wrong, a radiologist's review time could
+be spent where it matters --- and only afterwards was found to have an established
+literature behind it. The reference adopted here is
+\textcite{wangAleatoricUncertaintyEstimation2019}, which formalises test-time
+augmentation as an estimator of \emph{aleatoric} uncertainty and, more usefully
+for this work, sets out how such a map should be evaluated at all. That evaluation
+methodology, rather than any particular estimator, is what Section~\ref{sec:uncertainty}
+borrows. The complementary notion of using disagreement between models as an
+\emph{epistemic} signal follows
+\textcite{shiInconsistencyAwareUncertaintyEstimation2022a}. The remaining
+uncertainty experiments are original to this work and are not claimed to be a
+survey of the field.
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{The starting point: previous work on this dataset}
+\label{ssec:sota_lopez}
+% ──────────────────────────────────────────────────────────────────────────────
+
+The most valuable single reference for this thesis is also the least cited one
+elsewhere: the Bachelor's thesis of \textcite{lopezAnalisisAvanzadoImagenes},
+completed in $2025$, which assembled the Hospital Universitario Clínico San
+Cecilio dataset and produced the first segmentation results on it. It is the only
+work that shares the exact problem --- same images, same four labels, same
+radiologists, same cluster --- and it is therefore the only comparison in this
+thesis that is not confounded by a change of data.
+
+\paragraph{What that work did.} The project ran in two stages. It began with
+custom implementations in $2$D --- a MONAI U-Net and a modified DeepLabV3 operating
+slice by slice --- plus a first $3$D U-Net on $256\times256\times64$ sub-volumes,
+all preprocessed with a $[-150, 250]$\,HU window, an ROI crop and a resampling to
+$(0.8, 0.8, 1.0)$\,mm. Those experiments were explicitly reported as a learning
+stage whose results fell short of the problem's difficulty.
+
+The second stage, which carries the results, moved entirely to $3$D within MONAI
+on a common pipeline: isotropic $1\times1\times1$\,mm resampling, RAS
+reorientation, $96^3$ patches, batch size $2$, $400$ to $800$ epochs, sliding-window
+inference at $0.65$ overlap, and a split stratified by tumour type. On that fixed
+substrate, \textbf{eleven architectures} were compared: three U-Net widths
+($4$\,M, $19$\,M and $70$\,M parameters), DynUNet, Attention U-Net, SegResNet with
+and without a learning-rate scheduler, V-Net, UNETR and Swin~UNETR at two training
+lengths. Table~\ref{tab:lopez_arch} collects the validation Dice of that
+comparison.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Experiment} & \textbf{Pancreas} & \textbf{Tumour} & \textbf{Arteries} & \textbf{Veins} & \textbf{Mean} \\
+\midrule
+UNet 4M            & 0.7816 & 0.3931 & 0.8395 & 0.7863 & 0.7001 \\
+UNet 19M           & 0.7581 & 0.4535 & 0.8437 & 0.8061 & 0.7153 \\
+UNet 70M           & 0.7651 & 0.5130 & 0.8381 & 0.8316 & 0.7370 \\
+DynUNet            & 0.6782 & 0.3721 & 0.7874 & 0.7030 & 0.6345 \\
+Attention U-Net    & \textbf{0.8018} & 0.5007 & \textbf{0.8504} & \textbf{0.8320} & \textbf{0.7462} \\
+SegResNet          & 0.7780 & 0.4868 & 0.8471 & 0.8302 & 0.7356 \\
+SegResNet No LRS   & 0.7828 & \textbf{0.5155} & 0.8430 & 0.8286 & 0.7425 \\
+V-Net              & 0.7368 & 0.4584 & 0.8305 & 0.8087 & 0.7086 \\
+UNETR              & 0.6129 & 0.2253 & 0.7974 & 0.7478 & 0.5958 \\
+Swin UNETR 100     & 0.6244 & 0.3274 & 0.8004 & 0.7464 & 0.6246 \\
+Swin UNETR 300     & 0.6581 & 0.4734 & 0.8206 & 0.7818 & 0.6835 \\
+\bottomrule
+\end{tabular}
+\caption{Validation Dice of the eleven architectures compared by
+\textcite{lopezAnalisisAvanzadoImagenes} on a common MONAI pipeline. Reproduced
+from Table~7.16 of that work. \emph{No LRS} denotes the absence of a
+learning-rate scheduler.}
+\label{tab:lopez_arch}
+\end{table}
+
+Three things stand out, and all three survive into the present work. The spread
+between the best and worst architecture is $0.15$ mean Dice, which is large, but
+almost all of it is accounted for by the two Transformer models at the bottom
+rather than by any fine distinction among the convolutional ones --- the top five
+are separated by $0.011$. The tumour is by far the hardest class everywhere,
+roughly $0.30$ Dice below the other three in every single row. And the best model
+overall, SegResNet without a scheduler, differs from the same architecture
+\emph{with} one by $0.007$ mean Dice, which is a difference in training
+configuration rather than in design. Held-out test results were reported for that
+model: pancreas $0.7932$, tumour $0.4145$, arteries $0.8133$, veins $0.7955$, and
+these are the numbers the present work sets out to improve.
+
+\paragraph{How this thesis differs.} That work is an architecture study on a fixed
+configuration. This one is a configuration study on a fixed architecture.
+
+The distinction is not a criticism of the choice --- comparing eleven architectures
+on a common substrate is exactly the right first question to ask on a new dataset,
+it is genuinely informative, and its answer is what makes the present work
+possible. It is worth noting that the earlier thesis reviews nn-U-Net accurately,
+including its dataset-fingerprint mechanism, and observes explicitly that DynUNet
+is more configurable than a plain U-Net \emph{but lacks nn-U-Net's automatic
+adaptation component}. The framework's argument was known; the path taken was
+simply the other one.
+
+The consequence is that the pipeline surrounding those eleven architectures was
+fixed once, by hand, and held constant: a single spacing, a single patch size, a
+single loss, a single sampling strategy, one schedule, one inference overlap. Its
+own results hint at how much was riding on those choices --- Swin~UNETR gains
+$0.06$ mean Dice from nothing but training three times as long, and the best
+configuration differs from its neighbour only in a scheduler.
+
+Figure~\ref{fig:search_space} is the clearest way to state the difference. Both
+projects explore the same space of possible pipelines, but along orthogonal axes:
+one sweeps the architecture with everything else pinned, the other pins the
+architecture --- to the residual-encoder U-Net that
+Section~\ref{ssec:sota_nnunet} identified as the only consistently worthwhile
+change --- and sweeps everything else. Given that the challenge evidence says
+architecture is worth little and configuration is worth a great deal, and given
+that the earlier sweep had already established which architectures are
+competitive here, the second axis was the one left to explore.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=stealth, x=1cm, y=1cm,
+  root/.style={draw=black!45, fill=black!4, rounded corners=2pt, inner sep=4pt,
+               align=center},
+  a/.style={draw=mybrown!60, fill=mybrown!14, rounded corners=2pt, inner sep=3pt,
+            align=center, minimum height=12pt},
+  b/.style={draw=DarkBlue!55, fill=DarkBlue!12, rounded corners=2pt, inner sep=3pt,
+            align=center, minimum height=12pt},
+  ttl/.style={font=\scriptsize\bfseries}]
+
+\node[root] (r) at (0,0) {Segmentation pipeline\\for this dataset};
+
+% ── upper branch: sweep the architecture, configuration pinned ────────────────
+\node[a] (fix1) at (0,1.55) {configuration fixed by hand};
+\draw[->, mybrown!70] (r) -- (fix1);
+\foreach \x/\nm/\lab in {-5.3/unet/U-Net, -2.65/dyn/DynUNet, 0/att/{Attention U-Net},
+                         2.65/seg/SegResNet, 5.3/unetr/UNETR}
+  { \node[a] (A\nm) at (\x,2.85) {\lab}; \draw[mybrown!55] (fix1) -- (A\nm); }
+\node[ttl, text=mybrown!70!black] at (0,3.55)
+  {\textcite{lopezAnalisisAvanzadoImagenes}: sweep the architecture};
+
+% ── lower branch: architecture pinned, sweep the configuration ────────────────
+\node[b] (fix2) at (0,-1.55) {ResEnc-L U-Net fixed};
+\draw[->, DarkBlue!70] (r) -- (fix2);
+\foreach \x/\nm/\lab in {-5.5/crop/crop, -3.3/spac/spacing, -1.1/pre/pretraining,
+                         1.1/aug/augmentation, 3.3/loss/loss, 5.5/ens/ensembling}
+  { \node[b] (B\nm) at (\x,-2.85) {\lab}; \draw[DarkBlue!50] (fix2) -- (B\nm); }
+\node[ttl, text=DarkBlue!70!black] at (0,-3.55)
+  {This work: fix the architecture, sweep the configuration};
+\end{tikzpicture}
+\caption{The two projects search the same space along orthogonal axes. Self-made.
+The earlier work holds the configuration constant and varies the network; this one
+holds the network constant --- at the residual-encoder U-Net --- and varies the
+configuration. Neither axis is complete on its own, and the second is only
+worth exploring because the first has already been.}
+\label{fig:search_space}
+\end{figure}
+
+% ──────────────────────────────────────────────────────────────────────────────
+\subsection{Where this work sits}
+\label{ssec:sota_position}
+% ──────────────────────────────────────────────────────────────────────────────
+
+Four conclusions come out of this review and shape everything that follows:
+
+\begin{enumerate}
+    \item \textbf{nn-U-Net is the default, and beating it is hard.} It won
+        PANTHER, it is the backbone of the large majority of that challenge's
+        entries, it is the PANORAMA baseline that all but three teams failed to
+        overtake, and it is what the largest pancreas study chose. The one
+        architectural change that has proven consistently worthwhile since its
+        release is the residual encoder \cite{isenseeNnUNetRevisitedCall2024}.
+    \item \textbf{The gains live in the configuration, not the network.} Every
+        top PANTHER entry departed from the defaults in the same places ---
+        spacing, augmentation, pretraining, ensembling --- and the challenge
+        report attributes the ranking to how aggressively those were exploited
+        rather than to architectural novelty.
+    \item \textbf{A tumour Dice near $0.7$ is close to the annotation ceiling}
+        (Section~\ref{ssec:sota_readers}), not a mediocre score: it is where two
+        radiologists agree with each other on this structure. The gland, by contrast, reaches $0.94$--$0.96$ when
+        thousands of cases are available \cite{mukherjeePancreasSegmentationUsing2025},
+        so the pancreas and the tumour must be judged on completely different
+        scales.
+    \item \textbf{Claimed improvements need to be measured carefully}, along the
+        lines of the four recommendations of
+        Table~\ref{tab:revisited_pitfalls}, or they are likely to be artefacts.
+\end{enumerate}
+
+The approach of this thesis follows from them directly: take nn-U-Net with the
+residual-encoder architecture as a fixed, well-configured substrate, and spend the
+available compute on adapting its configuration to this dataset --- guided by what
+the PANTHER winner changed and by what this dataset's own peculiarities suggest ---
+rather than on searching for a better network.

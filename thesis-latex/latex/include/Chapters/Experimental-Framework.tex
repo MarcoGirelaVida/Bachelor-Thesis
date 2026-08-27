@@ -683,16 +683,29 @@ Spacing routing     & Threshold sweep, oracle                                & D
 
 \subsection{Metrics}
 
-Five metrics are reported per foreground class and per experiment. Throughout,
-$G$ and $P$ denote the ground-truth and predicted voxel sets, $\partial G$ and
-$\partial P$ their surfaces, $A(\cdot)$ a surface area, and
+Five metrics are reported per foreground class and per experiment. The
+definitions below are those of the PANTHER challenge report
+\parencite{betancourttarifaPANTHERChallengeReport2026}, transcribed into the
+notation used throughout this thesis: $G$ and $P$ denote the ground-truth and
+predicted voxel sets, $\partial G$ and $\partial P$ their surfaces, $|\cdot|$ the
+size of a set (a volume for a mask, an area for a surface), and
 $d(x,S)=\min_{y\in S}\lVert x-y\rVert$ the distance from a point to a surface.
 All surface quantities are weighted by the area of each surface element rather
-than counted per voxel.
+than counted per voxel.\footnote{The challenge report writes the surface metrics
+as plain sums over surface points. The reference implementation used both by the
+challenge and here (\texttt{surface\_distance}) instead weights every surface
+element by its own area, which is what the sums below should be read as; the
+distinction matters on anisotropic voxel grids, where a surface element normal to
+the axial direction can cover several times the area of one parallel to it.}
 
 \begin{description}
     \item[Dice Similarity Coefficient (DSC).] The volumetric overlap of the two
-        masks,
+        masks \parencite{diceMeasuresAmountEcologic1945},%
+        % TODO: S{\o}rensen (1948) is co-cited by the PANTHER report but is not in
+        % References.bib yet -- add it to Zotero, then replace this footnote with a
+        % second \parencite alongside the Dice one.
+        \footnote{The coefficient is independently attributed to
+        S{\o}rensen (1948).}
         \[
             \mathrm{DSC}=\frac{2\,|G\cap P|}{|G|+|P|}
                         =\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} .
@@ -706,14 +719,83 @@ than counted per voxel.
         score the same. It is the primary metric for inter-experiment comparison,
         consistent with prior work on pancreatic segmentation.
 
+
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[line join=round]
+            % ---- (a) small lesion, boundary 1 mm short ----
+            \begin{scope}[xshift=0cm]
+                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.839);
+                \fill[DarkBlue!32] (0,0) circle (0.839);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0,0) circle (0.839);
+                \draw[black!55] (-0.403,-1.30) -- (0.403,-1.30)
+                     (-0.403,-1.22) -- (-0.403,-1.38) (0.403,-1.22) -- (0.403,-1.38);
+                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(a) $1$\,ml lesion\\ $\mathrm{DSC}=0.74$};
+            \end{scope}
+            % ---- (b) large lesion, same 1 mm error ----
+            \begin{scope}[xshift=3.3cm]
+                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.956);
+                \fill[DarkBlue!32] (0,0) circle (0.956);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0,0) circle (0.956);
+                \draw[black!55] (-0.110,-1.30) -- (0.110,-1.30)
+                     (-0.110,-1.22) -- (-0.110,-1.38) (0.110,-1.22) -- (0.110,-1.38);
+                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(b) $50$\,ml lesion\\ $\mathrm{DSC}=0.93$};
+            \end{scope}
+            % ---- (c) small lesion, right size, displaced ----
+            \begin{scope}[xshift=6.9cm]
+                \fill[DarkBlue!10] (-0.174,0) circle (1.0);
+                \fill[mybrown!28] (0.174,0) circle (1.0);
+                \begin{scope}
+                    \clip (-0.174,0) circle (1.0);
+                    \fill[DarkBlue!32] (0.174,0) circle (1.0);
+                \end{scope}
+                \draw[DarkBlue,line width=0.7pt] (-0.174,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0.174,0) circle (1.0);
+                \draw[black!45,line width=0.3pt] (-0.79,0.62) -- (-1.30,1.00)
+                     node[above,font=\scriptsize,inner sep=1pt] {FN};
+                \draw[black!45,line width=0.3pt] (0,0.55) -- (0,1.30)
+                     node[above,font=\scriptsize,inner sep=1pt] {TP};
+                \draw[black!45,line width=0.3pt] (0.79,0.62) -- (1.30,1.00)
+                     node[above,font=\scriptsize,inner sep=1pt] {FP};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(c) $1$\,ml lesion, displaced $2.2$\,mm\\ $\mathrm{DSC}=0.74$};
+            \end{scope}
+        \end{tikzpicture}
+
+        \caption[Scale sensitivity and displacement blindness of the DSC]{The two properties of the DSC that matter for reading this
+        thesis. Outlines: \textcolor{DarkBlue}{ground truth $G$},
+        \textcolor{mybrown}{prediction $P$}; the darker fill is the intersection.
+        \textbf{(a)--(b)} are drawn at the \emph{same} size on the page but not at the
+        same scale --- the rulers give the real one --- and both predictions fall
+        exactly $1$\,mm short of the annotation all around. The identical boundary error
+        costs $0.19$ of DSC on the $1$\,ml lesion and $0.07$ on the $50$\,ml one, because
+        a $1$\,mm rim is $16\%$ of the small lesion's radius and only $4\%$ of the large
+        one's. A low DSC therefore does not by itself mean a badly drawn boundary.
+        \textbf{(c)} scores exactly the same as (a) with a prediction of the
+        \emph{correct} size that is merely displaced: the coefficient counts how much
+        mass is shared, not where the disagreement sits.}
+        \label{fig:metric_dsc}
+        \end{figure}
+
     \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] The fraction of the two
-        surfaces that lie within a tolerance $\tau$ of each other,
+        surfaces that lie within a tolerance $\tau$ of each other
+        \parencite{nikolovClinicallyApplicableSegmentation2021},
         \[
             \mathrm{NSD}_\tau=
-            \frac{A\!\left(\{x\in\partial G: d(x,\partial P)\le\tau\}\right)+
-                  A\!\left(\{x\in\partial P: d(x,\partial G)\le\tau\}\right)}
-                 {A(\partial G)+A(\partial P)},\qquad \tau=5\,\text{mm}.
+            \frac{\left|\{x\in\partial G: d(x,\partial P)\le\tau\}\right|+
+                  \left|\{y\in\partial P: d(y,\partial G)\le\tau\}\right|}
+                 {|\partial G|+|\partial P|},\qquad \tau=5\,\text{mm}.
         \]
+        The challenge report calls this quantity the \emph{surface} Dice
+        similarity coefficient, $\mathrm{sDSC}_\tau$; the two names denote the
+        same metric, and NSD is kept here for consistency with the rest of the
+        thesis.
         The intuition is ``what fraction of the contour would a radiologist not
         bother to redraw'', with $\tau$ standing for the disagreement they would
         consider clinically irrelevant. Because $\tau$ is an absolute distance,
@@ -725,13 +807,57 @@ than counted per voxel.
         structure is itself only a few $\tau$ across, so it is most informative on
         the larger lesions and on thin structures such as the vessels.
 
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[scale=0.82,line join=round,line cap=round]
+            % ---------- (a) a lesion large compared with tau ----------
+            \begin{scope}[xshift=0cm]
+                \draw[DarkBlue!13,line width=0.615cm]
+                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
+                \draw[DarkBlue,line width=0.7pt]
+                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
+                \draw[mybrown,line width=0.9pt]
+                     plot[smooth] coordinates {(-0.621,-1.980) (-0.260,-2.142) (0.135,-2.180) (0.498,-1.994) (0.733,-1.608) (0.820,-1.173) (0.856,-0.843) (0.976,-0.660) (1.235,-0.540) (1.553,-0.362) (1.786,-0.083) (1.834,0.252) (1.712,0.566) (1.503,0.825) (1.279,1.044) (1.051,1.240) (0.797,1.392) (0.514,1.465) (0.227,1.457) (-0.040,1.417) (-0.300,1.400) (-0.585,1.409) (-0.903,1.389) (-1.210,1.274) (-1.443,1.049) (-1.585,0.758) (-1.676,0.451) (-1.778,0.143) (-1.905,-0.196)};
+                \draw[red!72!black,line width=1.4pt]
+                     plot[smooth] coordinates {(-1.905,-0.196) (-1.963,-0.397) (-1.997,-0.610) (-1.993,-0.828) (-1.943,-1.038) (-1.844,-1.229) (-1.704,-1.391) (-1.533,-1.523) (-1.348,-1.627) (-1.160,-1.715) (-0.977,-1.798) (-0.799,-1.886) (-0.621,-1.980)};
+                \draw[black!60,|<->|,line width=0.3pt] (0.963,1.499) -- (1.165,1.815);
+                \node[font=\scriptsize,text=black!60,anchor=west,inner sep=1.5pt]
+                     at (1.19,1.84) {$\tau=5$\,mm};
+                \node[font=\scriptsize,text=red!72!black,anchor=east] at (-2.06,-1.10)
+                     {$>\tau$};
+                \node[font=\scriptsize,align=center] at (0,-2.72)
+                     {(a) $\mathrm{NSD}_5\approx0.80$};
+            \end{scope}
+            % ---------- (b) a lesion small compared with tau ----------
+            \begin{scope}[xshift=4.2cm]
+                \draw[DarkBlue!13,line width=0.615cm] (0,0) circle (0.30);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (0.30);
+                \draw[mybrown,line width=0.9pt] (0,0) circle (0.165);
+                \node[font=\scriptsize,align=center] at (0,-2.72)
+                     {(b) $\mathrm{NSD}_5=1.00$\\ $\mathrm{DSC}=0.29$};
+            \end{scope}
+        \end{tikzpicture}
+
+        \caption[The NSD tolerance band, and its saturation on small lesions]{The shaded strip is the tolerance band: half-width $\tau$
+        around the \textcolor{DarkBlue}{ground truth}, with the
+        \textcolor{mybrown}{prediction} counting as correct wherever it stays inside, so
+        that only the \textcolor{red!72!black}{thick red stretch} --- what a radiologist
+        would actually have to redraw --- is charged against the score. \textbf{(b)}, at
+        the same scale, is the saturation caveat: a lesion smaller than $\tau$ is
+        swallowed whole by its own band, so $\mathrm{NSD}_5$ reads $1$ for a prediction
+        ($2.2$\,mm radius against $4$) that recovers a quarter of the volume.}
+        \label{fig:metric_nsd}
+        \end{figure}
+
     \item[Mean Average Surface Distance (MASD).] The mean distance between the
-        two surfaces, symmetrised,
+        two surfaces, symmetrised
+        \parencite{benesPerformanceEvaluationImage2015},
         \[
-            \mathrm{MASD}=\tfrac{1}{2}
-            \left(\bar d(\partial G\!\to\!\partial P)+\bar d(\partial P\!\to\!\partial G)\right),
-            \qquad
-            \bar d(S\!\to\!S')=\frac{1}{A(S)}\int_{S} d(x,S')\,\mathrm{d}A .
+            \mathrm{MASD}=\frac{1}{2}\left(
+              \frac{1}{|\partial G|}\sum_{x\in\partial G} d(x,\partial P)
+              \;+\;
+              \frac{1}{|\partial P|}\sum_{y\in\partial P} d(y,\partial G)
+            \right).
         \]
         It answers ``on average, how far apart are the two contours''. Being a
         plain mean it has no threshold to choose, and it is the metric that
@@ -741,11 +867,13 @@ than counted per voxel.
     \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The tail of the same
         distance distribution,
         \[
-            \mathrm{HD}_{95}=\max\Big(
-              Q_{95}\{d(x,\partial P): x\in\partial G\},\;
-              Q_{95}\{d(x,\partial G): x\in\partial P\}\Big),
+            \mathrm{HD}_{95}=\max\big\{h_{95}(\partial G,\partial P),\;
+                                       h_{95}(\partial P,\partial G)\big\},
         \]
-        with $Q_{95}$ the area-weighted $95$th percentile. It answers ``how bad is
+        where $h_{95}(S,S')$ denotes the $95$th percentile of the shortest
+        distances $d(x,S')$ from the points $x\in S$
+        \parencite{huttenlocherComparingImagesUsing1993}, taken here
+        area-weighted. It answers ``how bad is
         the worst part of the boundary'', and discarding the top $5\%$ is what
         makes it robust to a few mislabelled voxels in the annotation. That
         robustness is also its blind spot: a spurious component placed far from
@@ -755,12 +883,91 @@ than counted per voxel.
         and the tail of the same quantity, and are reported together for that
         reason.
 
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[line join=round,line cap=round]
+            % ---------- left: the two surfaces and the distances between them ----------
+            \begin{scope}[shift={(1.10cm,-2.18cm)},scale=0.68]
+                \draw[DarkBlue,line width=0.7pt]
+                     plot[smooth] coordinates {(1.510,0.000) (1.504,0.265) (1.427,0.520) (1.319,0.761) (1.185,0.994) (1.005,1.198) (0.764,1.323) (0.487,1.337) (0.222,1.260) (0.000,1.168) (-0.201,1.140) (-0.433,1.189) (-0.724,1.254) (-1.040,1.239) (-1.300,1.091) (-1.438,0.830) (-1.453,0.529) (-1.403,0.247) (-1.350,0.000) (-1.312,-0.231) (-1.260,-0.459) (-1.158,-0.669) (-1.006,-0.844) (-0.834,-0.993) (-0.666,-1.154) (-0.492,-1.351) (-0.275,-1.557) (-0.000,-1.692) (0.296,-1.677) (0.545,-1.498) (0.706,-1.223) (0.799,-0.952) (0.891,-0.748) (1.039,-0.600) (1.234,-0.449) (1.413,-0.249) (1.510,-0.000)};
+                \draw[mybrown,line width=0.7pt]
+                     plot[smooth] coordinates {(1.699,0.000) (1.705,0.301) (1.560,0.568) (1.345,0.776) (1.127,0.945) (0.922,1.099) (0.713,1.234) (0.483,1.327) (0.240,1.363) (0.000,1.358) (-0.236,1.340) (-0.481,1.322) (-0.739,1.280) (-0.991,1.181) (-1.201,1.008) (-1.349,0.779) (-1.444,0.525) (-1.507,0.266) (-1.540,0.000) (-1.513,-0.267) (-1.392,-0.507) (-1.184,-0.684) (-0.947,-0.795) (-0.751,-0.895) (-0.615,-1.065) (-0.488,-1.341) (-0.293,-1.660) (-0.000,-1.882) (0.331,-1.878) (0.593,-1.630) (0.721,-1.249) (0.750,-0.893) (0.793,-0.665) (0.950,-0.548) (1.224,-0.446) (1.517,-0.267) (1.699,-0.000)};
+                \draw[black!50,-latex,line width=0.36pt] (1.448,0.467) -- (1.599,0.516);
+                \draw[black!50,-latex,line width=0.36pt] (1.048,1.159) -- (0.965,1.067);
+                \draw[black!50,-latex,line width=0.36pt] (-0.058,1.151) -- (-0.068,1.353);
+                \draw[black!50,-latex,line width=0.36pt] (-0.379,1.174) -- (-0.427,1.326);
+                \draw[black!50,-latex,line width=0.36pt] (-1.253,1.133) -- (-1.161,1.050);
+                \draw[black!50,-latex,line width=0.36pt] (-1.339,-0.067) -- (-1.540,-0.077);
+                \draw[black!50,-latex,line width=0.36pt] (-1.275,-0.411) -- (-1.426,-0.460);
+                \draw[black!50,-latex,line width=0.36pt] (-0.870,-0.962) -- (-0.787,-0.870);
+                \draw[black!50,-latex,line width=0.36pt] (0.085,-1.705) -- (0.095,-1.907);
+                \draw[black!50,-latex,line width=0.36pt] (0.499,-1.548) -- (0.548,-1.700);
+                \draw[black!50,-latex,line width=0.36pt] (0.868,-0.785) -- (0.776,-0.702);
+                % the spurious component
+                \fill[mybrown!30] (3.265,0) circle (0.195);
+                \draw[mybrown,line width=0.7pt] (3.265,0) circle (0.195);
+                \draw[black!50,|<->|,line width=0.3pt] (1.510,0) -- (3.070,0);
+                \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt]
+                     at (2.29,0) {$24$\,mm};
+                \node[font=\scriptsize,text=DarkBlue,anchor=east] at (-1.60,0.62) {$\partial G$};
+                \node[font=\scriptsize,text=mybrown,anchor=east] at (-1.60,1.34) {$\partial P$};
+            \end{scope}
+            % ---------- right: the distribution those distances form ----------
+            \begin{axis}[at={(5.30cm,0cm)},anchor=north west,
+                width=8.30cm,height=5.1cm,
+                xmin=0,xmax=26,ymin=0,ymax=27,
+                xlabel={distance to the nearest point of the other surface [mm]},
+                ylabel={\% of surface},
+                xtick={0,5,10,15,20,25}, ytick={0,10,20},
+                axis lines=left, axis line style={-,draw=black!55},
+                tick align=outside, tick style={draw=black!55},
+                label style={font=\scriptsize}, tick label style={font=\scriptsize},
+                ymajorgrids, grid style={draw=black!10}]
+                \fill[black!7] (axis cs:3.92,0) rectangle (axis cs:26,23.5);
+                \draw[black!45,dashed,line width=0.5pt]
+                     (axis cs:3.92,0) -- (axis cs:3.92,23.5);
+                \addplot[ybar,bar width=1.45mm,draw=DarkBlue!60!black,fill=DarkBlue!25,
+                         line width=0.3pt] coordinates {
+                    (0.25,8.58) (0.75,22.21) (1.25,22.45) (1.75,17.17) (2.25,11.46)
+                    (2.75,7.05) (3.25,4.11) (3.75,2.31) (4.25,1.26) (4.75,0.67)
+                    (5.25,0.35) (5.75,0.18) (6.25,0.09) (6.75,0.05) (7.25,0.02)
+                    (7.75,0.01)};
+                \addplot[ybar,bar width=1.45mm,draw=mybrown!70!black,fill=mybrown!45,
+                         line width=0.3pt] coordinates {(23.75,2.00)};
+                \draw[DarkBlue!70!black,line width=0.8pt]
+                     (axis cs:2.04,0) -- (axis cs:2.04,23.0);
+                \node[font=\scriptsize,text=DarkBlue!70!black,anchor=west,inner sep=1.5pt]
+                     at (axis cs:2.4,25.3) {MASD $=2.0$};
+                \node[font=\scriptsize,text=black!55,anchor=west,inner sep=1.5pt]
+                     at (axis cs:4.4,21.0) {$\mathrm{HD}_{95}=3.9$};
+                \node[font=\scriptsize,text=black!45,anchor=west,inner sep=1.5pt]
+                     at (axis cs:4.4,16.5) {discarded top $5\%$};
+                \draw[mybrown!70!black,line width=0.4pt]
+                     (axis cs:23.75,3.2) -- (axis cs:22.2,8.0);
+                \node[font=\scriptsize,text=mybrown!70!black,anchor=south east,inner sep=1pt]
+                     at (axis cs:22.4,7.9) {the spurious component};
+            \end{axis}
+        \end{tikzpicture}
+
+        \caption[MASD and HD$_{95}$ as the mean and the tail of one distribution]{Why the two are reported together: they are the mean and the
+        tail of \emph{one} distribution --- the distance from each surface point to the
+        nearest point of the other surface (left, grey arrows; only a few drawn), weighted
+        by area (right). Here the boundary itself is drawn well, almost all of it within
+        $3$\,mm, but one false-positive component sits $24$\,mm away. Carrying just $2\%$
+        of the surface it falls \emph{inside} the discarded tail: $\mathrm{HD}_{95}$ moves
+        only from $3.5$ to $3.9$\,mm and goes on describing a boundary off by about four
+        millimetres, while MASD moves from $1.6$ to $2.0$\,mm. Neither names the $24$, but
+        the one that reacts is the mean, not the tail.}
+        \label{fig:metric_masd_hd95}
+        \end{figure}
+
     \item[Volume RMSE (VolRMSE).] The error of the volume itself, aggregated over
         the $N$ cases of a subset,
         \[
             \mathrm{VolRMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(V^{P}_{i}-V^{G}_{i}\right)^{2}},
         \]
-        with $V$ in mm$^3$. It answers ``how wrong is the number a clinician would
+        with $V$ in mm$^3$ and $N$ the number of evaluated cases; the challenge
+        report denotes it $\mathrm{RMSE}_V$. It answers ``how wrong is the number a clinician would
         read off the mask'', which is the quantity that matters for tumour burden
         estimation and treatment planning. It is deliberately blind to
         \emph{where} that volume sits --- a displaced but correctly-sized
@@ -905,69 +1112,82 @@ every result can be traced back to the exact configuration that produced it.
 
 \subsection{Temporal Planning}
 
-The work spans from July 2025, when the topic was defined and the bibliographic review
-started, to September 2026. Table~\ref{tab:planification_phases} lists the phases and
-Figure~\ref{fig:gantt} shows how they overlap in time. Note that the first phase runs at
-a much lower intensity than the rest, as it was carried out in parallel with the
-remaining coursework of the degree, while the experimentation phases concentrate most of
-the dedication.
+The topic was defined in July 2025, but effective work began in January 2026, once the
+remaining coursework of the degree left room for it; the diagram therefore starts there
+and spans to September 2026. Table~\ref{tab:planification_phases} lists the phases and
+Figure~\ref{fig:gantt} shows how they overlap in time.
 
-\begin{table}[h]
+The schedule was not planned on paper --- it was reconstructed afterwards from the
+repository history and the cluster's job database, which agree closely. The first
+\texttt{nnunet} job was submitted on \textbf{14 April 2026}, and the number of GPU jobs
+per month jumps from $5$ in March to $37$ in April, $80$ in May and a peak of $105$ in
+August. The commit history shows the same shape. The two preparatory phases are
+correspondingly compressed, and the three later ones overlap heavily, because the
+cluster runs unattended while the previous batch of results is analysed and written.
+
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{p{0.8cm}p{6.6cm}p{3.1cm}c}
 \toprule
 & \textbf{Phase} & \textbf{Period} & \textbf{Est. hours} \\
 \midrule
-P1 & Problem definition and bibliographic review           & Jul 2025 -- Mar 2026 & 90 \\
-P2 & Data preparation and first training pipeline          & Mar 2026 -- Apr 2026 & 80 \\
-P3 & Migration to the nn-unet fork and experiment wrapper  & Apr 2026 -- May 2026 & 100 \\
-P4 & Core experimentation: preprocessing, architecture and optimisation & May 2026 -- Jul 2026 & 150 \\
-P5 & Post-processing, ensembles and uncertainty quantification & Jul 2026 -- Aug 2026 & 110 \\
-P6 & Results analysis and writing of the manuscript        & Jul 2026 -- Sep 2026 & 120 \\
+P1 & Problem definition and bibliographic review           & Jan -- Mar 2026, then ongoing & 90 \\
+P2 & Data preparation and first training pipeline          & Feb 2026 -- Mar 2026 & 80 \\
+P3 & Migration to the nn-unet fork and experiment wrapper  & Mar 2026 -- Apr 2026 & 100 \\
+P4 & Core experimentation: preprocessing, architecture and optimisation & Apr 2026 -- Jul 2026 & 150 \\
+P5 & Post-processing, ensembles and uncertainty quantification & mid Jun 2026 -- Aug 2026 & 110 \\
+P6 & Results analysis and writing of the manuscript        & mid May 2026 -- Sep 2026 & 120 \\
 \midrule
 \multicolumn{3}{l}{\textbf{Total}} & \textbf{650} \\
 \bottomrule
 \end{tabular}
 \caption{Phases of the project. The periods were reconstructed from the repository
-history and the hours are an estimation of the effective dedication, which is far from
-uniform: P1 overlaps with the last courses of the degree while P4 and P5 concentrate the
-experimental work.}
+history and the cluster's job database; the hours are an estimation of the effective
+dedication, which is far from uniform. P1 and P2 run alongside the last courses of the
+degree, which is why three months of bibliographic review amount to only about seven
+hours a week, while P4 and P5 concentrate the experimental work.}
 \label{tab:planification_phases}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[x=0.62cm, y=0.62cm, font=\small]
+\begin{tikzpicture}[x=1.05cm, y=0.62cm, font=\small]
 % month grid
-\foreach \m in {0,...,15} { \draw[black!12] (\m,0.35) -- (\m,-6.5); }
-\draw[black!45] (0,0.35) -- (15,0.35);
-\draw[black!45] (0,-6.5) -- (15,-6.5);
+\foreach \m in {0,...,9} { \draw[black!12] (\m,0.35) -- (\m,-6.5); }
+\draw[black!45] (0,0.35) -- (9,0.35);
+\draw[black!45] (0,-6.5) -- (9,-6.5);
 % month labels
-\foreach \m/\lab in {0/J,1/A,2/S,3/O,4/N,5/D,6/J,7/F,8/M,9/A,10/M,11/J,12/J,13/A,14/S}
+\foreach \m/\lab in {0/J,1/F,2/M,3/A,4/M,5/J,6/J,7/A,8/S}
   { \node[font=\scriptsize, text=black!70, anchor=south] at (\m+0.5,0.42) {\lab}; }
-% year labels
-\node[font=\scriptsize\itshape, text=black!60, anchor=south] at (3,1.15) {2025};
-\node[font=\scriptsize\itshape, text=black!60, anchor=south] at (10.5,1.15) {2026};
-\draw[black!30] (6,0.35) -- (6,1.35);
+% year label
+\node[font=\scriptsize\itshape, text=black!60, anchor=south] at (4.5,1.15) {2026};
 % bars
-\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (0,-0.32) rectangle (9,-0.78);
+% P1 runs at full intensity to March and then continues at a low, irregular one:
+% the papers gathered in the review kept being consulted until the last chapter.
+\draw[DarkBlue!45, fill=DarkBlue!7, line width=0.4pt, dashed] (3,-0.32) rectangle (9,-0.78);
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (0,-0.32) rectangle (3,-0.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-0.55) {P1 Review and problem definition};
-\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (8,-1.32) rectangle (10,-1.78);
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (1,-1.32) rectangle (3,-1.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-1.55) {P2 Data and first pipeline};
-\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (9,-2.32) rectangle (11,-2.78);
+\draw[DarkBlue!70!black, fill=DarkBlue!20, line width=0.5pt] (2,-2.32) rectangle (4,-2.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-2.55) {P3 nn-unet fork and wrapper};
-\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (10,-3.32) rectangle (13,-3.78);
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (3,-3.32) rectangle (6.5,-3.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-3.55) {P4 Core experimentation};
-\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (12,-4.32) rectangle (14,-4.78);
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (5.5,-4.32) rectangle (8,-4.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-4.55) {P5 Ensembles and uncertainty};
-\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (12,-5.32) rectangle (15,-5.78);
+\draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (4.5,-5.32) rectangle (9,-5.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-5.55) {P6 Analysis and writing};
 \end{tikzpicture}
-\caption{Gantt diagram of the project. Months are labelled by their initial, from July
-2025 to September 2026. The blue phases correspond to the preparatory work and the
+\caption{Gantt diagram of the project. Months are labelled by their initial, from
+January to September 2026. The blue phases correspond to the preparatory work and the
 brown ones to the experimentation and analysis, which overlap because the cluster runs
-unattended while the previous batch of results is being analysed and written.}
+unattended while the previous batch of results is being analysed and written: writing
+starts in mid-May, with the core ablations still running, and the uncertainty
+experiments start in mid-June on top of both. The faded continuation of P1 is not a
+phase but a habit: the bibliography assembled between January and March kept being read
+and cited until the last chapter was written, at a low and irregular intensity that
+would be misleading to draw as a solid bar.}
 \label{fig:gantt}
 \end{figure}
 
@@ -980,11 +1200,71 @@ Hospital Universitario Clínico San Cecilio (Section~\ref{sec:dataset}). All the
 software used is free and open source (Python, PyTorch, nn-unet, MLflow, pixi, \LaTeX),
 so its cost is zero.
 
-Table~\ref{tab:planification_cost} estimates what the project would have cost if it had
-been carried out under a commercial contract. The human cost assumes the rate of a
-junior machine-learning engineer, and the hardware cost is the amortisation of the
-GPU nodes over the fraction of time they were occupied by this project, not their
-purchase price.
+\paragraph{Compute actually consumed.} The cluster's accounting database records
+every job this project submitted between December~2025 and August~2026:
+\textbf{319 GPU jobs and 3\,317 GPU hours}. That figure is the billing basis used
+below, and it is deliberately the gross one: it is what the cluster charged,
+whatever the job did with the time. Only $1\,929$ of those hours ($58\%$) belong
+to jobs that exited cleanly. Of the rest, $945$\,h were jobs that hit their wall
+time --- most of that is not waste, because a training job that times out is
+requeued and resumes from \texttt{checkpoint\_latest}, so those hours did produce
+epochs --- while $226$\,h were cancelled and $195$\,h failed outright. That last
+$421$\,h, an eighth of the total, is the genuinely burnt part: crashes, wrong
+paths, out-of-memory patch sizes and runs abandoned once the first epochs made
+the outcome obvious. It is a real and unavoidable part of the cost of an
+experimental study and is not netted out below.
+
+\paragraph{Energy and carbon.} The cluster is heterogeneous --- jobs landed on
+Quadro RTX 8000, TITAN RTX, TITAN Xp, TITAN X and GeForce RTX 2080\,Ti cards
+depending on availability --- so the estimate assumes the \textbf{Quadro RTX
+8000} throughout, the reference GPU of Section~\ref{sec:computational_resources}
+and the most frequent one in practice. Its board power is $260$\,W; the two cards
+that could be queried directly report their factory power limit unchanged
+($250$\,W each), so no site-wide cap is applied. Adding datacentre overhead
+through a power usage effectiveness of $1.6$, typical of an academic facility,
+gives the figures of Table~\ref{tab:planification_energy}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrl}
+\toprule
+\textbf{Quantity} & \textbf{Value} & \textbf{Basis} \\
+\midrule
+GPU time                & 3\,317\,h            & cluster accounting, all job states \\
+Board power             & 260\,W               & Quadro RTX 8000, assumed throughout \\
+GPU energy              & 862\,kWh             & $3\,317 \times 0.260$ \\
+Facility energy         & 1\,380\,kWh          & PUE $=1.6$ \\
+\midrule
+Carbon intensity        & 150\,g\,CO$_2$/kWh   & Spanish peninsular mix \\
+\textbf{Footprint}      & \textbf{207\,kg\,CO$_2$eq} & $1\,380 \times 0.150$ \\
+\midrule
+Electricity cost        & 190--210\,\texteuro   & at $0.14$--$0.15$\,\texteuro/kWh \\
+\bottomrule
+\end{tabular}
+\caption{Energy and carbon footprint of the computation. Everything is attributed
+to the GPU plus a flat facility overhead; the CPU, memory and storage share of the
+node is not modelled separately, so the figure is a lower bound on the true
+consumption. The carbon intensity is that of the Spanish peninsular mix, published
+in real time by Red Eléctrica de España at \url{https://demanda.ree.es/visiona/};
+its annual average has ranged between roughly $110$ and $160$\,g\,CO$_2$/kWh over
+the period of this work, and the upper half of that range is used here.}
+\label{tab:planification_energy}
+\end{table}
+
+Two hundred kilograms of CO$_2$eq is roughly what an average petrol car emits over
+$1\,700$\,km. It is a modest footprint for a deep-learning project --- the scale
+that makes headlines belongs to foundation-model pretraining, three or four orders
+of magnitude above this --- but it is not nothing, and the largest single lever on
+it turned out to be the same one that improved the results: fine-tuning from a
+published checkpoint needs $250$ epochs where training from scratch needs $1\,000$
+(Section~\ref{sec:experimental_setup}).
+
+\paragraph{Economic cost.} Table~\ref{tab:planification_cost} estimates what the
+project would have cost if it had been carried out under a commercial contract.
+The human cost assumes the rate of a junior machine-learning engineer, and the
+hardware cost is the amortisation of the GPU nodes over the fraction of time they
+were occupied by this project, not their purchase price.
 
 \begin{table}[h]
 \centering
@@ -995,15 +1275,19 @@ purchase price.
 \midrule
 Engineering work            & 650\,h  & 20\,\texteuro/h   & 13\,000\,\texteuro \\
 Supervision                 & 40\,h   & 45\,\texteuro/h   & 1\,800\,\texteuro \\
-GPU cluster (amortisation)  & 1\,500\,h & 0.90\,\texteuro/h & 1\,350\,\texteuro \\
+GPU cluster (amortisation)  & 3\,317\,h & 0.90\,\texteuro/h & 2\,985\,\texteuro \\
 Workstation (amortisation)  & 14 months & 25\,\texteuro/month & 350\,\texteuro \\
 Software licences           & ---     & ---           & 0\,\texteuro \\
 \midrule
-\textbf{Total}              &         &               & \textbf{16\,500\,\texteuro} \\
+\textbf{Total}              &         &               & \textbf{18\,135\,\texteuro} \\
 \bottomrule
 \end{tabular}
-\caption{Estimated cost of the project. The dataset is not included because it was
-provided by the hospital as part of an ongoing collaboration, and the software is free
-in all cases.}
+\caption{Estimated cost of the project. The GPU row is the measured $3\,317$ hours
+of Table~\ref{tab:planification_energy} at an all-in cluster rate that covers
+amortisation, electricity and infrastructure; the electricity alone is about
+$0.06$\,\texteuro/h of it. Renting an equivalent GPU from a commercial cloud
+provider would have cost between $2\,600$ and $4\,000$\,\texteuro\ instead. The
+dataset is not included because it was provided by the hospital as part of an
+ongoing collaboration, and the software is free in all cases.}
 \label{tab:planification_cost}
 \end{table}

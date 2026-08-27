@@ -300,13 +300,13 @@ def main():
               f"{wilcoxon_p(f.dice[i], b.dice[i]):.3f} \\\\   % wins {int((d>0).sum())}/{len(d)}")
 
     # ── TTA ─────────────────────────────────────────────────────────────────────
-    print("\n%% ─── TTA on/off " + "─" * 44)
-    D = contrast(P, [("Mirroring TTA", MED), ("No TTA", MEDNOTT)])
-    if not D.empty:
-        print("% " + D[["label", "k", "dice", "nsd5", "masd", "hd95", "other", "delta", "p"]]
-              .round(4).to_string(index=False).replace("\n", "\n% "))
-    else:
-        print("% no __nott runs")
+    # Both arms share the trained checkpoints and the keep-largest-component step;
+    # only nnU-Net's --disable_tta flag differs (which is what puts __nott in the tag).
+    emit("TTA on/off", contrast(P, [
+        ("Mirroring TTA (default)", MED),
+        ("No TTA", MEDNOTT),
+    ]), r"Mirroring test-time augmentation switched off on the selected "
+        r"configuration, all four folds.", "tab:tta")
 
     # ── Reference points, per class ─────────────────────────────────────────────
     print("\n%% ─── selected model, per class " + "─" * 30)
