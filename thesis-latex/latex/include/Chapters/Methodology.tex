@@ -888,8 +888,8 @@ and each choice probes a different failure mode:
         inconsistency-aware uncertainty
         \cite{shiInconsistencyAwareUncertaintyEstimation2022a}.
     \item \textbf{Different models (spacing).} Going one step further, two ensembles
-        trained under a different \emph{inductive bias} --- our median-spacing and
-        isotropic-spacing families from the spacing experiment --- disagree wherever
+        trained under a different \emph{inductive bias} (our median-spacing and
+        isotropic-spacing families from the spacing experiment) disagree wherever
         the answer depends on the resolution assumption. This is the most
         ``epistemic'' perturbation of all, and testing whether it adds anything is one
         of our experiments.
@@ -918,7 +918,7 @@ complementary scalar quantities summarise them, and it is important to keep both
     \item[Disagreement (spread across members).] The per-class variance across
         members, $\sigma^2_c=\frac{1}{K}\sum_k\big(p^{(k)}_c-\bar p_c\big)^2$, or, in
         information-theoretic form, the mutual information between the predicted label
-        and the choice of member --- the BALD score --- which makes the
+        and the choice of member (the BALD score), which makes the
         total\,=\,aleatoric\,+\,epistemic split of above exact:
         \begin{equation}
             \underbrace{H[\bar p]}_{\text{total}}
@@ -929,7 +929,7 @@ complementary scalar quantities summarise them, and it is important to keep both
             \label{eq:bald}
         \end{equation}
         The epistemic term vanishes when every member outputs the \emph{same}
-        distribution, however uncertain that distribution itself is --- which is
+        distribution, however uncertain that distribution itself is, which is
         exactly the property we want. For $K=2$ it reduces to the Jensen--Shannon
         divergence
         $\mathrm{JSD}(p\,\|\,q)=H\big[\tfrac{p+q}{2}\big]-\tfrac{1}{2}\big(H[p]+H[q]\big)$,
@@ -1046,8 +1046,8 @@ complementary views of that question are worth reporting:
         correct $80\,\%$ of the time (Figure~\ref{fig:uq_metric_defs}b).
     \item[Referral / correction effort.] The most clinically meaningful view, and the
         one that matches our motivation: if the expert corrects only the top $t$
-        fraction of most uncertain voxels --- i.e.\ we build $\hat y_t$ by replacing
-        their label with the truth --- how fast does the Dice recover? We report the
+        fraction of most uncertain voxels (i.e.\ we build $\hat y_t$ by replacing
+        their label with the truth), how fast does the Dice recover? We report the
         curve $t\mapsto\mathrm{Dice}(\hat y_t, y)$ averaged over the foreground
         classes. A useful map reaches a high Dice after correcting a tiny fraction of
         the volume.
@@ -1084,7 +1084,7 @@ test case \texttt{rtum114}. \textbf{(a)} Ground-truth labels. \textbf{(b)} The
 model's errors on this slice: voxels given the wrong label / false positives (red)
 and missed foreground / false negatives (blue). \textbf{(c)} The predictive-entropy
 uncertainty map (ensemble of the median-spacing folds). The uncertainty concentrates
-as thin outlines along every boundary --- the unavoidable aleatoric term --- and, far
+as thin outlines along every boundary (the unavoidable aleatoric term) and, far
 more informatively, as a strong hot spot over the tumour/vessel region that
 corresponds exactly to the large error cluster in (b). Conversely, note that the
 confidently segmented interiors are dark: an error hidden inside a confident region
@@ -1117,7 +1117,7 @@ best. A few concrete design decisions are worth recording:
 \begin{itemize}
     \item The variances are kept \emph{per class} rather than collapsed, so that the
         uncertainty of the tumour can later be analysed separately from that of the
-        vessels --- a distinction that becomes the subject of Experiment~4.
+        vessels (a distinction that becomes the subject of Experiment~4).
     \item All the heavy outputs are cropped to the predicted foreground bounding box
         plus a margin, since the pancreas and vessels occupy a tiny fraction of a
         full abdominal scan; this makes the stored maps about an order of magnitude
@@ -1130,8 +1130,8 @@ best. A few concrete design decisions are worth recording:
 
 The lesson from this first experiment, which motivated everything that follows, was
 twofold: the entropy and the geometric spread are strong error detectors, but the
-context (sliding-window) spread is essentially useless --- it reflects the magnitude
-of the logits in confident interiors rather than proximity to a decision boundary ---
+context (sliding-window) spread is essentially useless (it reflects the magnitude
+of the logits in confident interiors rather than proximity to a decision boundary),
 and, as a consequence, naively averaging all signals into one ``focus'' score is
 \emph{worse} than the best individual signal, because the useless channel dilutes the
 good ones. Two conclusions followed: we should stop perturbing a single model and
@@ -1144,8 +1144,8 @@ disagreement, which is a more principled epistemic signal. We reuse the two ense
 already available from the spacing experiment: the four median-spacing folds and the
 four isotropic-spacing folds, both plain ResEnc-L models identical except for their
 target spacing. For every test case each of the eight members predicts the volume
-(with the standard mirror TTA inside), and their softmax maps --- all resampled back
-to the original grid, so they are directly comparable --- give three levels of
+(with the standard mirror TTA inside), and their softmax maps (all resampled back
+to the original grid, so they are directly comparable) give three levels of
 uncertainty:
 \begin{enumerate}
     \item The \textbf{consensus and fold disagreement} of a single family (the median
@@ -1157,9 +1157,9 @@ uncertainty:
     \item The \textbf{between-model disagreement}: how much the median-spacing
         consensus and the isotropic-spacing consensus differ, measured with the
         Jensen--Shannon divergence. Because the two families differ only in the
-        spacing assumption, this term isolates a very interpretable question --- ``how
-        much does the answer depend on the resolution the network sees the data at?''
-        --- and it is precisely the mix-of-experts intuition from the ensembles
+        spacing assumption, this term isolates a very interpretable question (``how
+        much does the answer depend on the resolution the network sees the data at?''),
+        and it is precisely the mix-of-experts intuition from the ensembles
         section, now reused as an uncertainty source.
 \end{enumerate}
 
@@ -1173,9 +1173,9 @@ symmetric, bounded and information-theoretically grounded way to compare two
 distributions.
 
 \subsection{Experiment 3: learning to combine the estimators}
-Experiments 1 and 2 leave us with a whole panel of per-voxel signals --- entropy,
+Experiments 1 and 2 leave us with a whole panel of per-voxel signals (entropy,
 least confidence, fold disagreement, the aleatoric/epistemic split, the between-model
-divergence --- that are clearly related but not identical. The natural next question
+divergence) that are clearly related but not identical. The natural next question
 is whether \emph{combining} them yields a better error detector than any single one,
 and, if so, which signals actually contribute.
 
@@ -1203,8 +1203,8 @@ meaningful:
 This experiment is as much about a \emph{negative} result being informative as about
 squeezing out performance: if the learned combination barely beats the single best
 signal, that itself tells us the signals are redundant and that one should simply
-ship the best single map --- a cleaner conclusion than an ad-hoc weighted average,
-and the principled replacement for the hand-tuned ``focus'' score of Experiment~1.
+ship the best single map (a cleaner conclusion than an ad-hoc weighted average,
+and the principled replacement for the hand-tuned ``focus'' score of Experiment~1).
 
 \subsection{Experiment 4: tumour-specific uncertainty}
 All the maps above are, at the reduction step, collapsed over the foreground classes
@@ -1217,19 +1217,19 @@ easier uncertainty of the pancreas or the vessels around it. A voxel can look
 vessel, even while it is genuinely torn between tumour and healthy pancreas.
 
 The final experiment therefore asks a focused question: does a \textbf{tumour-specific}
-uncertainty map --- computed one-versus-rest on the tumour channel alone --- flag
+uncertainty map (computed one-versus-rest on the tumour channel alone) flag
 \emph{tumour} errors better than the generic, foreground-collapsed map? For this we
 recompute the two orthogonal signals separately for each foreground class $c$: the
-one-versus-rest \emph{binary} entropy of the consensus --- the two-outcome version of
-Equation~\ref{eq:entropy} --- and the epistemic variance of that same binary event,
+one-versus-rest \emph{binary} entropy of the consensus (the two-outcome version of
+Equation~\ref{eq:entropy}) and the epistemic variance of that same binary event,
 \begin{equation}
     H^{\mathrm{bin}}_c=-\frac{1}{\log 2}\Big[\bar p_c\log\bar p_c+(1-\bar p_c)\log(1-\bar p_c)\Big],
     \qquad
     \sigma^2_c=\frac{1}{K}\sum_{k}\big(p^{(k)}_c-\bar p_c\big)^2 ,
     \label{eq:binent}
 \end{equation}
-which for $c=2$ collapse the whole ``not tumour'' side --- background, pancreas and
-vessels alike --- into the single probability $1-\bar p_2$. We then evaluate them
+which for $c=2$ collapse the whole ``not tumour'' side (background, pancreas and
+vessels alike) into the single probability $1-\bar p_2$. We then evaluate them
 against the tumour error mask
 $[\,\text{pred}=\text{tumour}\,]\neq[\,\text{gt}=\text{tumour}\,]$, which counts every
 tumour false positive and false negative. Applying the lesson of

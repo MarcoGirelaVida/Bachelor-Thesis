@@ -1,0 +1,114 @@
+\chapter{Conclusion \& Future Work}
+\section{Summary of Contributions}
+\label{sec:summary_contributions}
+We can divide our contributions in two ways, \textit{quantitative} and \textit{epistemic}:
+\subsubsection{Quantitative Contributions}
+These refeer to contributions that can be associated to a metric, independently on the way we achieve those improvements. We can summarize our work in two:
+\paragraph{Improvements in the Segmentation Results}.
+
+We achieved state-of-the-art results and improved both against the nn-U-Net baseline and Alvaro's previous work.
+
+Our best model, the four-fold fine-tuned ensemble of Section~\ref{ssec:res_selected}, achieves a mean test tumour Dice of $0.640$ (median $0.722$), and HD$_{95}$ of $9.26$\,mm ($5.97$ median).
+
+This is an improvement of $+0.159$ mean tumour Dice against the plain nn-U-Net baseline trained from scratch on the uncropped dataset (Table~\ref{tab:baselines}, $0.481$), and of $+0.225$ against Alvaro's best model (Table~\ref{tab:vs_lopez}, $0.415$ Dice, \textcite{lopezAnalisisAvanzadoImagenes}).
+
+We also achieved improvements in the remaining labels, although Alvaro's resulst were already pretty high so the improvement is minor: against Alvaro's model pancreas, veins and arteries gain $+0.069$, $+0.050$ and $+0.029$ Dice respectively. On the other hand, against the nn-U-Net baseline of Table~\ref{tab:baselines} we obtain effectively the same results (probably because they are much easier structures). Table~\ref{tab:vs_lopez} summarizes the full comparison.
+
+This DICE results might seem mediocre (usually our intuition consider ''good'' results values above $0.8$ or $0.9$) but that is actually not true due to multiple reasons:
+\begin{enumerate}
+    \item The DICE metric does not behave like more familiar metrics (e.g precission). DICE is very demanding, it regards slightly the right voxels and penalize heavily the errors, specifically in small structures. Note that, while this is precisely the behaviour we are searching for, this can lead to cases were a segmentation with most of the voxels properly segmentated but a tiny tumor slighly oversegmentated can lead to catastrofic results near 0.
+    \item As we saw in Section~\ref{ssec:sota_readers}, tumour boundaries are extremely ambiguous and even expert radiologists differ significantly from each other: the PANTHER challenge report measured a mean inter-radiologist tumour Dice of $0.699$ \cite{betancourttarifaPANTHERChallengeReport2026}. If we take that value as the ''maximum learnable'' (as higher values would mean fitting into one dataset or radiologist style), then we have achieved almost the best possible result.
+    \item Another consecuence of this tendency of DICE for lower results is that averages are quite biased by this extreme values; if we look at the median value we got a result of $0.722$, much more representative.
+    \item This ''upper bound'' theory is backed by the top performers on the Medical Segmentation Decathlon's pancreas task (Task~07, CT), whose live leaderboard ranks entries by \emph{tumour} Dice: the top three reach $0.67$, $0.62$ and $0.54$, with nn-U-Net's own baseline entry \cite{isenseeNnUNetSelfconfiguringMethod2021} at $0.53$, eighth of the tracked submissions. On the MRI side, the strongest published result on this exact structure, the PANTHER challenge winner, reaches a tumour Dice of $0.727$ \cite{durugolMultiStageFineTuningEnsembling2025} (although the result is less comparable for being a different modality). Seeing values above this range is an anomaly, and indeed, a reason to suspect.
+\end{enumerate}
+
+\paragraph{Results in the Uncertainty Quantification}
+In the case of the Uncertainty Quantification part, we also achieved very good results, at least for our spected case of use.
+
+We found signals that accurately associate the observed uncertainty with the probability of a given voxel being wrong.
+
+We achieved a held-out error-detection AUROC of $0.946$ (up to $0.974$ when the signal is scored against tumour error specifically); just by having a radiologist revise the $5\%$ most uncertain voxels of each case, the foreground Dice boosts from $0.79$ to $0.96$, and the mean tumour Dice alone from $0.61$ to above $0.95$ (which, because of the aforementioned characteristics of DICE metric, is effectively a perfect segmentation).
+
+This way a radiologist can allocate minimal effort into fixing an already fast segmentation, making this way the segmentation pipeline extremely efficient.
+
+\paragraph{Epistemic Contributions}
+This refeer to new knowledge produced, independently on whether it improves the results or not, it's value lie in how useful it might be for future reseachers in the field (helping them discard certain reseach lines, form more informated hypothesis...). Our main contributions in this regard are mostly unfortunately (but expectable) negative contributions, that is ''things that doesn't work'' rather than things that work:
+\begin{enumerate}
+    \item Cropping the field of view of CT scans do improve the training results (plus, the original proposed cropping strategy)
+    \item Using the Residual Encoder Architecture improves the result.
+    \item Forcing isotropic spacing does not necesarily improve the results.
+    \item Using more aggresive data augmentation results does not necesarily improve the results.
+    \item Weight trasference and fine-tunning significantly improve the results.
+    \item A learning-rate warm-up is only useful when we start with some randomly initialized weights in the decoder, hurts otherwise.
+    \item Neither a class-balancing loss (Top-K) nor a boundary-focused one (Focal Tversky) beats plain Dice $+$ cross-entropy.
+    \item Mirroring test-time augmentation does not significally improves the results. And when it does, it does so by identifing previously not-seeing tumours rather than by polishing the boundaries.
+    \item Using ensembles does improve the results, but only when the members are approximately equally accurate.
+    \item Increasing the tumor-centered-patches rate while training does not significantly improve tumor results.
+    \item Appling largest-connected-component postprocessing does improve the results, but those improvements are reduced once we combine it with ensembling.
+    \item Re-routing to an anisotropic-trained model the volumes considered anisotropic (according to an arbitrarialy settled threshold) and using an isotropic-trained model for the rest does not improve the results.
+    \item Using the last trained checkpoint instead of the best checkpoint in (according to dice value in evaluation) does not improve the results.
+\end{enumerate}
+
+In the case of the uncertainty quantification part, the main epistemic findings are:
+\begin{enumerate}
+    \item Geometric pertubations are strong error detectors, but context-pertubations disagreement (via sliding-window predictions) is useless.
+    \item The intra-ensemble's consensus is roughly as good as the geometric perturbations consensus as error detector. Using both does not produce better results.
+    \item Inter-ensemble's consensus (ensembles of differently-configured models, median- vs.\ isotropic-spacing in our case) is the worse-among-the-best predictor, but the predictions overlap less with inter-ensemble results than geometric perturbations do, so combining both inter and intra predictions is possitive.
+    \item In practice, combining all the ''proper'' uncertainty predictors produce marginally better results than just using the best one, so using just the best one is an easier option without any significant drawbacks.
+    \item Splitting the uncertainty channels does not provide better results. The uncertainty is closely related between labels (specially tumor and pancreas, where if a voxel is not one is the other) so separate channels does not carry separate information.
+\end{enumerate}
+
+\section{Objectives Completion}
+Going back to the objectives stablished initially in the introduction we can reflect on whether we achieved them or not:
+\begin{enumerate}
+    \item OB1: \textit{Obtain a segmentation pipeline that improves the results obtained by \textcite{lopezAnalisisAvanzadoImagenes} \[\dots\] The most critical goal would be reach a mean DICE score of at least 0.7 in the tumor label to be able to consider the model potentially useful in clinical practice.}: 90\% (100\% if we judge but what I actually meant by $0.7$): Although we did not reach the desired $0.7$, during the devolpment of this thesis, we learnt that, in terms of tumor segmentation in CT scans a dice of $0.7$ is, in practice, what we perceive with values above $0.9$ in other metrics and tasks. (See Section~\ref{sec:summary_contributions} for a more detailed explanation). 
+    \item OB2: \textit{Integrate human-in-the-loop techinique to improve the knowledge transference between radiologist and machine. A reasonable goal would be that the presence of the expert should improve the baseline results by at least 10\% in terms of average DICE score while significantly reduding their workload (ideally below 20\% the time they would normally take).}: 100\%. Although not precisely a human-in-the-loop technique, our uncertainty quantification leaves the radiologist with a subset of 5\% of the voxels which, uppon correction, increase the DICE by a 34\%, way above the expected 10\%. Although the time distribution by voxel is not proportional and therefore we can not ensure whether the time goal was achieved, it is intuitive to think that it is unlikely that fixing that 5\% of the voxels takes more than 20\% of the usual time.
+\end{enumerate}
+\section{Lines of Future Work}
+Some of the most interesting future lines of work we thought about at the end of the experimentation phase:
+
+\paragraph{Develop an Automatic Corrector --- Most promising}
+
+As we saw, there are very ambiguous areas of the borders that are open to interpretation of the professionals and lead to the low inter-radiologist aggreement.
+
+We hypothesize that those points are also very likely the ones identified by our uncertainty quantification. If that happens to be true, we could use them to ask the radiologist to quickly resolve those ''comflictive boundaries'' before the final segmentation in order to get a result closer to the radiologist expected and hopefully minimize or even remove the need of posterior corrections.
+
+The pipeline would be as follows:
+\begin{itemize}
+    \item Our best model segmentates the volume normaly.
+    \item Compute the uncertainty map of the result.
+    \item Develop a mechanism to identify the minimal subset of axis that covers most of the uncertain areas.
+    \item Ask the profesional to segmentate those slices before giving him a final result.
+    \item Run a new model (the ''corrector'') that takes the original image, the subset of corrected slices and maybe the first model's original segmentation and produces a corrected version.
+\end{itemize}
+
+
+The main challenge of this line is the selection of the minimal subset of slices.
+\begin{enumerate}
+    \item If the subset ends up being bigger than the 5\% of more uncertain voxels, doing this intermediate step just increases radiologist's work.
+    \item Finding a proper selection criteria is not as easy as it might seem. Yes, the slices with more entropy carry more information, but probably also does the slice inmediately above and below it and if we choose one of them, the other two lose most of their value
+\end{enumerate}
+
+\paragraph{Using interpretability techniques to understand decoder learned representation --- Speculative}
+
+This line is more speculative but still pretty interesting of exploring. We propose the possibility of using techniques in order to try to understand how the network sees the images and what patters do it search for. Some examples of this are:
+\begin{enumerate}
+    \item Artificially activating and deactivating specific neurons or groups of neurons at different stages of the encoder to see how does that influence the output.
+    \item Finding relationships between specific groups of tumour cases (for example whether the tumour is on the tail, or head of the pancreas) and finding patterns in the neurons activations associated with each group.
+    \item Somehow adapting gradient based techniques like GradCam for segmentation and see which areas of the image influences certain segmentation decissions.
+\end{enumerate}
+
+This line does not search for a specific goal or metric improvement. It is technically very challenging and our intuition tells us that it will likely have unsatisfactory results. But there is a small chance of finding something interesting (e.g An ideal finding would be something like ''the network tends to have X common behaviour specifically in the cases where it fails the most'') that might help to make more informed training adaptations in order to get better segmentation results.
+
+\paragraph{Integration into the Radiologist Workspace --- Software Development}
+From a more pragmatic point of view, if radiologist agreed to use the achieved pipeline, it would require to integrate it into the software they currently use to manually segmentate their volume. In the case of the Hospital Clinico San Cecilio: \textit{Philips Advanced Visualization Workspace}. 
+
+A less desirable alternative in this regard would be manually developing an intuitive visual interface either through a web app or local application that they could use on top of their usual software.
+
+\paragraph{Improvements on the current work}
+Along with those broader and less related lines, there are plenty interesting experiments and approaches that can still be done in order to improve the segmentation and uncertainty quantification results:
+\begin{enumerate}
+    \item Creating a more informed stratification strategy: We observed that radiologist-annotated difficulty was imprecisse and most of the cases landed in the ''medium'' value, while only four were ''difficult''. Having a proper stratification can lead to much powerful and balanced ensembles. We propose finding a new way to quantify difficulty (linear combination of factors like tumor volume, isoattenuation, pancreas-to-tumour ratio...) in continuous metrics in order to create a much better informed stratification.
+    \item Training in two stages: anatomical understanding and tumour polishing. Focusing on the tumour during all the training can lead to a suboptimal understanding of the overall anatomy, which probably explain the lower results when using tumor-focused loss funtions or increased sampling of tumour-center-patches. Nevertheless, appling those tumor-focused techniques (loss functions, increased contrast, increased sampling...) after the network has already learned the other labels might improve the segmentation results.
+    \item Using a (partially) distance based (like HD95) loss-function. This would be pretty interesting, specially in combination of a volumentric loss function (like dice), as both are also the target metrics. Nevertheless, this is technically very challenging. We would need it to be derivable, have smooth gradients... which is contradictory with the nature of distance metrics, where a minor false positive island far away from the grounth true can spike the loss function.
+\end{enumerate}

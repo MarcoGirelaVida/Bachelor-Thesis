@@ -59,7 +59,7 @@ they are not interchangeable. The distribution is bimodal
 down by a handful of cases while the median describes what happens to a typical
 patient; for the selected configuration the two differ by $0.08$ Dice. The mean
 remains the basis of $\Delta$ and $p$ and of the comparisons in the text, because
-it is what the challenge and the prior literature quote --- the median is there so
+it is what the challenge and the prior literature quote: the median is there so
 that the reader can tell a difference in the typical case from a difference in the
 tail. For the distance metrics the gap between the two is far larger still, and
 Section~\ref{ssec:res_islands} is about exactly that.
@@ -77,8 +77,8 @@ would look like the cheapest one. Three caveats come with it:
     \item For most configurations the four folds agree to within $5\%$. The
         exception is the isotropic seven-stage plan, whose folds differ by up to
         a factor of two purely from contention on the node.
-    \item Rows that only change what happens at inference time --- post-processing,
-        test-time augmentation, routing --- reuse an already trained checkpoint and
+    \item Rows that only change what happens at inference time (post-processing,
+        test-time augmentation, routing) reuse an already trained checkpoint and
         add no training cost, so those tables carry no \textbf{h} column.
 \end{itemize}
 
@@ -104,8 +104,8 @@ Three conventions apply everywhere:
 \end{itemize}
 
 Finally, one detail of the experimental setup drives several results and is worth
-having in view from the start. A configuration is a \emph{plan} --- spacing, patch
-size, encoder depth --- plus a \emph{trainer}. Table~\ref{tab:arm_naming} lists the
+having in view from the start. A configuration is a \emph{plan} (spacing, patch
+size, encoder depth) plus a \emph{trainer}. Table~\ref{tab:arm_naming} lists the
 plans, and the column that matters is the last one.
 
 \begin{table}[htbp]
@@ -206,20 +206,20 @@ millimetres, which is not the boundary-precision statement it looks like
 \toprule
 \textbf{Setting} & \textbf{MVox} & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ \\
 \midrule
-DS001 --- no crop                        & 26.3 & $166.8$ & 0.514 & 0.596 & 0.708 & 32.23 & 40.26 & 0.848 \\
-DS002 --- crop at $-500$\,HU             & 14.6 & $169.2$ & 0.540 & 0.588 & 0.744 & 30.43 & 46.40 & \textbf{0.850} \\
-DS003 --- label crop, full-image score   & 3.9 & $119.7$ & 0.568 & 0.596 & 0.719 & 13.41 & 74.85 & 0.738 \\
-DS003 --- label crop, scored in the crop & 3.9 & $119.7$ & \textbf{0.603} & --- & \textbf{0.779} & \textbf{4.89} & \textbf{17.66} & 0.846 \\
+DS001 (no crop)                          & 26.3 & $166.8$ & 0.514 & 0.596 & 0.708 & 32.23 & 40.26 & 0.848 \\
+DS002 (crop at $-500$\,HU)               & 14.6 & $169.2$ & 0.540 & 0.588 & 0.744 & 30.43 & 46.40 & \textbf{0.850} \\
+DS003 (label crop, full-image score)     & 3.9 & $119.7$ & 0.568 & 0.596 & 0.719 & 13.41 & 74.85 & 0.738 \\
+DS003 (label crop, scored in the crop)   & 3.9 & $119.7$ & \textbf{0.603} & --- & \textbf{0.779} & \textbf{4.89} & \textbf{17.66} & 0.846 \\
 \midrule
-DS004 --- crop at $0$\,HU$^{\dagger}$    & 12.0 & $35.4$ & 0.587 & \textbf{0.667} & 0.768 & 10.87 & 21.83 & 0.845 \\
+DS004 (crop at $0$\,HU$^{\dagger}$)      & 12.0 & $35.4$ & 0.587 & \textbf{0.667} & 0.768 & 10.87 & 21.83 & 0.845 \\
 \bottomrule
 \end{tabular}
 \caption{Field of view. The first four rows share one fixed recipe (pretrained
 ResEnc-L, $1$\,mm isotropic, \texttt{DA5Segord0}, fold $0$); the last two of them
 are the \emph{same predictions} of the \emph{same} DS003 model scored over two
 different windows. $^{\dagger}$DS004 has no run with that exact recipe, so it is
-quoted from the closest available one --- the $1$\,mm isotropic plan with DA5
-\emph{and} the linear warm-up, averaged over four folds. That warm-up is worth
+quoted from the closest available one (the $1$\,mm isotropic plan with DA5
+\emph{and} the linear warm-up, averaged over four folds). That warm-up is worth
 about $+0.07$ tumour Dice on this plan (Section~\ref{ssec:res_lr}), so the DS004
 row is not a controlled fourth level of the ablation and is ruled off separately.
 The in-crop DS003 evaluation was produced by a separate diagnostic that did not
@@ -254,7 +254,7 @@ and preprocessing, not in the GPU.
 DS004 pushes the same idea one step further: the threshold moves to $0$\,HU, which
 also removes the subcutaneous fat, and the mean volume falls to $12.0$ megavoxels.
 Its closest available run reaches $0.587$ tumour Dice, above DS002's $0.540$ and in
-line with the more-cropping-helps trend --- although part of that margin is the
+line with the more-cropping-helps trend, although part of that margin is the
 warm-up in its recipe rather than the crop, so it should be read as consistent
 evidence rather than as a measured $+0.047$. DS004 is the operating dataset for
 everything below.
@@ -363,7 +363,7 @@ measures nnU-Net's whole L-versus-M configuration, not the parameter count.}
 \label{tab:arch}
 \end{table}
 
-In the regime that matters --- fine-tuned, on DS004, four folds each --- the larger
+In the regime that matters (fine-tuned, on DS004, four folds each), the larger
 configuration is worth $+0.068$ tumour Dice, better on $18$ of $28$ cases. The two
 arms agree to $0.0001$ Dice on the pancreas.
 
@@ -424,8 +424,8 @@ Which classes moved is the internal control. Veins and arteries appear in
 The pancreas, seen by stages one and two, gains a small but significant $+0.007$.
 The tumour, seen only by stage two and the class where $88$ cases are least
 sufficient, gains $+0.132$. The one exception is equally diagnostic: on the
-isotropic seven-stage plan pretraining is worth $-0.004$, i.e.\ nothing --- exactly
-the arm where the checkpoint does not fully load.
+isotropic seven-stage plan pretraining is worth $-0.004$, i.e.\ nothing (exactly
+the arm where the checkpoint does not fully load).
 
 % ──────────────────────────────────────────────────────────────────────────────
 \subsection{Data augmentation}
@@ -530,8 +530,8 @@ Pooling the four cells would give roughly zero and would mean nothing.
 The median column says where the damage is. On the median plan with the default
 augmentation the warm-up costs $0.067$ of mean Dice but only $0.021$ of median
 Dice ($0.676\to0.655$): it does not make the typical case worse, it makes four
-more cases fail outright. On the isotropic plan the opposite holds --- the median
-gains as much as the mean --- which is consistent with the warm-up repairing a
+more cases fail outright. On the isotropic plan the opposite holds (the median
+gains as much as the mean), which is consistent with the warm-up repairing a
 systematic problem there rather than perturbing a few cases.
 
 The mechanism is the one the design was built to detect. A warm-up protects
@@ -557,8 +557,8 @@ Focal Tversky & 2 & $34.4$ & 0.531 & 0.602 & 0.715 & 25.16 & 34.39 & 0.832 & $-0
 Dice $+$ Top-K $10$ & 2 & $33.4$ & 0.518 & 0.617 & 0.700 & 48.48 & 55.21 & \textbf{0.845} & $-0.049$ & 0.124 \\
 \bottomrule
 \end{tabular}
-\caption{Loss ablation on the isotropic seven-stage plan with DA5 and warm-up ---
-the best configuration available when the experiment was designed --- folds $0$
+\caption{Loss ablation on the isotropic seven-stage plan with DA5 and warm-up
+(the best configuration available when the experiment was designed), folds $0$
 and $1$. The Focal Tversky is tuned at
 $\alpha{=}0.6$, $\beta{=}0.4$, $\gamma{=}4/3$.}
 \label{tab:loss}
@@ -605,14 +605,14 @@ to $25\%$.}
 \label{tab:sampling}
 \end{table}
 
-Oversampling the tumour does not help the test set on either plan --- in the mean.
+Oversampling the tumour does not help the test set on either plan (in the mean).
 On the median plan the two columns disagree: the mean falls by $0.016$ while the
 \emph{median} rises by $0.013$ ($0.676\to0.689$, the best median of any
 configuration in this chapter). The intervention makes the typical case slightly
 better and the bad cases worse, which is what the boundary metrics also show
 (MASD $3.29\to7.65$\,mm). Since the aggregate we report is the mean, and since the
 difference is far inside the resolution of the design either way, the conclusion
-does not change --- but it is a cleaner description of what the change actually
+does not change, but it is a cleaner description of what the change actually
 does.
 
 The way it fails is the interesting half. It does exactly what it was designed to
@@ -661,7 +661,7 @@ five by margins up to $31$\,mm.
 Training length has an equally short answer. Four times the epochs does not
 substitute for pretraining (Table~\ref{tab:pretrain}: $1000$ from-scratch epochs
 lose to $250$ fine-tuned ones by $0.132$), and within the fine-tuning regime $250$
-epochs is enough --- the best epoch of the fine-tuned runs is scattered across the
+epochs is enough: the best epoch of the fine-tuned runs is scattered across the
 schedule with a median around $160$ and no drift towards the end.
 
 % ──────────────────────────────────────────────────────────────────────────────
@@ -700,8 +700,8 @@ The failures are more informative than the win:
 
 \begin{itemize}
     \item \textbf{Per label is catastrophic for the arteries} ($0.837\to0.656$)
-        and bad for the pancreas ($0.853\to0.829$). The anatomical prior --- one
-        artery tree, one pancreas --- is correct \emph{in the body} and wrong
+        and bad for the pancreas ($0.853\to0.829$). The anatomical prior (one
+        artery tree, one pancreas) is correct \emph{in the body} and wrong
         \emph{in the volume}: the field of view cuts the aorta and its branches
         into genuinely disconnected pieces, and the rule deletes all but the
         largest.
@@ -745,7 +745,7 @@ to both, which was verified in the inference logs of the four jobs.}
 This is the one experiment in the chapter where the mean and the median tell
 opposite stories, and the disagreement is the result.
 
-On the mean, mirroring is worth $+0.016$ Dice --- but at $n=28$ that is not
+On the mean, mirroring is worth $+0.016$ Dice, but at $n=28$ that is not
 significant ($p=0.15$), and on the median case it is worth nothing at all. The
 median Dice is in fact slightly \emph{higher} without TTA ($0.685$ against
 $0.674$) and the median tumour MASD is unchanged ($1.87$ against $1.91$\,mm).
@@ -753,8 +753,8 @@ Whatever mirroring is doing, it is not sharpening the boundary of a case that wa
 already segmented correctly.
 
 The entire gap sits in the tail. Over the $28$ test cases predicted by each of the
-$4$ folds --- $112$ predictions per arm, which are of course not $112$ independent
-observations --- the counts are:
+$4$ folds ($112$ predictions per arm, which are of course not $112$ independent
+observations), the counts are:
 
 \begin{itemize}
     \item \textbf{Tumour missed completely} (Dice exactly $0$): $5$ with
@@ -768,8 +768,8 @@ The two worst are worth quoting because of their size. On fold $1$,
 without; \texttt{rtum095}, on the same fold, goes from $1.4$\,mm to $420$\,mm.
 
 Those numbers say what the failure is. Only the largest tumour component survives
-post-processing, so a MASD of $593$\,mm is not a badly drawn contour --- it is a
-prediction on the far side of the abdomen. The true tumour was not merely
+post-processing, so a MASD of $593$\,mm reflects a prediction on the far side of
+the abdomen rather than a badly drawn contour. The true tumour was not merely
 mis-segmented, it lost the size contest to a false positive somewhere else in the
 volume. Averaging eight mirrored passes damps activations that only fire in one
 orientation, and that is enough to keep the real component the largest one. So
@@ -792,16 +792,15 @@ The other three classes behave completely differently, and much more boringly:
     \item Arteries $0.836\to0.839$ ($p=0.001$).
 \end{itemize}
 
-Tiny and highly significant --- the signature of plain variance reduction on
-structures the network always finds. The gain is real, consistent and far too
+Tiny and highly significant (the signature of plain variance reduction on
+structures the network always finds). The gain is real, consistent and far too
 small to matter clinically.
 
 Mirroring TTA is therefore kept on in every row of this chapter, at a cost of
-eight forward passes per patch instead of one. The justification is not the mean
-Dice, which is not significant, and certainly not the median, which is
-marginally against it: it is that on this cohort mirroring roughly halves the
-rate at which the tumour is
-missed outright. A radiologist reviewing a draft segmentation can correct a
+eight forward passes per patch instead of one. The mean Dice is not significant
+and the median is marginally against it, so neither is the real justification;
+what matters is that on this cohort mirroring roughly halves the rate at which
+the tumour is missed outright. A radiologist reviewing a draft segmentation can correct a
 boundary that is a few millimetres wide; they cannot correct a tumour the model
 never proposed.
 
@@ -834,7 +833,7 @@ Heterogeneous (median $\times$ iso) & 8 & $229$ & --- & --- & 0.629 & 0.824 & 4.
 \end{tabular}
 \caption{Cross-fold softmax ensembles of best-checkpoint members, on the $28$ test
 cases. ``Mean member'' is the average of the individual folds making up the
-ensemble --- the expected value of picking one fold --- and ``best member'' is the
+ensemble (the expected value of picking one fold), and ``best member'' is the
 best of them, which is not knowable in advance without the test set.}
 \label{tab:ensembles}
 \end{table}
@@ -856,8 +855,8 @@ Three things read off Table~\ref{tab:ensembles}.
         Dice with a median gain of $+0.018$. Since ``pick one fold'' has exactly
         that expected value, this is the comparison that matters in practice. In
         eight of eleven the ensemble is nonetheless \emph{behind} the single best
-        member, by up to $0.029$ --- the signature of variance reduction rather
-        than of combining knowledge.
+        member, by up to $0.029$ (the signature of variance reduction rather
+        than of combining knowledge).
     \item \textbf{The gains are much larger on the distance metrics.} The
         isotropic four-fold ensemble takes MASD from a member average of
         $10.9$\,mm to $4.51$. Ensembling acts as a false-positive filter
@@ -920,7 +919,7 @@ advantage on it. The median plan wins on $17$ of $28$ cases, and on \emph{both}
 the isotropic-ish and the anisotropic subsets.
 
 The best gate found routes only six cases and gains $+0.004$ Dice, well inside
-noise, and every wider gate is worse than doing nothing --- the more routing, the
+noise, and every wider gate is worse than doing nothing: the more routing, the
 worse the result.
 
 The decisive row is the oracle. A per-case selector with access to the ground
@@ -1010,7 +1009,7 @@ structures moved by less than $0.01$ throughout, which is the same statement in
 another form. In absolute terms the ensemble's $0.640$ mean and $0.722$ median sit
 just under the $0.699$ at which three radiologists agree with each other on this
 structure (Section~\ref{ssec:sota_readers}), and the pancreas' $0.862$ well under
-the $0.94$ reachable with thousands of annotated cases --- so the two classes are
+the $0.94$ reachable with thousands of annotated cases, so the two classes are
 at very different distances from their respective ceilings.
 
 One fold costs $314$ seconds per epoch and $21.8$ GPU hours, so the four-fold
@@ -1038,9 +1037,9 @@ study covered, and checking any number quoted elsewhere in the chapter.
 \begin{longtable}{p{5.2cm} cc cc ccc c}
 \caption{Every evaluated configuration on the $28$ held-out test cases. Columns as
 in Section~\ref{sec:how_to_read}: $k$ is the number of folds averaged (for the
-ensembles, the number of members), \textbf{h} is GPU hours per fold --- and for
+ensembles, the number of members), \textbf{h} is GPU hours per fold (and for
 the ensemble rows the cost of \emph{all} their members, since that is what
-building one requires --- the first five metric columns are the tumour's
+building one requires); the first five metric columns are the tumour's
 and the last is the mean Dice of pancreas, veins and arteries. Distances are in
 mm. Rows within a block are comparable; rows across blocks generally are not.
 Medians are unavailable for most ensembles because the evaluation pipeline stored
@@ -1154,14 +1153,14 @@ initialisation}:
 \begin{enumerate}
     \item Pretraining, $+0.132$.
     \item Matching the encoder depth to the checkpoint, $+0.128$.
-    \item The confounded spacing contrast, $+0.090$ --- which
-        Section~\ref{ssec:res_spacing} showed to be effect~2 in disguise.
+    \item The confounded spacing contrast, $+0.090$ (which
+        Section~\ref{ssec:res_spacing} showed to be effect~2 in disguise).
     \item The warm-up on the plan where the depth does \emph{not} match,
-        $+0.057$ --- a partial repair of the same problem.
+        $+0.057$ (a partial repair of the same problem).
 \end{enumerate}
 
-Everything downstream of the initialisation --- the augmentation suite, the loss
-function, the sampling weights --- clusters between $-0.05$ and $0.00$, with
+Everything downstream of the initialisation (the augmentation suite, the loss
+function, the sampling weights) clusters between $-0.05$ and $0.00$, with
 intervals that all cross zero except one. The architecture choice sits alone
 between the two groups at $+0.068$.
 
@@ -1206,7 +1205,7 @@ Three consequences govern how the whole chapter should be read:
         per-case counterpart of the ensemble result: averaging removes the
         idiosyncratic part of the error, which is real but small, and cannot touch
         the shared part, which is large. It is also why the uncertainty maps of
-        Section~\ref{sec:uq_results} have a ceiling --- a mistake every member
+        Section~\ref{sec:uq_results} have a ceiling: a mistake every member
         agrees on carries no disagreement signal.
 \end{itemize}
 
@@ -1255,7 +1254,7 @@ factor of $2.4$.}
 \label{tab:mean_vs_median}
 \end{table}
 
-The means span $3.3$ to $79.8$\,mm --- a factor of $24$ --- while the medians span
+The means span $3.3$ to $79.8$\,mm (a factor of $24$) while the medians span
 $1.8$ to $4.2$, a factor of $2.4$. \textbf{Every configuration in this chapter,
 including the worst one, places the tumour surface within about $2$--$4$\,mm of the
 truth in the typical case.} What separates them is how often they do something
@@ -1282,7 +1281,7 @@ $0.834$ against $0.945$, and the MASD is $3.14$\,mm against $1.63$
 are tight, move by $0.005$ to $0.013$ Dice between the two statistics. The mean is
 still what is reported and compared, because it is what the challenge and the
 prior literature use and because it is the statistic that is sensitive to the
-failures we care about clinically --- but it should be read as a mean that a
+failures we care about clinically, but it should be read as a mean that a
 handful of cases dominate, not as a description of typical performance.
 
 Two interventions attack the islands directly and both work: the
@@ -1322,8 +1321,8 @@ $28$ test cases.}
 
 Volume is the strongest predictor available without annotations, at Spearman
 $\rho=0.44$ ($p=0.020$), and the effect is monotone up to about $10$\,ml and then
-flat. Part of that is arithmetic --- a fixed boundary error costs a small object
-proportionally more Dice --- but not all of it: the three worst cases have
+flat. Part of that is arithmetic (a fixed boundary error costs a small object
+proportionally more Dice), but not all of it: the three worst cases have
 ground-truth volumes of $1.0$, $1.1$ and $1.2$\,ml, and in two of them the model
 predicts \emph{more} tumour than exists, so it is not merely missing them.
 
@@ -1335,7 +1334,7 @@ $-1.26$\,ml and a tumour volume RMSE of $6\,335$\,mm$^3$.
 
 On the development cohort, where the annotations exist, the radiologists' own
 difficulty label tracks the result well ($0.725$ easy, $0.609$ medium, $0.402$
-difficult) --- the same monotone collapse PANTHER reports when it stratifies by
+difficult): the same monotone collapse PANTHER reports when it stratifies by
 tumour visibility, and there the readers disagree with \emph{each other} just as
 steeply (Section~\ref{ssec:sota_readers}). The contrast phase tracks it
 moderately (dual-phase $0.713$, portal $0.629$, arterial $0.612$). By tumour type the strata are too small to be
@@ -1389,7 +1388,7 @@ $-0.021$ for the arteries, $-0.046$ for the veins and $-0.072$ for the tumour.
 
 The two vessel classes lose in \emph{every single} configuration ($0/48$ positive
 gaps, standard deviations $0.008$ and $0.005$). That is the signature of a
-constant cohort-level offset rather than a modelling failure --- most plausibly a
+constant cohort-level offset rather than a modelling failure: most plausibly a
 difference in how the vessels were delineated, or in the field of view of the
 newer acquisitions. The tumour loses the most and least consistently: only $5$ of
 $48$ configurations score higher on test than on their own fold, and the gap's
@@ -1412,7 +1411,7 @@ $\rho=0.65$). Validation is a usable selector.
 What it cannot do is resolve the $\pm0.03$ band into which most of
 Figure~\ref{fig:forest} falls. All three sign changes in
 Table~\ref{tab:val_vs_test} are effects below $0.06$ Dice on validation, and two
-of them --- the Focal Tversky loss and the tumour oversampling --- would have been
+of them (the Focal Tversky loss and the tumour oversampling) would have been
 adopted on validation evidence alone. Together with the variance decomposition of
 Section~\ref{ssec:res_case}, this puts the resolution of the design at roughly
 $\pm0.05$ tumour Dice: enough to establish the four large effects of
@@ -1430,15 +1429,15 @@ extremes of the cohort, one is a typical case, and one is the case where overlap
 and boundary disagree:
 
 \begin{itemize}
-    \item \texttt{rtum096} (Figure~\ref{fig:qual_best}), tumour Dice $0.904$ ---
+    \item \texttt{rtum096} (Figure~\ref{fig:qual_best}), tumour Dice $0.904$:
         the best case, and the best on the boundary metrics too.
-    \item \texttt{rtum105} (Figure~\ref{fig:qual_typical}), tumour Dice $0.722$ ---
+    \item \texttt{rtum105} (Figure~\ref{fig:qual_typical}), tumour Dice $0.722$:
         exactly the cohort median, with a MASD of $1.43$\,mm against a cohort
         median of $1.63$, so it is typical on both axes rather than only on Dice.
-    \item \texttt{rtum095} (Figure~\ref{fig:qual_worst}), tumour Dice $0.387$ ---
+    \item \texttt{rtum095} (Figure~\ref{fig:qual_worst}), tumour Dice $0.387$:
         the volumetric failure.
     \item \texttt{rtum115} (Figure~\ref{fig:qual_boundary}), tumour Dice $0.837$
-        but the cohort's worst pancreas boundary --- the boundary failure.
+        but the cohort's worst pancreas boundary: the boundary failure.
 \end{itemize}
 
 Each figure shows the same three views of one axial slice: the ground truth, the
@@ -1458,7 +1457,7 @@ and~\ref{fig:qual_3d_bad} give the reconstructed surfaces of the same four cases
 \includegraphics[width=\textwidth]{figure/Chapter4/fig_qualitative_typical.png}
 \caption{\texttt{rtum105}, tumour Dice $0.722$: the median case. The predicted
 lesion is in the right place and slightly too small, and the pancreas boundary is
-drawn a little wide of the annotation --- which is what the typical error looks
+drawn a little wide of the annotation, which is what the typical error looks
 like.}
 \label{fig:qual_typical}
 \end{figure}
@@ -1476,7 +1475,7 @@ located the tumour and under-segmented it.}
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter4/fig_qualitative_boundary.png}
 \caption{\texttt{rtum115}, tumour Dice $0.837$ and pancreas Dice $0.889$, both
-ordinary --- and the cohort's worst pancreas boundary. The slice shown is the one
+ordinary, and the cohort's worst pancreas boundary. The slice shown is the one
 carrying most of the detached pancreas fragment, which is annotated in the
 prediction and the zoom and has no counterpart in the ground truth.}
 \label{fig:qual_boundary}
@@ -1508,8 +1507,8 @@ drives HD$_{95}$ to $40.4$\,mm.}
 \end{figure}
 
 \paragraph{The success is a whole-anatomy success.} In \texttt{rtum096} the
-predicted tumour is not merely overlapping the annotation, it is the same object:
-$2.22$\,ml against $2.25$, Dice $0.904$, and the zoom shows the two contours
+predicted tumour overlaps the annotation so closely that it amounts to the same
+object: $2.22$\,ml against $2.25$, Dice $0.904$, and the zoom shows the two contours
 running within a voxel or two of each other along most of the boundary. The other
 three classes are at $0.926$, $0.890$ and $0.853$. A radiologist looking at this
 output would be correcting details, not redrawing.
@@ -1518,14 +1517,14 @@ output would be correcting details, not redrawing.
 \texttt{rtum105} sits at the cohort median on every axis, and its zoom shows what
 that means concretely: the lesion is found, its outline follows the annotation
 around most of its circumference, and the prediction stops a voxel or two short of
-it almost everywhere --- $3.97$\,ml predicted against $4.90$ annotated. The
+it almost everywhere ($3.97$\,ml predicted against $4.90$ annotated). The
 pancreas has the mirror-image error, a boundary drawn slightly wide. Neither is a
 mistake about \emph{what} is there; both are disagreements about exactly where the
 edge falls, which is also what the median NSD$_5$ of $0.945$
-(Table~\ref{tab:final_metrics}) says in a number --- and the kind of disagreement
+(Table~\ref{tab:final_metrics}) says in a number, and the kind of disagreement
 two annotators of the same tumour also have (Section~\ref{ssec:sota_readers}).
 
-\paragraph{The volumetric failure is not a miss --- it is an under-segmentation.}
+\paragraph{The volumetric failure is an under-segmentation, not a miss.}
 This is why \texttt{rtum095} is the more instructive of the two failures. The
 lesion is $0.51$\,ml, the smallest in the cohort, and the model \emph{finds} it:
 the predicted component sits inside the correct part of the gland, in the right
@@ -1548,10 +1547,10 @@ the paragraph after Table~\ref{tab:extremes} returns to what that trade-off mean
 for the post-processing.
 
 \paragraph{The rest of the anatomy is unaffected.} \texttt{rtum095} scores $0.882$
-on the pancreas, $0.909$ on the veins and $0.824$ on the arteries --- ordinary
-numbers, indistinguishable from the cohort average. The model is not failing on
-this patient; it is failing on one label in this patient, and it is the label
-whose failure has the clinical consequence.
+on the pancreas, $0.909$ on the veins and $0.824$ on the arteries: ordinary
+numbers, indistinguishable from the cohort average. Rather than failing on this
+patient as a whole, the model fails on a single label, and that label happens to
+be the one whose failure has the clinical consequence.
 
 Table~\ref{tab:percase} places both cases among the extremes of the cohort.
 
@@ -1584,7 +1583,7 @@ Two patterns hold across the extremes. All four worst cases have ground-truth
 lesions between $0.5$ and $1.9$\,ml, all in the smallest bin of
 Table~\ref{tab:size_bins}, and all four keep ordinary scores on the other three
 classes. The best four, by contrast, span $2.0$ to $11.5$\,ml and are not a size
-story --- and \texttt{rtum104} pairs the third-best tumour Dice of the cohort with
+story, and \texttt{rtum104} pairs the third-best tumour Dice of the cohort with
 the \emph{worst} pancreas and vein Dice of these eight, so tumour difficulty and
 gland difficulty are not the same axis.
 
@@ -1625,7 +1624,7 @@ Mostly it does not, and that is the point:
 \begin{itemize}
     \item \textbf{The best case is the same on both axes for all four classes.}
         In particular the best tumour case by boundary distance \emph{is}
-        \texttt{rtum096}, the case of Figure~\ref{fig:qual_best} --- there is no
+        \texttt{rtum096}, the case of Figure~\ref{fig:qual_best}: there is no
         separate ``boundary champion'' to show.
     \item \textbf{The worst case is the same for the tumour and the arteries}
         (\texttt{rtum093} and \texttt{rtum100}), so for those two a bad
@@ -1642,7 +1641,7 @@ Mostly it does not, and that is the point:
 \texttt{rtum115} is Figures~\ref{fig:qual_boundary} and~\ref{fig:qual_3d_bad}, and it is the
 same mechanism as the false-positive islands of
 Section~\ref{ssec:res_islands}, one label over. The largest-connected-component
-rule of Section~\ref{ssec:res_cc} would remove it --- but that rule is applied to
+rule of Section~\ref{ssec:res_cc} would remove it, but that rule is applied to
 the tumour only, precisely because applying it to the pancreas costs $0.024$ Dice
 on average across the cohort. This single case is what that trade-off buys and
 what it gives up.
@@ -1673,13 +1672,13 @@ voxels rather than millimetres, so those columns are not comparable. The four
 class names match and the cohort is shared, but the label semantics of that work
 were not re-derived here. The training split also differs: that work used a single
 stratified $80{:}20$ hold-out of the same development cohort, this one a four-fold
-stratified cross-validation --- hence the \textbf{Folds} column, which makes the
+stratified cross-validation; hence the \textbf{Folds} column, which makes the
 level of aggregation explicit. The two middle rows are different things: row~2 is
 the selected recipe with the pretrained checkpoint removed and nothing else
 changed, which is the controlled ``minus pretraining'' arm; row~3 is the best
-tumour Dice reached anywhere in this study without pretraining --- the $24$\,GB
-re-planned plain U-Net at $1$\,mm isotropic on the \emph{uncropped} DS001
-(Table~\ref{tab:baselines}) --- which differs from row~2 in dataset, architecture
+tumour Dice reached anywhere in this study without pretraining (the $24$\,GB
+re-planned plain U-Net at $1$\,mm isotropic on the \emph{uncropped} DS001,
+Table~\ref{tab:baselines}), which differs from row~2 in dataset, architecture
 and plan as well.}
 \label{tab:vs_lopez}
 \end{table}
@@ -1691,7 +1690,7 @@ and recall, reaches $0.415$ tumour Dice.
 
 The comparison splits cleanly in two. Trained from random initialisation, exactly
 as that work was, the selected recipe reaches $0.487$ and the best from-scratch
-configuration of the whole study reaches $0.531$ --- so $+0.07$ to $+0.12$ tumour
+configuration of the whole study reaches $0.531$, so $+0.07$ to $+0.12$ tumour
 Dice is what the change of framework and of preprocessing is worth on its own,
 before any of the experiments of Section~\ref{sec:results}. Adding the pretrained
 backbone and the four-fold ensemble takes it to $0.640$, $+0.225$ over the
@@ -1704,7 +1703,7 @@ stop moving, as everywhere else in this chapter.
 Figure~\ref{fig:lopez_qual} reproduces that work's own qualitative figures for its
 best and worst test case, which can be read directly against
 Figures~\ref{fig:qual_3d_good} and~\ref{fig:qual_3d_bad}. The best case is comparable in kind: gland and vessels
-recovered, lesion present and roughly the right shape. The worst case is not ---
+recovered, lesion present and roughly the right shape. The worst case is not:
 there the tumour is absent from the prediction entirely, and the gland itself is
 visibly incomplete, whereas the failure mode at the bottom of our own cohort
 (\texttt{rtum095}) is a lesion that is found and under-segmented, with the gland
@@ -1947,14 +1946,14 @@ divergence is the least correlated with the consensus.}
 Does a learned combination beat the best single signal? Marginally and
 consistently: the combiner reaches a held-out AUROC of $0.946$ against $0.941$,
 winning on $19$ of the $28$ cases. Table~\ref{tab:uq_incremental} shows that the
-gain saturates immediately --- after the epistemic term, extra features do not
+gain saturates immediately: after the epistemic term, extra features do not
 help, and a fifth even hurts slightly.
 
 The reason is redundancy (Figure~\ref{fig:uq_corr}). The two consensus signals are
 near-duplicates ($r=0.97$) and the within-ensemble disagreements correlate at
 $r\approx0.8$ with them. The one genuinely different signal is the between-model
-divergence, at $r=0.48$ with the consensus entropy --- which is why adding it to
-the entropy alone does help --- but it correlates $r=0.76$ with the eight-member
+divergence, at $r=0.48$ with the consensus entropy (which is why adding it to
+the entropy alone does help), but it correlates $r=0.76$ with the eight-member
 epistemic term, so once the ensemble disagreement is in the model its contribution
 vanishes.
 
@@ -1973,7 +1972,7 @@ vanishes.
 \end{tabular}
 \caption{Standardised logistic-regression coefficients. Because the features are
 correlated the individual weights are unstable and must not be read as
-importances --- the negative weight on the fold disagreement is a classic
+importances: the negative weight on the fold disagreement is a classic
 suppressor effect, not evidence that more disagreement predicts fewer errors. The
 trustworthy view is the incremental analysis of Table~\ref{tab:uq_incremental}.}
 \label{tab:uq_coefs}
@@ -1991,8 +1990,8 @@ oracle.}
 \end{figure}
 
 This is a useful negative result. The signals are redundant enough that one should
-simply ship a single well-chosen map --- the ensemble entropy or least confidence
---- and the elaborate hand-combined \texttt{focus} score is not worth its
+simply ship a single well-chosen map (the ensemble entropy or least confidence),
+and the elaborate hand-combined \texttt{focus} score is not worth its
 complexity. It also settles the status of the between-model idea: a good
 \emph{standalone}, ground-truth-free error detector, and a very interpretable one
 since it measures sensitivity to the spacing assumption, but it adds nothing
@@ -2034,8 +2033,8 @@ The headline is a clean negative result. The generic ensemble entropy reaches
 $0.974$ AUROC at flagging tumour error, ahead of the tumour-specific binary
 entropy at $0.953$; the tumour-specific epistemic \emph{variance} is weaker still
 ($0.875$), consistent with a raw variance being a cruder detector than an entropy
-throughout this study. The foreground reduction was not hiding the tumour --- the
-generic map already lights up wherever the tumour is in doubt.
+throughout this study. The foreground reduction does not appear to be hiding the
+tumour: the generic map already lights up wherever the tumour is in doubt.
 
 Repeating the comparison for every class explains why
 (Figure~\ref{fig:uq_perclass}). For pancreas, veins and arteries the
@@ -2064,7 +2063,7 @@ tumour-specific curve plateaus just short of one.}
 The same ordering holds as a clinical action. Both signals start from a mean
 tumour Dice of $0.61$ and lift it above $0.95$ by correcting only the top few
 percent of voxels. The tumour-specific curve rises very slightly faster at tiny
-budgets --- it flags the most blatant boundary voxels first --- but the generic
+budgets (it flags the most blatant boundary voxels first), but the generic
 curve overtakes it by ${\sim}7\%$ referral and reaches the oracle, whereas the
 tumour-specific curve plateaus a little below one.
 
@@ -2077,7 +2076,7 @@ uncertainty can recover on the tumour.
 
 The practical conclusion reinforces that of the previous experiment. A per-class
 channel quadruples the maps to store and the entropies to compute, and for the one
-class it was designed to rescue it does not help --- because the information that
+class it was designed to rescue it does not help, because the information that
 predicts a tumour error lives in the \emph{competition between} classes, not
 within a tumour-versus-rest view. The system should ship the single generic
 ensemble-entropy map: it is already the best available tumour-error detector, it

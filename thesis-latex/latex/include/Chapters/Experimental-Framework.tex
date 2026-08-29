@@ -37,8 +37,6 @@ The dataset used in this work is a private clinical collection provided by the
 Hospital Universitario Clínico San Cecilio (Granada, Spain), originally compiled
 as part of the study by \textcite{lopezAnalisisAvanzadoImagenes}.                          
 
-% TODO: add ethics/anonymisation statement if required by your faculty
-
 \subsection{Image Format}
 
 Each volume is a standard DICOM-exported NIfTI file (\texttt{.nii.gz}).
@@ -57,10 +55,10 @@ It is worth noting already that the test set reaches both a finer in-plane resol
 Each volume is accompanied by a manual segmentation mask with four
 foreground labels:
 \begin{enumerate}
-    \item \textbf{Pancreas} --- the full gland parenchyma.
-    \item \textbf{Tumour} --- pancreatic tumour, present only in positive cases.
-    \item \textbf{Veins} --- portal and mesenteric venous structures.
-    \item \textbf{Arteries} --- coeliac axis, superior mesenteric artery and branches.
+    \item \textbf{Pancreas}: the full gland parenchyma.
+    \item \textbf{Tumour}: pancreatic tumour, present only in positive cases.
+    \item \textbf{Veins}: portal and mesenteric venous structures.
+    \item \textbf{Arteries}: coeliac axis, superior mesenteric artery and branches.
 \end{enumerate}
 Annotations were produced by trained radiologists at the hospital and
 constitute the ground truth for all evaluation reported in this work.
@@ -305,6 +303,45 @@ A stratified 4-fold cross-validation split was constructed using these
 attributes to ensure balanced representation across folds.
 Each fold uses 66 cases for training and 22 for internal validation.
 All experiments in this work use fold~0 unless stated otherwise.
+
+\subsection{Data Protection and Legal Framework}
+\label{sec:dataset_legal}
+
+The volumes were not obtained by the author. They were delivered by the Hospital
+Universitario Clínico San Cecilio already converted from DICOM to NIfTI and already
+anonymised, both steps performed by the clinical team of the institution as part of
+the parent project and documented in \textcite{lopezAnalisisAvanzadoImagenes}. No
+identifying material of any kind (neither the original DICOM headers nor any
+patient key allowing the volumes to be traced back to a person) was ever
+transferred to, or held by, this work. Every case is referred to throughout the
+thesis by an opaque sequential identifier assigned at the hospital.
+
+The relevant consequence is that the data handled here fall outside the scope of
+the data protection regime rather than merely being handled in compliance with it.
+Recital~26 of Regulation~(EU)~2016/679 (GDPR) \parencite{euGDPR2016}
+restricts the principles of data protection to information concerning an identified
+or identifiable natural person, and states explicitly that they do not apply to
+anonymous information, that is, information rendered anonymous in such a manner that
+the data subject is no longer identifiable. Spanish law is consistent with this: the
+seventeenth additional provision, paragraph~2\,e), of Ley Orgánica~3/2018 on the
+protection of personal data and the guarantee of digital
+rights \parencite{esLOPDGDD2018} governs
+the reuse of health data for research and treats irreversibly anonymised data
+accordingly, and the Agencia Española de Protección de Datos draws the same line
+between anonymisation and pseudonymisation in its published
+guidance \parencite{aepdAnonimizacion}:
+only the former removes the reasonable likelihood of re\-identification, and only the
+former therefore takes the data out of the regulation's reach. Given the irreversible
+anonymisation carried out at the hospital, no such likelihood exists for this dataset.
+
+Two limits of this statement are worth making explicit. First, it covers the
+processing performed in this thesis and not the collection of the images, which was
+authorised at the hospital under its own clinical protocol. Second, no data ever left
+the computing environments described in Section~\ref{sec:computational_resources};
+the dataset is private, was not redistributed in any form, and none of the trained
+weights released alongside this work were derived in a way that exposes individual
+volumes.
+
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Computational Resources}
@@ -562,7 +599,7 @@ those differing parameters to the resulting metric.
 \includegraphics[width=\textwidth]{figure/Chapter3/mlflow_compare_runs.png}
 \caption{Comparison of four runs of the same architecture and fold that differ only in
 the trainer class. The \textit{show diff only} toggle reduces the parameter table to the
-three fields that actually differ, confirming that the ablation is controlled --- note
+three fields that actually differ, confirming that the ablation is controlled: note
 that the GPU model is one of them, an uncontrolled factor detected precisely by this
 view.}
 \label{fig:mlflow_compare_runs}
@@ -700,12 +737,7 @@ the axial direction can cover several times the area of one parallel to it.}
 
 \begin{description}
     \item[Dice Similarity Coefficient (DSC).] The volumetric overlap of the two
-        masks \parencite{diceMeasuresAmountEcologic1945},%
-        % TODO: S{\o}rensen (1948) is co-cited by the PANTHER report but is not in
-        % References.bib yet -- add it to Zotero, then replace this footnote with a
-        % second \parencite alongside the Dice one.
-        \footnote{The coefficient is independently attributed to
-        S{\o}rensen (1948).}
+        masks \parencite{diceMeasuresAmountEcologic1945,sorensenMethodEstablishingGroups1948},
         \[
             \mathrm{DSC}=\frac{2\,|G\cap P|}{|G|+|P|}
                         =\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} .
@@ -772,7 +804,7 @@ the axial direction can cover several times the area of one parallel to it.}
         thesis. Outlines: \textcolor{DarkBlue}{ground truth $G$},
         \textcolor{mybrown}{prediction $P$}; the darker fill is the intersection.
         \textbf{(a)--(b)} are drawn at the \emph{same} size on the page but not at the
-        same scale --- the rulers give the real one --- and both predictions fall
+        same scale (the rulers give the real one), and both predictions fall
         exactly $1$\,mm short of the annotation all around. The identical boundary error
         costs $0.19$ of DSC on the $1$\,ml lesion and $0.07$ on the $50$\,ml one, because
         a $1$\,mm rim is $16\%$ of the small lesion's radius and only $4\%$ of the large
@@ -800,8 +832,8 @@ the axial direction can cover several times the area of one parallel to it.}
         bother to redraw'', with $\tau$ standing for the disagreement they would
         consider clinically irrelevant. Because $\tau$ is an absolute distance,
         NSD$_\tau$ is \emph{not} relative to scale: one could find a small lesion
-        whose surface is everywhere within $5$\,mm of the annotation --- so
-        NSD$_5$ is near $1$ --- while its DSC is poor simply because the object is
+        whose surface is everywhere within $5$\,mm of the annotation (so
+        NSD$_5$ is near $1$) while its DSC is poor simply because the object is
         small. The two together therefore separate ``the boundary is wrong'' from
         ``the object is small''. The price is that NSD$_\tau$ saturates when the
         structure is itself only a few $\tau$ across, so it is most informative on
@@ -841,8 +873,8 @@ the axial direction can cover several times the area of one parallel to it.}
         \caption[The NSD tolerance band, and its saturation on small lesions]{The shaded strip is the tolerance band: half-width $\tau$
         around the \textcolor{DarkBlue}{ground truth}, with the
         \textcolor{mybrown}{prediction} counting as correct wherever it stays inside, so
-        that only the \textcolor{red!72!black}{thick red stretch} --- what a radiologist
-        would actually have to redraw --- is charged against the score. \textbf{(b)}, at
+        that only the \textcolor{red!72!black}{thick red stretch} (what a radiologist
+        would actually have to redraw) is charged against the score. \textbf{(b)}, at
         the same scale, is the saturation caveat: a lesion smaller than $\tau$ is
         swallowed whole by its own band, so $\mathrm{NSD}_5$ reads $1$ for a prediction
         ($2.2$\,mm radius against $4$) that recovers a quarter of the volume.}
@@ -861,8 +893,8 @@ the axial direction can cover several times the area of one parallel to it.}
         \]
         It answers ``on average, how far apart are the two contours''. Being a
         plain mean it has no threshold to choose, and it is the metric that
-        responds to a small offset spread over the whole surface --- a prediction
-        systematically one voxel inside the annotation everywhere.
+        responds to a small offset spread over the whole surface (a prediction
+        systematically one voxel inside the annotation everywhere).
 
     \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The tail of the same
         distance distribution,
@@ -950,7 +982,7 @@ the axial direction can cover several times the area of one parallel to it.}
         \end{tikzpicture}
 
         \caption[MASD and HD$_{95}$ as the mean and the tail of one distribution]{Why the two are reported together: they are the mean and the
-        tail of \emph{one} distribution --- the distance from each surface point to the
+        tail of \emph{one} distribution: the distance from each surface point to the
         nearest point of the other surface (left, grey arrows; only a few drawn), weighted
         by area (right). Here the boundary itself is drawn well, almost all of it within
         $3$\,mm, but one false-positive component sits $24$\,mm away. Carrying just $2\%$
@@ -970,8 +1002,8 @@ the axial direction can cover several times the area of one parallel to it.}
         report denotes it $\mathrm{RMSE}_V$. It answers ``how wrong is the number a clinician would
         read off the mask'', which is the quantity that matters for tumour burden
         estimation and treatment planning. It is deliberately blind to
-        \emph{where} that volume sits --- a displaced but correctly-sized
-        prediction scores perfectly --- and it is the only one of the five that
+        \emph{where} that volume sits (a displaced but correctly-sized
+        prediction scores perfectly), and it is the only one of the five that
         reacts to a systematic scale bias. One could imagine a configuration with
         a high DSC and a low HD$_{95}$ that nonetheless reports two thirds of the
         true tumour burden on every case; none of the other four metrics would
@@ -1117,7 +1149,7 @@ remaining coursework of the degree left room for it; the diagram therefore start
 and spans to September 2026. Table~\ref{tab:planification_phases} lists the phases and
 Figure~\ref{fig:gantt} shows how they overlap in time.
 
-The schedule was not planned on paper --- it was reconstructed afterwards from the
+The schedule was not planned on paper: it was reconstructed afterwards from the
 repository history and the cluster's job database, which agree closely. The first
 \texttt{nnunet} job was submitted on \textbf{14 April 2026}, and the number of GPU jobs
 per month jumps from $5$ in March to $37$ in April, $80$ in May and a peak of $105$ in
@@ -1206,17 +1238,17 @@ every job this project submitted between December~2025 and August~2026:
 below, and it is deliberately the gross one: it is what the cluster charged,
 whatever the job did with the time. Only $1\,929$ of those hours ($58\%$) belong
 to jobs that exited cleanly. Of the rest, $945$\,h were jobs that hit their wall
-time --- most of that is not waste, because a training job that times out is
+time (most of that is not waste, because a training job that times out is
 requeued and resumes from \texttt{checkpoint\_latest}, so those hours did produce
-epochs --- while $226$\,h were cancelled and $195$\,h failed outright. That last
+epochs), while $226$\,h were cancelled and $195$\,h failed outright. That last
 $421$\,h, an eighth of the total, is the genuinely burnt part: crashes, wrong
 paths, out-of-memory patch sizes and runs abandoned once the first epochs made
 the outcome obvious. It is a real and unavoidable part of the cost of an
 experimental study and is not netted out below.
 
-\paragraph{Energy and carbon.} The cluster is heterogeneous --- jobs landed on
+\paragraph{Energy and carbon.} The cluster is heterogeneous (jobs landed on
 Quadro RTX 8000, TITAN RTX, TITAN Xp, TITAN X and GeForce RTX 2080\,Ti cards
-depending on availability --- so the estimate assumes the \textbf{Quadro RTX
+depending on availability), so the estimate assumes the \textbf{Quadro RTX
 8000} throughout, the reference GPU of Section~\ref{sec:computational_resources}
 and the most frequent one in practice. Its board power is $260$\,W; the two cards
 that could be queried directly report their factory power limit unchanged
@@ -1253,9 +1285,9 @@ the period of this work, and the upper half of that range is used here.}
 \end{table}
 
 Two hundred kilograms of CO$_2$eq is roughly what an average petrol car emits over
-$1\,700$\,km. It is a modest footprint for a deep-learning project --- the scale
+$1\,700$\,km. It is a modest footprint for a deep-learning project (the scale
 that makes headlines belongs to foundation-model pretraining, three or four orders
-of magnitude above this --- but it is not nothing, and the largest single lever on
+of magnitude above this), but it is not nothing, and the largest single lever on
 it turned out to be the same one that improved the results: fine-tuning from a
 published checkpoint needs $250$ epochs where training from scratch needs $1\,000$
 (Section~\ref{sec:experimental_setup}).
