@@ -974,16 +974,30 @@ makes those iterations comparable to each other.
 Two practical constraints shaped the schedule more than anything else. First, a single
 training run takes on the order of a day of exclusive GPU time, so the number of
 experiments that fit in the calendar is bounded by the cluster queue and not by the
-time needed to design them; the work therefore had to be planned so that the queue was
+time needed to design them. The work therefore had to be planned so that the queue was
 never empty while analysis and writing progressed in parallel. Second, the experiments
 are not independent: the result of one iteration decides the base configuration of the
 next one, which forces a mostly sequential ordering of the factors studied in
 Chapter~\ref{chap:methodology} and explains why the ablations follow the order of the
 processing pipeline (preprocessing, architecture, optimisation, post-processing).
 
-Version control was used as the actual planning instrument: the code, the experiment
-definitions, the tracking database and the manuscript live in the same repository, so
-every result can be traced back to the exact configuration that produced it.
+\subsection{AI Use Statement}
+During the development of the present work, large-language-model-based tools were extensively used and so recognizes the author. Concretely both Gemini for the early-middle stages and Claude (via Claude Pro subscription) for the last stages.
+
+The use methodology was strongly based on Neel Nanda's (Google DeepMind Mechanistic Interpretability Team Lead) blog LLM-use guidelines \parencite{nandaGuidelinesUsingLLMs2023}. Here I provide a concise overview of tasks in which LLMs were and were not used:
+
+Where LLMs \textit{were} used:
+\begin{enumerate}
+    \item \textit{Code development (the tedious part).} Code documentation, SLURM job scripts, preprocessing scripts, reorganizing codebase, solving merge conflicts during codebase updates, among others. Roughly all the scripts under the \textit{scripts} folder of the codebase.
+    \item \textit{Learning.} Probably the best use of it. We developed a prompt called ''socratic interlocutor'' for the LLMs that, when trying to learn a new topic, the LLM would act as a passive interlocutor that asks questions to the user to help him derive what he is trying to learn instead of actively providing the information directly. This was used during all the development process whenever the author wanted to learn a new topic, providing very satisfactory results: robust and long-lasting understanding.
+    \item \textit{Writing feedback and polishing.} The LLM was asked to read all the written material in order to find and correct spelling or grammatical errors. It was also used to find unidiomatic, repetitive, informal or overall ''poorly written'' sentences and rewrite those. Given that the author is not a native English speaker, this use was crucial, not only to provide a proper manuscript but also to diagnose recurrent errors and therefore improve the author's writing proficiency.
+    \item \textit{Translating.} In some situations, the author would just write the desired content in Spanish and let the LLM translate it to English.
+    \item \textit{Visualizations.} Roughly all the plots found in this manuscript are made by LLMs (although the designs are specified by the author).
+\end{enumerate}
+Note that experiment design, methodological decisions, results interpretations, and writing were all exclusively done by the author.
+
+In the case of code development, the crucial parts were also done exclusively by the author. That accounts for those experiments that had deep methodological implications and/or where the success was tightly related to the proper understanding of the method internals (roughly all the nn-unet codebase customizations like trainers).
+
 
 \subsection{Temporal Planning}
 
@@ -992,8 +1006,7 @@ remaining coursework of the degree left room for it; the diagram therefore start
 and spans to September 2026. Table~\ref{tab:planification_phases} lists the phases and
 Figure~\ref{fig:gantt} shows how they overlap in time.
 
-The schedule was not planned on paper: it was reconstructed afterwards from the
-repository history and the cluster's job database, which agree closely. The first
+The schedule was honestly not planned on paper. The presented figures are rough stimations based on posterior reconstructions from the repository history and the cluster's job database, which agree closely. The first
 \texttt{nnunet} job was submitted on \textbf{14 April 2026}, and the number of GPU jobs
 per month jumps from $5$ in March to $37$ in April, $80$ in May and a peak of $105$ in
 August. The commit history shows the same shape. The two preparatory phases are
