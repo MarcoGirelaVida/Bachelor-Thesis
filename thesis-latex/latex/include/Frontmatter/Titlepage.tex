@@ -7,36 +7,32 @@
     \addtolength{\centeroffset}{0.5\evensidemargin}
     \thispagestyle{empty}
     
-    \noindent\hspace*{\centeroffset}\begin{minipage}{\textwidth}
-    
-    \centering
-    \includegraphics[width=0.75\textwidth]{figure/Frontmatter/logo_ugr.jpg}\\[1.5cm]
-    
-    \textsc{ \Large \tipo\\[0.2cm]}
-    \textsc{\grado}\\[1cm]
-    % Upper part of the page
-    % 
-    % Title
-    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
-    \rule[0.5ex]{\linewidth}{1pt}\\[\baselineskip]
-        \textcolor{IntenseColor}{\textbf{\Huge \titulo}} \\ [0.5cm]
-        {\large \subtitulo} \\ [0.5cm]
-    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
-    \rule[0.5ex]{\linewidth}{1pt}\\[\baselineskip]
-    \end{minipage}
-    
-    \vspace{1.5cm}
-    \noindent\hspace*{\centeroffset}\begin{minipage}{\textwidth}
+    \noindent\hspace*{\centeroffset}\begin{minipage}[c][\textheight][s]{\textwidth}
     \centering
     
-    \textbf{Autor}\\ {\autor}\\[2.5ex]
-    \textbf{Directores}\\
-    {\tutor}\\[2cm]
-    \includegraphics[width=0.3\textwidth]{figure/Frontmatter/etsiit_logo.png}\\[0.1cm]
+    \includegraphics[width=0.65\textwidth]{figure/Frontmatter/logo_ugr.jpg}\\[0.8cm]
+    
+    \textsc{\Large \thesisType\\[0.2cm]}
+    \textsc{\degree}\\[0.8cm]
+    
+    % Title Block
+    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
+    \rule[0.5ex]{\linewidth}{1pt}\\[0.4cm]
+        \textcolor{IntenseColor}{\textbf{\LARGE \thesisTitle}} \\ [0.4cm]
+    \rule[0.5ex]{\linewidth}{2pt}\vspace*{-\baselineskip}\vspace*{3.2pt}
+    \rule[0.5ex]{\linewidth}{1pt}
+    
+    \vfill
+    
+    \textbf{Autor}\\ {\thesisAuthor}\\[1.8ex]
+    \textbf{Directores}\\ {\advisor}
+    
+    \vfill
+    
+    \includegraphics[width=0.25\textwidth]{figure/Frontmatter/etsiit_logo.png}\\[0.1cm]
     \textsc{Escuela Técnica Superior de Ingenierías Informática y de Telecomunicación}\\
     \textsc{---}\\
-    Granada, \fecha
-\end{minipage}
-%\addtolength{\textwidth}{\centeroffset}
-%\vspace{\stretch{2}}
+    Granada, \thesisDate
+    
+    \end{minipage}
 \end{titlepage}
