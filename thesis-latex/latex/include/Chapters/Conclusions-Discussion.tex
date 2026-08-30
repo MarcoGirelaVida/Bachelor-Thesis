@@ -2,10 +2,9 @@
 \section{Summary of Contributions}
 \label{sec:summary_contributions}
 We can divide our contributions in two ways, \textit{quantitative} and \textit{epistemic}:
-\subsubsection{Quantitative Contributions}
+\subsection{Quantitative Contributions}
 These refeer to contributions that can be associated to a metric, independently on the way we achieve those improvements. We can summarize our work in two:
-\paragraph{Improvements in the Segmentation Results}.
-
+\subsubsection{Improvements in the Segmentation Results}
 We achieved state-of-the-art results and improved both against the nn-U-Net baseline and Alvaro's previous work.
 
 Our best model, the four-fold fine-tuned ensemble of Section~\ref{ssec:res_selected}, achieves a mean test tumour Dice of $0.640$ (median $0.722$), and HD$_{95}$ of $9.26$\,mm ($5.97$ median).
@@ -22,7 +21,7 @@ This DICE results might seem mediocre (usually our intuition consider ''good'' r
     \item This ''upper bound'' theory is backed by the top performers on the Medical Segmentation Decathlon's pancreas task (Task~07, CT), whose live leaderboard ranks entries by \emph{tumour} Dice: the top three reach $0.67$, $0.62$ and $0.54$, with nn-U-Net's own baseline entry \cite{isenseeNnUNetSelfconfiguringMethod2021} at $0.53$, eighth of the tracked submissions. On the MRI side, the strongest published result on this exact structure, the PANTHER challenge winner, reaches a tumour Dice of $0.727$ \cite{durugolMultiStageFineTuningEnsembling2025} (although the result is less comparable for being a different modality). Seeing values above this range is an anomaly, and indeed, a reason to suspect.
 \end{enumerate}
 
-\paragraph{Results in the Uncertainty Quantification}
+\subsubsection{Results in the Uncertainty Quantification}
 In the case of the Uncertainty Quantification part, we also achieved very good results, at least for our spected case of use.
 
 We found signals that accurately associate the observed uncertainty with the probability of a given voxel being wrong.
@@ -31,7 +30,7 @@ We achieved a held-out error-detection AUROC of $0.946$ (up to $0.974$ when the 
 
 This way a radiologist can allocate minimal effort into fixing an already fast segmentation, making this way the segmentation pipeline extremely efficient.
 
-\paragraph{Epistemic Contributions}
+\subsection{Epistemic Contributions}
 This refeer to new knowledge produced, independently on whether it improves the results or not, it's value lie in how useful it might be for future reseachers in the field (helping them discard certain reseach lines, form more informated hypothesis...). Our main contributions in this regard are mostly unfortunately (but expectable) negative contributions, that is ''things that doesn't work'' rather than things that work:
 \begin{enumerate}
     \item Cropping the field of view of CT scans do improve the training results (plus, the original proposed cropping strategy)

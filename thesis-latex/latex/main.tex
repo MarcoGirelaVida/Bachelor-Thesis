@@ -3,7 +3,7 @@
 %   ║      SETTINGS      ║                                
 %   ╚====================╝ 
 
-	\documentclass[10pt,a4paper,twoside,openright]{report}
+	\documentclass[11pt,a4paper,twoside,openright]{report}
 
     \input{config.tex}
     \input{include/Settings/settings}
@@ -67,16 +67,16 @@
 %   ╚====================╝ 
 
 \cleardoublepage
-\setcounter{page}{1}
 \pagenumbering{arabic}	% Arabic numbering starting from 1 (one)
-\setlength{\parskip}{2mm}  % Ajusta el espacio vertical entre párrafos
 
 \pagestyle{fancy} % HEADERS
 
 \input{include/Chapters/Introduction}
 \input{include/Chapters/Background-Literature}
+\input{include/Chapters/State-of-the-Art}
 \input{include/Chapters/Experimental-Framework}
 \input{include/Chapters/Methodology}
+\input{include/Chapters/Results}
 \input{include/Chapters/Analysis}
 \input{include/Chapters/Conclusions-Discussion}
 % Incluir aquí nuevos capítulos:
@@ -101,8 +101,7 @@
 % \nocite{*}  % Incluiría TODAS las entradas del .bib, tambien las no citadas
 %             (76 entradas en vez de 43, varias son capturas web accidentales
 %             de Zotero). Descomentar solo si quieres revisar la biblioteca entera.
-\addcontentsline{toc}{chapter}{Bibliografía}
-\printbibliography[title={Bibliografía}]
+\printbibliography[heading=bibintoc]
 
 
 

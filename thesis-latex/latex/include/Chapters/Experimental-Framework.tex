@@ -1,23 +1,9 @@
 \chapter{Experimental Framework}
 \label{chap:experimental_framework}
 
-% ─────────────────────────────────────────────────────────────────────────────
-% WRITING GUIDE FOR THIS CHAPTER
-%
-% Everything the experiments of the next chapter share: the data they run on, the
-% machines they run on, the software that runs them, the configuration held fixed
-% across all of them and the protocol used to score them.
-% NOT the individual experiment proposals (that is Methodology), NOT the results
-% (that is Analysis).
-%
-% Order: data → hardware → software → fixed setup → evaluation → planning
-% ─────────────────────────────────────────────────────────────────────────────
+In this chapter we explain the experimental framework in which the experiments were conducted and evaluated.
 
-In this chapter we explain the experimental setup in which the experiments were conducted and evaluated.
-
-Here we explain all those fixed parameters that are the same for all or most of the experiments as well as the environment in which they were run and the evaluation procedure used.
-
-After that we compile the different experiments, their fixed parameters and the variable parameters that we are testing in each one of them. Finally, we explain the evaluation metrics used to compare the results.
+First, we describe the dataset, its annotations and stratification, followed by the evaluation protocol and metrics used to assess performance. Next, we present the fixed experimental setup, baseline configurations, and the suite of experiments conducted. Finally, we detail the computational resources, codebase implementation, experiment tracking with MLflow, and the project planning and cost estimation.
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Dataset}
@@ -48,7 +34,7 @@ The slice thickness ranges from $0.80$ to $2.56$\,mm with a median of $1.02$\,mm
 
 The distribution behind these numbers, and the fact that it is really a mixture of a few acquisition protocols rather than a single population, is analysed in Figure~\ref{fig:anisotropy_hist}.
 
-It is worth noting already that the test set reaches both a finer in-plane resolution and a thinner slice thickness than anything present in the training set, which is a first symptom of the distribution mismatch discussed in the evaluation section.
+It is worth noting already that the test set reaches both a finer in-plane resolution and a thinner slice thickness than anything present in the training set, which is a first symptom of the distribution mismatch discussed in Section~\ref{sec:test_set_dilemma}.
 
 \subsection{Annotations}
 
@@ -112,8 +98,7 @@ Note that the three attributes are available only for the 88 training cases. The
 \multicolumn{2}{l}{\textbf{Total}}    & \textbf{88} & \textbf{28} \\
 \bottomrule
 \end{tabular}
-\caption{Dataset composition according to the three attributes annotated by the radiologists. The \textit{other} label are single cases of other tumor types: a mucinous neoplasm, an ampulloma, a cholangiocarcinoma and a duodenal GIST.\\
-Test set does not have any attributes because the hospital did not provide them.}
+\caption{Dataset composition according to radiologist-annotated attributes (difficulty, tumor type, and contrast phase).}
 \label{tab:cohort_composition}
 \end{table}
 
@@ -142,7 +127,7 @@ Axial slices & 108 [90, 118] & 108 [92, 118] \\
 Tumour slice span & 28 [19, 34] & 24 [18, 32] \\
 \bottomrule
 \end{tabular}
-\caption{''Unsupervised'' properties measured directly from the volumes and their annotations.\\ Volumes are obtained by counting the voxels of each label and multiplying by the voxel size, and the intensities are the average Hounsfield Units over the voxels of each label.}
+\caption{Geometric and intensity properties computed from the dataset volumes and ground-truth annotations.}
 \label{tab:dataset_stats}
 \end{table}
 
@@ -191,8 +176,7 @@ Tumour slice span & 28 [19, 34] & 24 [18, 32] \\
 \draw[mybrown!70!black] (axis cs:4.19,77.97) -- (axis cs:4.19,94.93)  (axis cs:4.105,94.93) -- (axis cs:4.275,94.93);
 \draw[mybrown!70!black] (axis cs:4.19,51.32) -- (axis cs:4.19,40.62)  (axis cs:4.105,40.62) -- (axis cs:4.275,40.62);
 \end{axis}\end{tikzpicture}
-\caption{Comparison training and the test set size distribution of each label. Boxes span from 25th to 75th quartile.\\
-The tumour is clearly the smallest structure ($6.9$\,mL vs $53.2$\,mL of pancreas in training). Note also that all the structures are systematically larger in test set, and tumour size is significantly more dispersed, the test set contains both smaller and larger tumours than the training set.}
+\caption{Volume distributions across labels for the training ($n=88$) and test ($n=28$) sets.}
 \label{fig:label_volumes}
 \end{figure}
 
@@ -276,26 +260,7 @@ The tumour is clearly the smallest structure ($6.9$\,mL vs $53.2$\,mL of pancrea
 \caption{Contrast against relative tumour size.}
 \label{fig:contrast_size_difficulty}
 \end{subfigure}
-\caption{Objective validation of the radiologist's subjective difficulty score. For each
-training case we measure the absolute difference between the mean intensity of the tumour
-and the mean intensity of the surrounding pancreatic parenchyma. A value close to zero
-means an \textit{isoattenuating} tumour, one that is essentially invisible against the
-gland.\\
-The relationship is monotone: the median contrast falls from $31.9$\,HU in the cases rated
-easy to $21.6$ in the medium ones and $7.4$ in the difficult ones, and the fraction of
-cases below $15$\,HU of contrast grows from $18\%$ to $34\%$ and then to $75\%$. The
-radiologist's rating therefore tracks a measurable image property and not only a
-subjective impression, although the difficult group only contains four cases.\\
-Panel~(b) adds the tumour burden to the picture: every training case is placed by
-its contrast and by the ratio between tumour and parenchyma volume, both on
-logarithmic axes (the ratio passes $1$ in the two cases where the tumour has
-replaced more of the gland than is left of it, since the two labels are disjoint).
-In~(b) that same separation runs along the horizontal axis alone. The three groups spread over the
-whole range of relative sizes, their median ratios are not ordered ($0.117$, $0.191$
-and $0.088$), and across the cohort contrast and relative size are essentially
-uncorrelated (Spearman $\rho=-0.19$). A difficult case is therefore not a small
-case: what the radiologist reacts to is the missing contrast, marked by the dashed
-$15$\,HU line, and not the amount of tumour present.}
+\caption{Validation of subjective difficulty scores against objective image properties: (a) absolute tumor-to-parenchyma contrast across difficulty groups, and (b) contrast versus relative tumor volume.}
 \label{fig:contrast_difficulty}
 \end{figure}
 
@@ -342,6 +307,402 @@ the dataset is private, was not redistributed in any form, and none of the train
 weights released alongside this work were derived in a way that exposes individual
 volumes.
 
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Evaluation}
+\label{sec:evaluation}
+% ══════════════════════════════════════════════════════════════════════════════
+
+\subsection{Metrics}
+
+Five metrics are reported per foreground class and per experiment. The
+definitions below are those of the PANTHER challenge report
+\parencite{betancourttarifaPANTHERChallengeReport2026}, transcribed into the
+notation used throughout this thesis: $G$ and $P$ denote the ground-truth and
+predicted voxel sets, $\partial G$ and $\partial P$ their surfaces, $|\cdot|$ the
+size of a set (a volume for a mask, an area for a surface), and
+$d(x,S)=\min_{y\in S}\lVert x-y\rVert$ the distance from a point to a surface.
+All surface quantities are weighted by the area of each surface element rather
+than counted per voxel.\footnote{The challenge report writes the surface metrics
+as plain sums over surface points. The reference implementation used both by the
+challenge and here (\texttt{surface\_distance}) instead weights every surface
+element by its own area, which is what the sums below should be read as; the
+distinction matters on anisotropic voxel grids, where a surface element normal to
+the axial direction can cover several times the area of one parallel to it.}
+
+\begin{description}
+    \item[Dice Similarity Coefficient (DSC).] The volumetric overlap of the two
+        masks \parencite{diceMeasuresAmountEcologic1945,sorensenMethodEstablishingGroups1948},
+        \[
+            \mathrm{DSC}=\frac{2\,|G\cap P|}{|G|+|P|}
+                        =\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} .
+        \]
+        It answers ``how much of the two masks coincide''. Two properties matter
+        for reading this thesis. It is \emph{relative to scale}: the same
+        one-millimetre boundary error costs far more on a $1$\,ml lesion than on
+        a $50$\,ml one, so a low DSC does not by itself mean a badly drawn
+        boundary. And it is insensitive to \emph{where} the disagreement is: a
+        prediction that is uniformly too small and one that is displaced can
+        score the same. It is the primary metric for inter-experiment comparison,
+        consistent with prior work on pancreatic segmentation.
+
+
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[line join=round]
+            % ---- (a) small lesion, boundary 1 mm short ----
+            \begin{scope}[xshift=0cm]
+                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.839);
+                \fill[DarkBlue!32] (0,0) circle (0.839);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0,0) circle (0.839);
+                \draw[black!55] (-0.403,-1.30) -- (0.403,-1.30)
+                     (-0.403,-1.22) -- (-0.403,-1.38) (0.403,-1.22) -- (0.403,-1.38);
+                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(a) $1$\,ml lesion\\ $\mathrm{DSC}=0.74$};
+            \end{scope}
+            % ---- (b) large lesion, same 1 mm error ----
+            \begin{scope}[xshift=3.3cm]
+                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.956);
+                \fill[DarkBlue!32] (0,0) circle (0.956);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0,0) circle (0.956);
+                \draw[black!55] (-0.110,-1.30) -- (0.110,-1.30)
+                     (-0.110,-1.22) -- (-0.110,-1.38) (0.110,-1.22) -- (0.110,-1.38);
+                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(b) $50$\,ml lesion\\ $\mathrm{DSC}=0.93$};
+            \end{scope}
+            % ---- (c) small lesion, right size, displaced ----
+            \begin{scope}[xshift=6.9cm]
+                \fill[DarkBlue!10] (-0.174,0) circle (1.0);
+                \fill[mybrown!28] (0.174,0) circle (1.0);
+                \begin{scope}
+                    \clip (-0.174,0) circle (1.0);
+                    \fill[DarkBlue!32] (0.174,0) circle (1.0);
+                \end{scope}
+                \draw[DarkBlue,line width=0.7pt] (-0.174,0) circle (1.0);
+                \draw[mybrown,line width=0.7pt] (0.174,0) circle (1.0);
+                \draw[black!45,line width=0.3pt] (-0.79,0.62) -- (-1.30,1.00)
+                     node[above,font=\scriptsize,inner sep=1pt] {FN};
+                \draw[black!45,line width=0.3pt] (0,0.55) -- (0,1.30)
+                     node[above,font=\scriptsize,inner sep=1pt] {TP};
+                \draw[black!45,line width=0.3pt] (0.79,0.62) -- (1.30,1.00)
+                     node[above,font=\scriptsize,inner sep=1pt] {FP};
+                \node[font=\scriptsize,align=center] at (0,-1.95)
+                     {(c) $1$\,ml lesion, displaced $2.2$\,mm\\ $\mathrm{DSC}=0.74$};
+            \end{scope}
+        \end{tikzpicture}
+
+        \caption{Geometric properties of the Dice Similarity Coefficient (DSC): (a--b) scale sensitivity under identical boundary errors, and (c) insensitivity to spatial error location under rigid displacement.}
+        \label{fig:metric_dsc}
+        \end{figure}
+
+    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] The fraction of the two
+        surfaces that lie within a tolerance $\tau$ of each other
+        \parencite{nikolovClinicallyApplicableSegmentation2021},
+        \[
+            \mathrm{NSD}_\tau=
+            \frac{\left|\{x\in\partial G: d(x,\partial P)\le\tau\}\right|+
+                  \left|\{y\in\partial P: d(y,\partial G)\le\tau\}\right|}
+                 {|\partial G|+|\partial P|},\qquad \tau=5\,\text{mm}.
+        \]
+        The challenge report calls this quantity the \emph{surface} Dice
+        similarity coefficient, $\mathrm{sDSC}_\tau$; the two names denote the
+        same metric, and NSD is kept here for consistency with the rest of the
+        thesis.
+        The intuition is ``what fraction of the contour would a radiologist not
+        bother to redraw'', with $\tau$ standing for the disagreement they would
+        consider clinically irrelevant. Because $\tau$ is an absolute distance,
+        NSD$_\tau$ is \emph{not} relative to scale: one could find a small lesion
+        whose surface is everywhere within $5$\,mm of the annotation (so
+        NSD$_5$ is near $1$) while its DSC is poor simply because the object is
+        small. The two together therefore separate ``the boundary is wrong'' from
+        ``the object is small''. The price is that NSD$_\tau$ saturates when the
+        structure is itself only a few $\tau$ across, so it is most informative on
+        the larger lesions and on thin structures such as the vessels.
+
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[scale=0.82,line join=round,line cap=round]
+            % ---------- (a) a lesion large compared with tau ----------
+            \begin{scope}[xshift=0cm]
+                \draw[DarkBlue!13,line width=0.615cm]
+                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
+                \draw[DarkBlue,line width=0.7pt]
+                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
+                \draw[mybrown,line width=0.9pt]
+                     plot[smooth] coordinates {(-0.621,-1.980) (-0.260,-2.142) (0.135,-2.180) (0.498,-1.994) (0.733,-1.608) (0.820,-1.173) (0.856,-0.843) (0.976,-0.660) (1.235,-0.540) (1.553,-0.362) (1.786,-0.083) (1.834,0.252) (1.712,0.566) (1.503,0.825) (1.279,1.044) (1.051,1.240) (0.797,1.392) (0.514,1.465) (0.227,1.457) (-0.040,1.417) (-0.300,1.400) (-0.585,1.409) (-0.903,1.389) (-1.210,1.274) (-1.443,1.049) (-1.585,0.758) (-1.676,0.451) (-1.778,0.143) (-1.905,-0.196)};
+                \draw[red!72!black,line width=1.4pt]
+                     plot[smooth] coordinates {(-1.905,-0.196) (-1.963,-0.397) (-1.997,-0.610) (-1.993,-0.828) (-1.943,-1.038) (-1.844,-1.229) (-1.704,-1.391) (-1.533,-1.523) (-1.348,-1.627) (-1.160,-1.715) (-0.977,-1.798) (-0.799,-1.886) (-0.621,-1.980)};
+                \draw[black!60,|<->|,line width=0.3pt] (0.963,1.499) -- (1.165,1.815);
+                \node[font=\scriptsize,text=black!60,anchor=west,inner sep=1.5pt]
+                     at (1.19,1.84) {$\tau=5$\,mm};
+                \node[font=\scriptsize,text=red!72!black,anchor=east] at (-2.06,-1.10)
+                     {$>\tau$};
+                \node[font=\scriptsize,align=center] at (0,-2.72)
+                     {(a) $\mathrm{NSD}_5\approx0.80$};
+            \end{scope}
+            % ---------- (b) a lesion small compared with tau ----------
+            \begin{scope}[xshift=4.2cm]
+                \draw[DarkBlue!13,line width=0.615cm] (0,0) circle (0.30);
+                \draw[DarkBlue,line width=0.7pt] (0,0) circle (0.30);
+                \draw[mybrown,line width=0.9pt] (0,0) circle (0.165);
+                \node[font=\scriptsize,align=center] at (0,-2.72)
+                     {(b) $\mathrm{NSD}_5=1.00$\\ $\mathrm{DSC}=0.29$};
+            \end{scope}
+        \end{tikzpicture}
+
+        \caption{Normalized Surface Dice (NSD) tolerance band ($\tau=5$\,mm): (a) boundary within tolerance, and (b) metric saturation on small lesions.}
+        \label{fig:metric_nsd}
+        \end{figure}
+
+    \item[Mean Average Surface Distance (MASD).] The mean distance between the
+        two surfaces, symmetrised
+        \parencite{benesPerformanceEvaluationImage2015},
+        \[
+            \mathrm{MASD}=\frac{1}{2}\left(
+              \frac{1}{|\partial G|}\sum_{x\in\partial G} d(x,\partial P)
+              \;+\;
+              \frac{1}{|\partial P|}\sum_{y\in\partial P} d(y,\partial G)
+            \right).
+        \]
+        It answers ``on average, how far apart are the two contours''. Being a
+        plain mean it has no threshold to choose, and it is the metric that
+        responds to a small offset spread over the whole surface (a prediction
+        systematically one voxel inside the annotation everywhere).
+
+    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The tail of the same
+        distance distribution,
+        \[
+            \mathrm{HD}_{95}=\max\big\{h_{95}(\partial G,\partial P),\;
+                                       h_{95}(\partial P,\partial G)\big\},
+        \]
+        where $h_{95}(S,S')$ denotes the $95$th percentile of the shortest
+        distances $d(x,S')$ from the points $x\in S$
+        \parencite{huttenlocherComparingImagesUsing1993}, taken here
+        area-weighted. It answers ``how bad is
+        the worst part of the boundary'', and discarding the top $5\%$ is what
+        makes it robust to a few mislabelled voxels in the annotation. That
+        robustness is also its blind spot: a spurious component placed far from
+        the organ contributes only a small fraction of the surface, so a
+        sufficiently small one can hide inside the $5\%$ that is thrown away,
+        where MASD would still register it. MASD and HD$_{95}$ are thus the mean
+        and the tail of the same quantity, and are reported together for that
+        reason.
+
+        \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[line join=round,line cap=round]
+            % ---------- left: the two surfaces and the distances between them ----------
+            \begin{scope}[shift={(1.10cm,-2.18cm)},scale=0.68]
+                \draw[DarkBlue,line width=0.7pt]
+                     plot[smooth] coordinates {(1.510,0.000) (1.504,0.265) (1.427,0.520) (1.319,0.761) (1.185,0.994) (1.005,1.198) (0.764,1.323) (0.487,1.337) (0.222,1.260) (0.000,1.168) (-0.201,1.140) (-0.433,1.189) (-0.724,1.254) (-1.040,1.239) (-1.300,1.091) (-1.438,0.830) (-1.453,0.529) (-1.403,0.247) (-1.350,0.000) (-1.312,-0.231) (-1.260,-0.459) (-1.158,-0.669) (-1.006,-0.844) (-0.834,-0.993) (-0.666,-1.154) (-0.492,-1.351) (-0.275,-1.557) (-0.000,-1.692) (0.296,-1.677) (0.545,-1.498) (0.706,-1.223) (0.799,-0.952) (0.891,-0.748) (1.039,-0.600) (1.234,-0.449) (1.413,-0.249) (1.510,-0.000)};
+                \draw[mybrown,line width=0.7pt]
+                     plot[smooth] coordinates {(1.699,0.000) (1.705,0.301) (1.560,0.568) (1.345,0.776) (1.127,0.945) (0.922,1.099) (0.713,1.234) (0.483,1.327) (0.240,1.363) (0.000,1.358) (-0.236,1.340) (-0.481,1.322) (-0.739,1.280) (-0.991,1.181) (-1.201,1.008) (-1.349,0.779) (-1.444,0.525) (-1.507,0.266) (-1.540,0.000) (-1.513,-0.267) (-1.392,-0.507) (-1.184,-0.684) (-0.947,-0.795) (-0.751,-0.895) (-0.615,-1.065) (-0.488,-1.341) (-0.293,-1.660) (-0.000,-1.882) (0.331,-1.878) (0.593,-1.630) (0.721,-1.249) (0.750,-0.893) (0.793,-0.665) (0.950,-0.548) (1.224,-0.446) (1.517,-0.267) (1.699,-0.000)};
+                \draw[black!50,-latex,line width=0.36pt] (1.448,0.467) -- (1.599,0.516);
+                \draw[black!50,-latex,line width=0.36pt] (1.048,1.159) -- (0.965,1.067);
+                \draw[black!50,-latex,line width=0.36pt] (-0.058,1.151) -- (-0.068,1.353);
+                \draw[black!50,-latex,line width=0.36pt] (-0.379,1.174) -- (-0.427,1.326);
+                \draw[black!50,-latex,line width=0.36pt] (-1.253,1.133) -- (-1.161,1.050);
+                \draw[black!50,-latex,line width=0.36pt] (-1.339,-0.067) -- (-1.540,-0.077);
+                \draw[black!50,-latex,line width=0.36pt] (-1.275,-0.411) -- (-1.426,-0.460);
+                \draw[black!50,-latex,line width=0.36pt] (-0.870,-0.962) -- (-0.787,-0.870);
+                \draw[black!50,-latex,line width=0.36pt] (0.085,-1.705) -- (0.095,-1.907);
+                \draw[black!50,-latex,line width=0.36pt] (0.499,-1.548) -- (0.548,-1.700);
+                \draw[black!50,-latex,line width=0.36pt] (0.868,-0.785) -- (0.776,-0.702);
+                % the spurious component
+                \fill[mybrown!30] (3.265,0) circle (0.195);
+                \draw[mybrown,line width=0.7pt] (3.265,0) circle (0.195);
+                \draw[black!50,|<->|,line width=0.3pt] (1.510,0) -- (3.070,0);
+                \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt]
+                     at (2.29,0) {$24$\,mm};
+                \node[font=\scriptsize,text=DarkBlue,anchor=east] at (-1.60,0.62) {$\partial G$};
+                \node[font=\scriptsize,text=mybrown,anchor=east] at (-1.60,1.34) {$\partial P$};
+            \end{scope}
+            % ---------- right: the distribution those distances form ----------
+            \begin{axis}[at={(5.30cm,0cm)},anchor=north west,
+                width=8.30cm,height=5.1cm,
+                xmin=0,xmax=26,ymin=0,ymax=27,
+                xlabel={distance to the nearest point of the other surface [mm]},
+                ylabel={\% of surface},
+                xtick={0,5,10,15,20,25}, ytick={0,10,20},
+                axis lines=left, axis line style={-,draw=black!55},
+                tick align=outside, tick style={draw=black!55},
+                label style={font=\scriptsize}, tick label style={font=\scriptsize},
+                ymajorgrids, grid style={draw=black!10}]
+                \fill[black!7] (axis cs:3.92,0) rectangle (axis cs:26,23.5);
+                \draw[black!45,dashed,line width=0.5pt]
+                     (axis cs:3.92,0) -- (axis cs:3.92,23.5);
+                \addplot[ybar,bar width=1.45mm,draw=DarkBlue!60!black,fill=DarkBlue!25,
+                         line width=0.3pt] coordinates {
+                    (0.25,8.58) (0.75,22.21) (1.25,22.45) (1.75,17.17) (2.25,11.46)
+                    (2.75,7.05) (3.25,4.11) (3.75,2.31) (4.25,1.26) (4.75,0.67)
+                    (5.25,0.35) (5.75,0.18) (6.25,0.09) (6.75,0.05) (7.25,0.02)
+                    (7.75,0.01)};
+                \addplot[ybar,bar width=1.45mm,draw=mybrown!70!black,fill=mybrown!45,
+                         line width=0.3pt] coordinates {(23.75,2.00)};
+                \draw[DarkBlue!70!black,line width=0.8pt]
+                     (axis cs:2.04,0) -- (axis cs:2.04,23.0);
+                \node[font=\scriptsize,text=DarkBlue!70!black,anchor=west,inner sep=1.5pt]
+                     at (axis cs:2.4,25.3) {MASD $=2.0$};
+                \node[font=\scriptsize,text=black!55,anchor=west,inner sep=1.5pt]
+                     at (axis cs:4.4,21.0) {$\mathrm{HD}_{95}=3.9$};
+                \node[font=\scriptsize,text=black!45,anchor=west,inner sep=1.5pt]
+                     at (axis cs:4.4,16.5) {discarded top $5\%$};
+                \draw[mybrown!70!black,line width=0.4pt]
+                     (axis cs:23.75,3.2) -- (axis cs:22.2,8.0);
+                \node[font=\scriptsize,text=mybrown!70!black,anchor=south east,inner sep=1pt]
+                     at (axis cs:22.4,7.9) {the spurious component};
+            \end{axis}
+        \end{tikzpicture}
+
+        \caption{Relationship between Mean Average Surface Distance (MASD) and 95th-percentile Hausdorff Distance (HD$_{95}$) as the mean and tail of the surface-distance distribution.}
+        \label{fig:metric_masd_hd95}
+        \end{figure}
+
+    \item[Volume RMSE (VolRMSE).] The error of the volume itself, aggregated over
+        the $N$ cases of a subset,
+        \[
+            \mathrm{VolRMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(V^{P}_{i}-V^{G}_{i}\right)^{2}},
+        \]
+        with $V$ in mm$^3$ and $N$ the number of evaluated cases; the challenge
+        report denotes it $\mathrm{RMSE}_V$. It answers ``how wrong is the number a clinician would
+        read off the mask'', which is the quantity that matters for tumour burden
+        estimation and treatment planning. It is deliberately blind to
+        \emph{where} that volume sits (a displaced but correctly-sized
+        prediction scores perfectly), and it is the only one of the five that
+        reacts to a systematic scale bias. One could imagine a configuration with
+        a high DSC and a low HD$_{95}$ that nonetheless reports two thirds of the
+        true tumour burden on every case; none of the other four metrics would
+        show it.
+\end{description}
+
+The five are kept rather than reduced to overlap plus a distance because they fail
+in different directions: DSC and NSD$_5$ disagree when a structure is small,
+MASD and HD$_{95}$ disagree when an error is concentrated rather than spread, and
+VolRMSE is the only one that sees a bias in the predicted amount of tissue.
+Reporting the full suite also keeps our numbers directly comparable with the
+PANTHER challenge, which uses it.
+
+\subsection{Test Set}
+The $28$ test cases are the second round of cases delivered by the hospital on top of the original $88$ once the project started.
+
+It is worth noting that those extra $28$, unlike the original $88$, were not annotated with the extra labels (difficulty, tumour type and 
+contrast phase) described in Section~\ref{sec:dataset}.
+
+This is the same test set used by \textcite{lopezAnalisisAvanzadoImagenes} for his own results, so using the same test set keeps our works directly comparable.
+
+In the Analysis Chapter, Section~\ref{sec:test_set_dilemma} we discuss some concerns about this test set.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+% ══════════════════════════════════════════════════════════════════════════════
+\subsection{Fixed Configuration}
+\label{subsec:fixed_config}
+Every experiment described in the following chapter changes \textit{one} factor at a time. Sometimes we consider the possibility of multi-factorial relationships and in those cases we test multiple factors at the same time, but in those cases we do paired experiments ($f_1 \times f_2$ where $f_1$ and $f_2$ are the set of possible values for each independent factor).
+
+Everything listed in Table~\ref{tab:fixed_config} is held constant across most of the experiments unless the experiment is precisely the one that is testing that specific factor or stated otherwise. This way we can attribute a difference in the metrics to the factor being changed.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Framework            & nn-unet v2 (fork of \textcite{MICDKFZPanther2026}) \\
+Configuration        & \texttt{3d\_fullres} \\
+Architecture         & Residual Encoder U-Net L size (24gb of v-ram budget) \\
+Features per stage   & 32, 64, 128, 256, 320, 320 (and 320 in the 7-stage plans) \\
+Encoder stages       & 6 \footnote{Except for a few isotropic spacing and cropped datasets configurations where nn-unet decided to use 7 instead.}\\
+Batch size           & 2 \\
+Optimizer            & SGD, Nesterov momentum $0.99$ \\
+Loss function         & Dice + cross entropy\\
+Learning rate        & $1 \cdot 10^{-2}$ if from scratch, $1 \cdot 10^{-3}$ if fine-tuning \\
+Weight decay         & $3 \cdot 10^{-5}$ (linear) \\
+Deep supervision     & Enabled (with exponentially decaying weights by stage)\\
+Epoch definition     & 250 iterations \\
+Cropping Preprocessing & $0$\,HU crop \\
+Intensity normalisation & \texttt{CTNormalization} (see below) \\
+Foreground oversampling & $33\%$, in theory $50\%$ in practice due to the batch size 2 \\
+Sliding window       & $50\%$ patch overlap, Gaussian weighting \\
+Cross-validation     & Stratified 4-fold, 66 train / 22 validation \\
+Test time augmentation & Mirroring on all axes (or in-plane axes for anisotropic datasets) \\
+Postprocessing        & Largest connected component of tumor. \\
+Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note that even if 48 where available we never used more than 24}, $4 \times$ Nvidia Titan RTX (24\,GB) \\
+\bottomrule
+\end{tabular}
+\caption{Settings held constant across all the experiments. Each experiment of the following chapter modifies only the factor it studies and inherits everything else from this table.}
+\label{tab:fixed_config}
+\end{table}
+
+\subsubsection{Intensity Normalisation}
+CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
+
+In our case we use the proposed normalisation technique proposed by nn-uent \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalizing over the hole dataset (rather than per case) as follows:
+\begin{enumerate}
+    \item Compute the intensity distribution of foreground voxels.
+    \item Clip every volume to the $0.5$ and $99.5$ percentiles of that distribution.
+    \item Finally apply Z-score normalisation (substract the global foreground mean and divide by it standard deviation).
+\end{enumerate}
+For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
+
+Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
+
+Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
+
+\subsubsection{Patch Sampling and Inference}
+During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
+
+That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
+
+At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlaped windows are combined with a Gaussian weighting. This way we give more relevance to the preditions that are closer to the center, where the network has more context available and therefore makes better predictions.
+
+\subsection{Baseline}
+Two reference results act as the baseline against which everything else is compared. Both are trained from randomly initialised weights on the original uncropped dataset (DS001), at the median spacing, with the default augmentation suite, the default Dice + cross entropy loss and the default learning rate schedule:
+\begin{enumerate}
+    \item Plain convolutional U-Net, the original nn-unet architecture, with its default configuration.
+    \item \textcite{lopezAnalisisAvanzadoImagenes} best model results (Attention U-Net).
+\end{enumerate}
+Both were trained for 250 and for 1000 epochs, which additionally gives us the training length comparison on a configuration that starts from scratch.
+
+\subsection{Summary of the Experiments}
+Table~\ref{tab:experiment_summary} lists a summary of all the experiments done and explained during the following chapter.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{3.5cm}p{5.4cm}>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Factor studied} & \textbf{Levels compared} & \textbf{Datasets} \\
+\midrule
+Architecture        & Plain U-Net, ResEnc-M, ResEnc-L                        & DS001, DS004 \\
+Field of view       & None, $-500$\,HU, $0$\,HU, label crop                  & DS001--DS004 \\
+Spacing             & Median, isotropic $1\times1\times1$\,mm                & DS001--DS004 \\
+Data augmentation   & Default, DA5, DA5ord0, DA5Segord0                      & DS001, DS002, DS004 \\
+Initialisation      & Random, pretrained                                     & DS001, DS004 \\
+Learning rate       & PolyLR, PolyLR + warmup                                & DS004 \\
+Loss function       & Dice+CE, Dice+TopK10, Focal Tversky                    & DS004 \\
+Tumour oversampling & Default, weight 3, weight 5                            & DS004 \\
+Training length     & 250, 1000 epochs                                       & DS001, DS004 \\
+Checkpoint          & Best, last                                             & All \\
+Connected component & 7 label combinations                                   & DS004 \\
+Test time augment.  & Off, mirroring                                         & DS004 \\
+Ensembles           & 2 folds, 4 folds, heterogeneous 8 folds                & DS004 \\
+Spacing routing     & Threshold sweep, oracle                                & DS004 \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the experiments performed. Each row varies a single factor while inheriting the rest of the configuration from Table~\ref{tab:fixed_config}.}
+\label{tab:experiment_summary}
+\end{table}
+
+% TODO (flagged during review): the isotropic plans use 7 encoder stages while the
+% pretrained checkpoint provides 6. The training logs of the DS001/DS002 isotropic runs
+% record "202 key(s) missing" (encoder.stages.6) plus "41 key(s) have shape mismatch"
+% (decoder.stages.1), all randomly initialised. This partially confounds the
+% isotropic-vs-median comparison whenever pretrained weights are used, and should be
+% stated explicitly in the Spacing section.
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Computational Resources}
@@ -398,9 +759,9 @@ The wrapper also features the following automations:
 
 These features might seem like a few quality-of-life add-ons, but some of them were methodologically crucial: Using the raw slurm's \textit{sbatch} command would send the job to the first available node, whose GPUs can range from a basic 8GB Nvidia RTX 2080 to an incredible 48GB Nvidia Quadro 8000. Nn-unet computes its heuristics using the computational resources as one of the input variables. Specifically the available V-RAM, which directly influence (among other things) the selection of patch size, decoder stages (depth) and batch size, all of which influence significally in the configuration's performance and hence introduce unacceptable noise in the results that would make any comparison pointless.
 
-Moreover, minor customized code was added to nn-unet codebase itself: Focal Tversky, Focal Loss, 
+Moreover, minor customized code was added to the nn-unet codebase itself (such as the Focal Tversky and Top-K loss implementations). Most of the experiments were conducted using this version of the codebase.
 
-Most of the experiments were made in this version of the codebase.
+During the whole codebase development, both Git and GitHub were used to keep track of changes and back them up in the cloud, which was essential given the split nature of the development (the HPC cluster and a personal laptop). The code is completely public and open-source under the GNU General Public License v3.0 (GPL-3.0), and can be found at \url{https://github.com/MarcoGirelaVida/TFG}.
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Experiment Tracking with MLflow}
@@ -515,9 +876,7 @@ schema.
 
 \begin{table}[htbp]
 \centering
-\caption{Canonical run schema. The split between the three categories is what makes the
-store queryable: parameters and tags are the axes one filters and groups by, metrics are
-the values one aggregates.}
+\caption{Canonical MLflow tracking schema (parameters, metrics, and tags).}
 \label{tab:mlflow_schema}
 \begin{tabular}{@{}lp{0.66\textwidth}@{}}
 \toprule
@@ -549,10 +908,7 @@ as the sort key, so ranking every run by test Dice is one click rather than a sc
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/mlflow_runs_table.png}
-\caption{Run table of the main dataset, with the foreground and tumour test Dice, the
-tumour HD95, the fold and the plans added as columns and sorted by test Dice. The
-counter at the bottom shows the 65 runs tracked for this dataset, and the control on the
-right recalls that 116 further columns are available.}
+\caption{MLflow runs table view for the main dataset, sorted by test Dice.}
 \label{fig:mlflow_runs_table}
 \end{figure}
 
@@ -565,9 +921,7 @@ directly from the group row instead of being recomputed by hand.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/mlflow_group_by.png}
-\caption{The same table grouped by the \texttt{plans} parameter. Each group header shows
-the number of runs it contains and the average of every metric column, which is the
-aggregation used throughout the ablation analysis.}
+\caption{MLflow runs table grouped by the \texttt{plans} parameter with metric aggregations.}
 \label{fig:mlflow_group_by}
 \end{figure}
 
@@ -580,9 +934,7 @@ allows a broken run to be cancelled before it consumes an entire day of GPU time
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/mlflow_charts.png}
-\caption{Chart view. Per-class validation Dice, the EMA foreground Dice and the epoch
-duration are plotted against the epoch for the visible runs; the panel on the left
-controls which runs are drawn.}
+\caption{MLflow chart view showing validation curves across training epochs.}
 \label{fig:mlflow_charts}
 \end{figure}
 
@@ -597,518 +949,9 @@ those differing parameters to the resulting metric.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/mlflow_compare_runs.png}
-\caption{Comparison of four runs of the same architecture and fold that differ only in
-the trainer class. The \textit{show diff only} toggle reduces the parameter table to the
-three fields that actually differ, confirming that the ablation is controlled: note
-that the GPU model is one of them, an uncontrolled factor detected precisely by this
-view.}
+\caption{MLflow run comparison view highlighting differing parameters and parallel coordinates.}
 \label{fig:mlflow_compare_runs}
 \end{figure}
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Experimental Setup}
-\label{sec:experimental_setup}
-% ══════════════════════════════════════════════════════════════════════════════
-\subsection{Fixed Configuration}
-\label{subsec:fixed_config}
-Every experiment described in the following chapter changes \textit{one} factor at a time. Sometimes we consider the possibility of multi-factorial relationships and in those cases we test multiple factors at the same time, but in those cases we do paired experiments ($f_1 \times f_2$ where $f_1$ and $f_2$ are the set of possible values for each independent factor).
-
-Everything listed in Table~\ref{tab:fixed_config} is held constant across most of the experiments unless the experiment is precisely the one that is testing that specific factor or stated otherwise. This way we can attribute a difference in the metrics to the factor being changed.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{ll}
-\toprule
-\textbf{Setting} & \textbf{Value} \\
-\midrule
-Framework            & nn-unet v2 (fork of \textcite{MICDKFZPanther2026}) \\
-Configuration        & \texttt{3d\_fullres} \\
-Architecture         & Residual Encoder U-Net L size (24gb of v-ram budget) \\
-Features per stage   & 32, 64, 128, 256, 320, 320 (and 320 in the 7-stage plans) \\
-Encoder stages       & 6 \footnote{Except for a few isotropic spacing and cropped datasets configurations where nn-unet decided to use 7 instead.}\\
-Batch size           & 2 \\
-Optimizer            & SGD, Nesterov momentum $0.99$ \\
-Loss function         & Dice + cross entropy\\
-Learning rate        & $1 \cdot 10^{-2}$ if from scratch, $1 \cdot 10^{-3}$ if fine-tuning \\
-Weight decay         & $3 \cdot 10^{-5}$ (linear) \\
-Deep supervision     & Enabled (with exponentially decaying weights by stage)\\
-Epoch definition     & 250 iterations \\
-Cropping Preprocessing & $0$\,HU crop \\
-Intensity normalisation & \texttt{CTNormalization} (see below) \\
-Foreground oversampling & $33\%$, in theory $50\%$ in practice due to the batch size 2 \\
-Sliding window       & $50\%$ patch overlap, Gaussian weighting \\
-Cross-validation     & Stratified 4-fold, 66 train / 22 validation \\
-Test time augmentation & Mirroring on all axes (or in-plane axes for anisotropic datasets) \\
-Postprocessing        & Largest connected component of tumor. \\
-Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note that even if 48 where available we never used more than 24}, $4 \times$ Nvidia Titan RTX (24\,GB) \\
-\bottomrule
-\end{tabular}
-\caption{Settings held constant across all the experiments. Each experiment of the following chapter modifies only the factor it studies and inherits everything else from this table.}
-\label{tab:fixed_config}
-\end{table}
-
-\subsubsection{Intensity Normalisation}
-CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
-
-In our case we use the proposed normalisation technique proposed by nn-uent \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalizing over the hole dataset (rather than per case) as follows:
-\begin{enumerate}
-    \item Compute the intensity distribution of foreground voxels.
-    \item Clip every volume to the $0.5$ and $99.5$ percentiles of that distribution.
-    \item Finally apply Z-score normalisation (substract the global foreground mean and divide by it standard deviation).
-\end{enumerate}
-For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
-
-Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
-
-Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
-
-\subsubsection{Patch Sampling and Inference}
-During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
-
-That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
-
-At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlaped windows are combined with a Gaussian weighting. This way we give more relevance to the preditions that are closer to the center, where the network has more context available and therefore makes better predictions.
-
-\subsection{Baseline}
-Two reference results act as the baseline against which everything else is compared. Both are trained from randomly initialised weights on the original uncropped dataset (DS001), at the median spacing, with the default augmentation suite, the default Dice + cross entropy loss and the default learning rate schedule:
-\begin{enumerate}
-    \item Plain convolutional U-Net, the original nn-unet architecture, with its default configuration.
-    \item \textcite{lopezAnalisisAvanzadoImagenes} best model results (Attention U-Net).
-\end{enumerate}
-Both were trained for 250 and for 1000 epochs, which additionally gives us the training length comparison on a configuration that starts from scratch.
-
-\subsection{Summary of the Experiments}
-Table~\ref{tab:experiment_summary} lists a summary of all the experiments done and explained during the following chapter.
-
-\begin{table}[h]
-\centering
-\begin{tabular}{p{3.5cm}p{5.4cm}>{\raggedright\arraybackslash}p{2.6cm}}
-\toprule
-\textbf{Factor studied} & \textbf{Levels compared} & \textbf{Datasets} \\
-\midrule
-Architecture        & Plain U-Net, ResEnc-M, ResEnc-L                        & DS001, DS004 \\
-Field of view       & None, $-500$\,HU, $0$\,HU, label crop                  & DS001--DS004 \\
-Spacing             & Median, isotropic $1\times1\times1$\,mm                & DS001--DS004 \\
-Data augmentation   & Default, DA5, DA5ord0, DA5Segord0                      & DS001, DS002, DS004 \\
-Initialisation      & Random, pretrained                                     & DS001, DS004 \\
-Learning rate       & PolyLR, PolyLR + warmup                                & DS004 \\
-Loss function       & Dice+CE, Dice+TopK10, Focal Tversky                    & DS004 \\
-Tumour oversampling & Default, weight 3, weight 5                            & DS004 \\
-Training length     & 250, 1000 epochs                                       & DS001, DS004 \\
-Checkpoint          & Best, last                                             & All \\
-Connected component & 7 label combinations                                   & DS004 \\
-Test time augment.  & Off, mirroring                                         & DS004 \\
-Ensembles           & 2 folds, 4 folds, heterogeneous 8 folds                & DS004 \\
-Spacing routing     & Threshold sweep, oracle                                & DS004 \\
-\bottomrule
-\end{tabular}
-\caption{Overview of the experiments performed. Each row varies a single factor while inheriting the rest of the configuration from Table~\ref{tab:fixed_config}.}
-\label{tab:experiment_summary}
-\end{table}
-
-% TODO (flagged during review): the isotropic plans use 7 encoder stages while the
-% pretrained checkpoint provides 6. The training logs of the DS001/DS002 isotropic runs
-% record "202 key(s) missing" (encoder.stages.6) plus "41 key(s) have shape mismatch"
-% (decoder.stages.1), all randomly initialised. This partially confounds the
-% isotropic-vs-median comparison whenever pretrained weights are used, and should be
-% stated explicitly in the Spacing section.
-
-% ══════════════════════════════════════════════════════════════════════════════
-\section{Evaluation}
-\label{sec:evaluation}
-% ══════════════════════════════════════════════════════════════════════════════
-
-\subsection{Metrics}
-
-Five metrics are reported per foreground class and per experiment. The
-definitions below are those of the PANTHER challenge report
-\parencite{betancourttarifaPANTHERChallengeReport2026}, transcribed into the
-notation used throughout this thesis: $G$ and $P$ denote the ground-truth and
-predicted voxel sets, $\partial G$ and $\partial P$ their surfaces, $|\cdot|$ the
-size of a set (a volume for a mask, an area for a surface), and
-$d(x,S)=\min_{y\in S}\lVert x-y\rVert$ the distance from a point to a surface.
-All surface quantities are weighted by the area of each surface element rather
-than counted per voxel.\footnote{The challenge report writes the surface metrics
-as plain sums over surface points. The reference implementation used both by the
-challenge and here (\texttt{surface\_distance}) instead weights every surface
-element by its own area, which is what the sums below should be read as; the
-distinction matters on anisotropic voxel grids, where a surface element normal to
-the axial direction can cover several times the area of one parallel to it.}
-
-\begin{description}
-    \item[Dice Similarity Coefficient (DSC).] The volumetric overlap of the two
-        masks \parencite{diceMeasuresAmountEcologic1945,sorensenMethodEstablishingGroups1948},
-        \[
-            \mathrm{DSC}=\frac{2\,|G\cap P|}{|G|+|P|}
-                        =\frac{2\,\mathrm{TP}}{2\,\mathrm{TP}+\mathrm{FP}+\mathrm{FN}} .
-        \]
-        It answers ``how much of the two masks coincide''. Two properties matter
-        for reading this thesis. It is \emph{relative to scale}: the same
-        one-millimetre boundary error costs far more on a $1$\,ml lesion than on
-        a $50$\,ml one, so a low DSC does not by itself mean a badly drawn
-        boundary. And it is insensitive to \emph{where} the disagreement is: a
-        prediction that is uniformly too small and one that is displaced can
-        score the same. It is the primary metric for inter-experiment comparison,
-        consistent with prior work on pancreatic segmentation.
-
-
-        \begin{figure}[htbp]
-        \centering
-        \begin{tikzpicture}[line join=round]
-            % ---- (a) small lesion, boundary 1 mm short ----
-            \begin{scope}[xshift=0cm]
-                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.839);
-                \fill[DarkBlue!32] (0,0) circle (0.839);
-                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
-                \draw[mybrown,line width=0.7pt] (0,0) circle (0.839);
-                \draw[black!55] (-0.403,-1.30) -- (0.403,-1.30)
-                     (-0.403,-1.22) -- (-0.403,-1.38) (0.403,-1.22) -- (0.403,-1.38);
-                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
-                \node[font=\scriptsize,align=center] at (0,-1.95)
-                     {(a) $1$\,ml lesion\\ $\mathrm{DSC}=0.74$};
-            \end{scope}
-            % ---- (b) large lesion, same 1 mm error ----
-            \begin{scope}[xshift=3.3cm]
-                \fill[DarkBlue!10,even odd rule] (0,0) circle (1.0) (0,0) circle (0.956);
-                \fill[DarkBlue!32] (0,0) circle (0.956);
-                \draw[DarkBlue,line width=0.7pt] (0,0) circle (1.0);
-                \draw[mybrown,line width=0.7pt] (0,0) circle (0.956);
-                \draw[black!55] (-0.110,-1.30) -- (0.110,-1.30)
-                     (-0.110,-1.22) -- (-0.110,-1.38) (0.110,-1.22) -- (0.110,-1.38);
-                \node[font=\scriptsize,text=black!55] at (0,-1.52) {5\,mm};
-                \node[font=\scriptsize,align=center] at (0,-1.95)
-                     {(b) $50$\,ml lesion\\ $\mathrm{DSC}=0.93$};
-            \end{scope}
-            % ---- (c) small lesion, right size, displaced ----
-            \begin{scope}[xshift=6.9cm]
-                \fill[DarkBlue!10] (-0.174,0) circle (1.0);
-                \fill[mybrown!28] (0.174,0) circle (1.0);
-                \begin{scope}
-                    \clip (-0.174,0) circle (1.0);
-                    \fill[DarkBlue!32] (0.174,0) circle (1.0);
-                \end{scope}
-                \draw[DarkBlue,line width=0.7pt] (-0.174,0) circle (1.0);
-                \draw[mybrown,line width=0.7pt] (0.174,0) circle (1.0);
-                \draw[black!45,line width=0.3pt] (-0.79,0.62) -- (-1.30,1.00)
-                     node[above,font=\scriptsize,inner sep=1pt] {FN};
-                \draw[black!45,line width=0.3pt] (0,0.55) -- (0,1.30)
-                     node[above,font=\scriptsize,inner sep=1pt] {TP};
-                \draw[black!45,line width=0.3pt] (0.79,0.62) -- (1.30,1.00)
-                     node[above,font=\scriptsize,inner sep=1pt] {FP};
-                \node[font=\scriptsize,align=center] at (0,-1.95)
-                     {(c) $1$\,ml lesion, displaced $2.2$\,mm\\ $\mathrm{DSC}=0.74$};
-            \end{scope}
-        \end{tikzpicture}
-
-        \caption[Scale sensitivity and displacement blindness of the DSC]{The two properties of the DSC that matter for reading this
-        thesis. Outlines: \textcolor{DarkBlue}{ground truth $G$},
-        \textcolor{mybrown}{prediction $P$}; the darker fill is the intersection.
-        \textbf{(a)--(b)} are drawn at the \emph{same} size on the page but not at the
-        same scale (the rulers give the real one), and both predictions fall
-        exactly $1$\,mm short of the annotation all around. The identical boundary error
-        costs $0.19$ of DSC on the $1$\,ml lesion and $0.07$ on the $50$\,ml one, because
-        a $1$\,mm rim is $16\%$ of the small lesion's radius and only $4\%$ of the large
-        one's. A low DSC therefore does not by itself mean a badly drawn boundary.
-        \textbf{(c)} scores exactly the same as (a) with a prediction of the
-        \emph{correct} size that is merely displaced: the coefficient counts how much
-        mass is shared, not where the disagreement sits.}
-        \label{fig:metric_dsc}
-        \end{figure}
-
-    \item[Normalised Surface Dice at 5\,mm (NSD$_5$).] The fraction of the two
-        surfaces that lie within a tolerance $\tau$ of each other
-        \parencite{nikolovClinicallyApplicableSegmentation2021},
-        \[
-            \mathrm{NSD}_\tau=
-            \frac{\left|\{x\in\partial G: d(x,\partial P)\le\tau\}\right|+
-                  \left|\{y\in\partial P: d(y,\partial G)\le\tau\}\right|}
-                 {|\partial G|+|\partial P|},\qquad \tau=5\,\text{mm}.
-        \]
-        The challenge report calls this quantity the \emph{surface} Dice
-        similarity coefficient, $\mathrm{sDSC}_\tau$; the two names denote the
-        same metric, and NSD is kept here for consistency with the rest of the
-        thesis.
-        The intuition is ``what fraction of the contour would a radiologist not
-        bother to redraw'', with $\tau$ standing for the disagreement they would
-        consider clinically irrelevant. Because $\tau$ is an absolute distance,
-        NSD$_\tau$ is \emph{not} relative to scale: one could find a small lesion
-        whose surface is everywhere within $5$\,mm of the annotation (so
-        NSD$_5$ is near $1$) while its DSC is poor simply because the object is
-        small. The two together therefore separate ``the boundary is wrong'' from
-        ``the object is small''. The price is that NSD$_\tau$ saturates when the
-        structure is itself only a few $\tau$ across, so it is most informative on
-        the larger lesions and on thin structures such as the vessels.
-
-        \begin{figure}[htbp]
-        \centering
-        \begin{tikzpicture}[scale=0.82,line join=round,line cap=round]
-            % ---------- (a) a lesion large compared with tau ----------
-            \begin{scope}[xshift=0cm]
-                \draw[DarkBlue!13,line width=0.615cm]
-                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
-                \draw[DarkBlue,line width=0.7pt]
-                     plot[smooth] coordinates {(1.742,0.000) (1.736,0.306) (1.647,0.599) (1.521,0.878) (1.367,1.147) (1.159,1.382) (0.881,1.527) (0.561,1.542) (0.256,1.453) (0.000,1.348) (-0.232,1.315) (-0.500,1.372) (-0.836,1.447) (-1.200,1.430) (-1.500,1.258) (-1.659,0.958) (-1.677,0.610) (-1.619,0.286) (-1.558,0.000) (-1.514,-0.267) (-1.454,-0.529) (-1.336,-0.772) (-1.161,-0.974) (-0.962,-1.146) (-0.769,-1.331) (-0.567,-1.559) (-0.317,-1.797) (-0.000,-1.952) (0.341,-1.935) (0.629,-1.729) (0.814,-1.411) (0.921,-1.098) (1.028,-0.863) (1.199,-0.692) (1.424,-0.518) (1.631,-0.288) (1.742,-0.000)};
-                \draw[mybrown,line width=0.9pt]
-                     plot[smooth] coordinates {(-0.621,-1.980) (-0.260,-2.142) (0.135,-2.180) (0.498,-1.994) (0.733,-1.608) (0.820,-1.173) (0.856,-0.843) (0.976,-0.660) (1.235,-0.540) (1.553,-0.362) (1.786,-0.083) (1.834,0.252) (1.712,0.566) (1.503,0.825) (1.279,1.044) (1.051,1.240) (0.797,1.392) (0.514,1.465) (0.227,1.457) (-0.040,1.417) (-0.300,1.400) (-0.585,1.409) (-0.903,1.389) (-1.210,1.274) (-1.443,1.049) (-1.585,0.758) (-1.676,0.451) (-1.778,0.143) (-1.905,-0.196)};
-                \draw[red!72!black,line width=1.4pt]
-                     plot[smooth] coordinates {(-1.905,-0.196) (-1.963,-0.397) (-1.997,-0.610) (-1.993,-0.828) (-1.943,-1.038) (-1.844,-1.229) (-1.704,-1.391) (-1.533,-1.523) (-1.348,-1.627) (-1.160,-1.715) (-0.977,-1.798) (-0.799,-1.886) (-0.621,-1.980)};
-                \draw[black!60,|<->|,line width=0.3pt] (0.963,1.499) -- (1.165,1.815);
-                \node[font=\scriptsize,text=black!60,anchor=west,inner sep=1.5pt]
-                     at (1.19,1.84) {$\tau=5$\,mm};
-                \node[font=\scriptsize,text=red!72!black,anchor=east] at (-2.06,-1.10)
-                     {$>\tau$};
-                \node[font=\scriptsize,align=center] at (0,-2.72)
-                     {(a) $\mathrm{NSD}_5\approx0.80$};
-            \end{scope}
-            % ---------- (b) a lesion small compared with tau ----------
-            \begin{scope}[xshift=4.2cm]
-                \draw[DarkBlue!13,line width=0.615cm] (0,0) circle (0.30);
-                \draw[DarkBlue,line width=0.7pt] (0,0) circle (0.30);
-                \draw[mybrown,line width=0.9pt] (0,0) circle (0.165);
-                \node[font=\scriptsize,align=center] at (0,-2.72)
-                     {(b) $\mathrm{NSD}_5=1.00$\\ $\mathrm{DSC}=0.29$};
-            \end{scope}
-        \end{tikzpicture}
-
-        \caption[The NSD tolerance band, and its saturation on small lesions]{The shaded strip is the tolerance band: half-width $\tau$
-        around the \textcolor{DarkBlue}{ground truth}, with the
-        \textcolor{mybrown}{prediction} counting as correct wherever it stays inside, so
-        that only the \textcolor{red!72!black}{thick red stretch} (what a radiologist
-        would actually have to redraw) is charged against the score. \textbf{(b)}, at
-        the same scale, is the saturation caveat: a lesion smaller than $\tau$ is
-        swallowed whole by its own band, so $\mathrm{NSD}_5$ reads $1$ for a prediction
-        ($2.2$\,mm radius against $4$) that recovers a quarter of the volume.}
-        \label{fig:metric_nsd}
-        \end{figure}
-
-    \item[Mean Average Surface Distance (MASD).] The mean distance between the
-        two surfaces, symmetrised
-        \parencite{benesPerformanceEvaluationImage2015},
-        \[
-            \mathrm{MASD}=\frac{1}{2}\left(
-              \frac{1}{|\partial G|}\sum_{x\in\partial G} d(x,\partial P)
-              \;+\;
-              \frac{1}{|\partial P|}\sum_{y\in\partial P} d(y,\partial G)
-            \right).
-        \]
-        It answers ``on average, how far apart are the two contours''. Being a
-        plain mean it has no threshold to choose, and it is the metric that
-        responds to a small offset spread over the whole surface (a prediction
-        systematically one voxel inside the annotation everywhere).
-
-    \item[95th-percentile Hausdorff Distance (HD$_{95}$).] The tail of the same
-        distance distribution,
-        \[
-            \mathrm{HD}_{95}=\max\big\{h_{95}(\partial G,\partial P),\;
-                                       h_{95}(\partial P,\partial G)\big\},
-        \]
-        where $h_{95}(S,S')$ denotes the $95$th percentile of the shortest
-        distances $d(x,S')$ from the points $x\in S$
-        \parencite{huttenlocherComparingImagesUsing1993}, taken here
-        area-weighted. It answers ``how bad is
-        the worst part of the boundary'', and discarding the top $5\%$ is what
-        makes it robust to a few mislabelled voxels in the annotation. That
-        robustness is also its blind spot: a spurious component placed far from
-        the organ contributes only a small fraction of the surface, so a
-        sufficiently small one can hide inside the $5\%$ that is thrown away,
-        where MASD would still register it. MASD and HD$_{95}$ are thus the mean
-        and the tail of the same quantity, and are reported together for that
-        reason.
-
-        \begin{figure}[htbp]
-        \centering
-        \begin{tikzpicture}[line join=round,line cap=round]
-            % ---------- left: the two surfaces and the distances between them ----------
-            \begin{scope}[shift={(1.10cm,-2.18cm)},scale=0.68]
-                \draw[DarkBlue,line width=0.7pt]
-                     plot[smooth] coordinates {(1.510,0.000) (1.504,0.265) (1.427,0.520) (1.319,0.761) (1.185,0.994) (1.005,1.198) (0.764,1.323) (0.487,1.337) (0.222,1.260) (0.000,1.168) (-0.201,1.140) (-0.433,1.189) (-0.724,1.254) (-1.040,1.239) (-1.300,1.091) (-1.438,0.830) (-1.453,0.529) (-1.403,0.247) (-1.350,0.000) (-1.312,-0.231) (-1.260,-0.459) (-1.158,-0.669) (-1.006,-0.844) (-0.834,-0.993) (-0.666,-1.154) (-0.492,-1.351) (-0.275,-1.557) (-0.000,-1.692) (0.296,-1.677) (0.545,-1.498) (0.706,-1.223) (0.799,-0.952) (0.891,-0.748) (1.039,-0.600) (1.234,-0.449) (1.413,-0.249) (1.510,-0.000)};
-                \draw[mybrown,line width=0.7pt]
-                     plot[smooth] coordinates {(1.699,0.000) (1.705,0.301) (1.560,0.568) (1.345,0.776) (1.127,0.945) (0.922,1.099) (0.713,1.234) (0.483,1.327) (0.240,1.363) (0.000,1.358) (-0.236,1.340) (-0.481,1.322) (-0.739,1.280) (-0.991,1.181) (-1.201,1.008) (-1.349,0.779) (-1.444,0.525) (-1.507,0.266) (-1.540,0.000) (-1.513,-0.267) (-1.392,-0.507) (-1.184,-0.684) (-0.947,-0.795) (-0.751,-0.895) (-0.615,-1.065) (-0.488,-1.341) (-0.293,-1.660) (-0.000,-1.882) (0.331,-1.878) (0.593,-1.630) (0.721,-1.249) (0.750,-0.893) (0.793,-0.665) (0.950,-0.548) (1.224,-0.446) (1.517,-0.267) (1.699,-0.000)};
-                \draw[black!50,-latex,line width=0.36pt] (1.448,0.467) -- (1.599,0.516);
-                \draw[black!50,-latex,line width=0.36pt] (1.048,1.159) -- (0.965,1.067);
-                \draw[black!50,-latex,line width=0.36pt] (-0.058,1.151) -- (-0.068,1.353);
-                \draw[black!50,-latex,line width=0.36pt] (-0.379,1.174) -- (-0.427,1.326);
-                \draw[black!50,-latex,line width=0.36pt] (-1.253,1.133) -- (-1.161,1.050);
-                \draw[black!50,-latex,line width=0.36pt] (-1.339,-0.067) -- (-1.540,-0.077);
-                \draw[black!50,-latex,line width=0.36pt] (-1.275,-0.411) -- (-1.426,-0.460);
-                \draw[black!50,-latex,line width=0.36pt] (-0.870,-0.962) -- (-0.787,-0.870);
-                \draw[black!50,-latex,line width=0.36pt] (0.085,-1.705) -- (0.095,-1.907);
-                \draw[black!50,-latex,line width=0.36pt] (0.499,-1.548) -- (0.548,-1.700);
-                \draw[black!50,-latex,line width=0.36pt] (0.868,-0.785) -- (0.776,-0.702);
-                % the spurious component
-                \fill[mybrown!30] (3.265,0) circle (0.195);
-                \draw[mybrown,line width=0.7pt] (3.265,0) circle (0.195);
-                \draw[black!50,|<->|,line width=0.3pt] (1.510,0) -- (3.070,0);
-                \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt]
-                     at (2.29,0) {$24$\,mm};
-                \node[font=\scriptsize,text=DarkBlue,anchor=east] at (-1.60,0.62) {$\partial G$};
-                \node[font=\scriptsize,text=mybrown,anchor=east] at (-1.60,1.34) {$\partial P$};
-            \end{scope}
-            % ---------- right: the distribution those distances form ----------
-            \begin{axis}[at={(5.30cm,0cm)},anchor=north west,
-                width=8.30cm,height=5.1cm,
-                xmin=0,xmax=26,ymin=0,ymax=27,
-                xlabel={distance to the nearest point of the other surface [mm]},
-                ylabel={\% of surface},
-                xtick={0,5,10,15,20,25}, ytick={0,10,20},
-                axis lines=left, axis line style={-,draw=black!55},
-                tick align=outside, tick style={draw=black!55},
-                label style={font=\scriptsize}, tick label style={font=\scriptsize},
-                ymajorgrids, grid style={draw=black!10}]
-                \fill[black!7] (axis cs:3.92,0) rectangle (axis cs:26,23.5);
-                \draw[black!45,dashed,line width=0.5pt]
-                     (axis cs:3.92,0) -- (axis cs:3.92,23.5);
-                \addplot[ybar,bar width=1.45mm,draw=DarkBlue!60!black,fill=DarkBlue!25,
-                         line width=0.3pt] coordinates {
-                    (0.25,8.58) (0.75,22.21) (1.25,22.45) (1.75,17.17) (2.25,11.46)
-                    (2.75,7.05) (3.25,4.11) (3.75,2.31) (4.25,1.26) (4.75,0.67)
-                    (5.25,0.35) (5.75,0.18) (6.25,0.09) (6.75,0.05) (7.25,0.02)
-                    (7.75,0.01)};
-                \addplot[ybar,bar width=1.45mm,draw=mybrown!70!black,fill=mybrown!45,
-                         line width=0.3pt] coordinates {(23.75,2.00)};
-                \draw[DarkBlue!70!black,line width=0.8pt]
-                     (axis cs:2.04,0) -- (axis cs:2.04,23.0);
-                \node[font=\scriptsize,text=DarkBlue!70!black,anchor=west,inner sep=1.5pt]
-                     at (axis cs:2.4,25.3) {MASD $=2.0$};
-                \node[font=\scriptsize,text=black!55,anchor=west,inner sep=1.5pt]
-                     at (axis cs:4.4,21.0) {$\mathrm{HD}_{95}=3.9$};
-                \node[font=\scriptsize,text=black!45,anchor=west,inner sep=1.5pt]
-                     at (axis cs:4.4,16.5) {discarded top $5\%$};
-                \draw[mybrown!70!black,line width=0.4pt]
-                     (axis cs:23.75,3.2) -- (axis cs:22.2,8.0);
-                \node[font=\scriptsize,text=mybrown!70!black,anchor=south east,inner sep=1pt]
-                     at (axis cs:22.4,7.9) {the spurious component};
-            \end{axis}
-        \end{tikzpicture}
-
-        \caption[MASD and HD$_{95}$ as the mean and the tail of one distribution]{Why the two are reported together: they are the mean and the
-        tail of \emph{one} distribution: the distance from each surface point to the
-        nearest point of the other surface (left, grey arrows; only a few drawn), weighted
-        by area (right). Here the boundary itself is drawn well, almost all of it within
-        $3$\,mm, but one false-positive component sits $24$\,mm away. Carrying just $2\%$
-        of the surface it falls \emph{inside} the discarded tail: $\mathrm{HD}_{95}$ moves
-        only from $3.5$ to $3.9$\,mm and goes on describing a boundary off by about four
-        millimetres, while MASD moves from $1.6$ to $2.0$\,mm. Neither names the $24$, but
-        the one that reacts is the mean, not the tail.}
-        \label{fig:metric_masd_hd95}
-        \end{figure}
-
-    \item[Volume RMSE (VolRMSE).] The error of the volume itself, aggregated over
-        the $N$ cases of a subset,
-        \[
-            \mathrm{VolRMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}\left(V^{P}_{i}-V^{G}_{i}\right)^{2}},
-        \]
-        with $V$ in mm$^3$ and $N$ the number of evaluated cases; the challenge
-        report denotes it $\mathrm{RMSE}_V$. It answers ``how wrong is the number a clinician would
-        read off the mask'', which is the quantity that matters for tumour burden
-        estimation and treatment planning. It is deliberately blind to
-        \emph{where} that volume sits (a displaced but correctly-sized
-        prediction scores perfectly), and it is the only one of the five that
-        reacts to a systematic scale bias. One could imagine a configuration with
-        a high DSC and a low HD$_{95}$ that nonetheless reports two thirds of the
-        true tumour burden on every case; none of the other four metrics would
-        show it.
-\end{description}
-
-The five are kept rather than reduced to overlap plus a distance because they fail
-in different directions: DSC and NSD$_5$ disagree when a structure is small,
-MASD and HD$_{95}$ disagree when an error is concentrated rather than spread, and
-VolRMSE is the only one that sees a bias in the predicted amount of tissue.
-Reporting the full suite also keeps our numbers directly comparable with the
-PANTHER challenge, which uses it.
-
-\subsection{About the test set dilema}
-One of the main challenges of this thesis has been the test set. Which is a proof that we are working with real data.
-
-The test set was previosly set by \textcite{lopezAnalisisAvanzadoImagenes}. The criteria to use it a test set was mostly fortuitous: the Hospital provided a batch of 28 cases when the project was already pretty advanced, consequently, using it in the training set would have required to re-train most of the models.
-
-The 28 extra cases, unlike the original 89 cases, did not include any annotations about the characteristics of the cases (difficulty, type of tumor or contrast phase). Thus, we could not verify wether this test set is representative of the clinical reality neither of the training set, and with a somewhat reduced cohort of 28 cases, that worry was not negligible.
-
-% Probablemente poner en discusion y analisis, no lo sé bien
-Indeed, the results as we will see in the next chapter, proved that that concern was justified:
-\begin{itemize}
-    \item There is a significantly less variance between inter-folds results\footnote{To make the validation against test results comparisons we used last checkpoint instead of the best one, as it would have been obviously biased.} versus folds-test results, the results are almost systematically worse in the test set.
-    \item In the test set, some settings that are mostly empirically proven to be better by the state of the art (tested of multiple competitions, huge and heterogeneous datasets, etc.) performed worse than expected while in the validation set they performed as expected.
-    \item A case by case analysis showed that most of the performance differences in the test set were explained by some particularly difficult cases. Failing miserably or slightly on those cases (ie classifing some far away region as tumor vs. just not seing the tumor) could drive most of the metrics differences rather than a general trend. This is probably due to the tumor's relevance on the metrics plus limited cohort size.
-    \item To find whether the number PDAC cases is close to the expected, I analyzed case by case the tumor's voxels HU values. This way we can tell the proportion of hypoenhancing tumors (which is the main characteristic of PDAC cases). I found that there was an abnormal amount of non-Hypoenhancing cases, which could led us think that there was a higher proportion of rarer and therefore harder (as there is less training data) tumors compared to the clinical reality and training set.\footnote{Note that the conclusions are just orientative. There are fewer cases of isoattenuating PDACs and the methodology of the analysis has significant flaws.}
-\end{itemize}
-% specify which empirically proven of the state of the art and show a chart or something
-% NOTE: the hypoenhancing comparison is now Figure~\ref{fig:hypoenhancing} below, but it
-% MEASURES THE OPPOSITE of what the bullet above claims: the test cohort has MORE
-% hypoenhancing tumours (71%) than the training one (62%), not fewer. Most of that shift
-% is explained by brighter parenchyma (a contrast-phase effect), not by darker tumours.
-% The bullet above needs rewriting to match. The third column ("clinical reality") is not
-% included because no reference for the expected proportion of hypoattenuating PDAC is
-% currently in the bibliography.  % TODO cite
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=11.6cm,height=6.2cm,ymin=-80,ymax=175,
-  xmin=0.4,xmax=3.6,xtick={1,2,3},
-  xticklabels={Tumour,Parenchyma,Contrast},
-  ylabel={Hounsfield Units}, ymajorgrids, grid style={draw=black!12},
-  axis lines=left, axis line style={-,draw=black!55}, tick align=outside,
-  tick style={draw=black!55}, label style={font=\small}, tick label style={font=\small},
-  legend style={at={(0.03,0.965)},anchor=north west,draw=black!25,fill=white,font=\small}]
-\addlegendimage{area legend,draw=DarkBlue!70!black,fill=DarkBlue!20}\addlegendentry{Training (88)}
-\addlegendimage{area legend,draw=mybrown!70!black,fill=mybrown!20}\addlegendentry{Test (28)}
-\draw[black!45,dashed] (axis cs:0.4,0) -- (axis cs:3.6,0);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:0.66,62.4) rectangle (axis cs:0.9800000000000001,97.9);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:0.66,82.4) -- (axis cs:0.9800000000000001,82.4);
-\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,97.9) -- (axis cs:0.8200000000000001,151.1) (axis cs:0.7400000000000001,151.1) -- (axis cs:0.9,151.1);
-\draw[DarkBlue!70!black] (axis cs:0.8200000000000001,62.4) -- (axis cs:0.8200000000000001,27.0) (axis cs:0.7400000000000001,27.0) -- (axis cs:0.9,27.0);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:1.02,63.8) rectangle (axis cs:1.3399999999999999,101.3);
-\draw[mybrown!70!black,line width=1pt] (axis cs:1.02,73.9) -- (axis cs:1.3399999999999999,73.9);
-\draw[mybrown!70!black] (axis cs:1.18,101.3) -- (axis cs:1.18,139.9) (axis cs:1.0999999999999999,139.9) -- (axis cs:1.26,139.9);
-\draw[mybrown!70!black] (axis cs:1.18,63.8) -- (axis cs:1.18,35.6) (axis cs:1.0999999999999999,35.6) -- (axis cs:1.26,35.6);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:1.6600000000000001,69.6) rectangle (axis cs:1.98,102.4);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:1.6600000000000001,82.9) -- (axis cs:1.98,82.9);
-\draw[DarkBlue!70!black] (axis cs:1.82,102.4) -- (axis cs:1.82,151.6) (axis cs:1.74,151.6) -- (axis cs:1.9000000000000001,151.6);
-\draw[DarkBlue!70!black] (axis cs:1.82,69.6) -- (axis cs:1.82,20.4) (axis cs:1.74,20.4) -- (axis cs:1.9000000000000001,20.4);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:2.02,79.6) rectangle (axis cs:2.3400000000000003,107.1);
-\draw[mybrown!70!black,line width=1pt] (axis cs:2.02,97.3) -- (axis cs:2.3400000000000003,97.3);
-\draw[mybrown!70!black] (axis cs:2.18,107.1) -- (axis cs:2.18,148.5) (axis cs:2.1,148.5) -- (axis cs:2.2600000000000002,148.5);
-\draw[mybrown!70!black] (axis cs:2.18,79.6) -- (axis cs:2.18,51.9) (axis cs:2.1,51.9) -- (axis cs:2.2600000000000002,51.9);
-\draw[DarkBlue!70!black,fill=DarkBlue!20,line width=0.5pt] (axis cs:2.6599999999999997,-25.0) rectangle (axis cs:2.98,21.5);
-\draw[DarkBlue!70!black,line width=1pt] (axis cs:2.6599999999999997,-11.1) -- (axis cs:2.98,-11.1);
-\draw[DarkBlue!70!black] (axis cs:2.82,21.5) -- (axis cs:2.82,91.3) (axis cs:2.7399999999999998,91.3) -- (axis cs:2.9,91.3);
-\draw[DarkBlue!70!black] (axis cs:2.82,-25.0) -- (axis cs:2.82,-93.4) (axis cs:2.7399999999999998,-93.4) -- (axis cs:2.9,-93.4);
-\draw[mybrown!70!black,fill=mybrown!20,line width=0.5pt] (axis cs:3.02,-34.1) rectangle (axis cs:3.3400000000000003,1.9);
-\draw[mybrown!70!black,line width=1pt] (axis cs:3.02,-17.9) -- (axis cs:3.3400000000000003,-17.9);
-\draw[mybrown!70!black] (axis cs:3.18,1.9) -- (axis cs:3.18,44.1) (axis cs:3.1,44.1) -- (axis cs:3.2600000000000002,44.1);
-\draw[mybrown!70!black] (axis cs:3.18,-34.1) -- (axis cs:3.18,-69.0) (axis cs:3.1,-69.0) -- (axis cs:3.2600000000000002,-69.0);
-\node[anchor=west,font=\scriptsize\itshape,text=black!60] at (axis cs:0.5,-14) {hypoenhancing side};
-\end{axis}\end{tikzpicture}
-\caption{Enhancement analysis of the tumours, comparing the training and the test cohorts.
-The three groups are the mean intensity of the tumour, the mean intensity of the
-surrounding parenchyma, and their difference. A tumour is called \textit{hypoenhancing}
-when it is darker than the parenchyma around it, that is, when the third group falls below
-the dashed line. This
-is the classical radiological signature of a PDAC.\\
-Measured this way the test cohort is \textit{not} poorer in hypoenhancing tumours but
-richer: $71\%$ of its cases fall below zero against $62\%$ in training, and its median
-contrast is $-17.9$\,HU against $-11.1$.\\
-The first two groups show why this comparison has to be read carefully. Most of the shift
-does not come from the tumours being darker ($-8.5$\,HU of difference in the median) but
-from the parenchyma being brighter ($+14.4$\,HU), which is an effect of the acquisition and
-contrast protocol rather than of the tumour itself. Since the contrast phase of the test
-cases was not annotated, the two causes cannot be separated with the data available.}
-\label{fig:hypoenhancing}
-\end{figure}
-% attach some kind of visualization showing how the most difficult cases drive most of the differences
-% attach table showing inter-fold and folds-test set variance
-\paragraph{Why not changing it?} Given this set of problems anyone would recommend using other test set. Probably the ideal alternative would have been doing a homogeneus train and test set using the original 89 cases plus the extra 28, and stratifing with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another altervative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that make me refrain me from those options, at least as \textit{alternatives} rather than additions:
-\begin{enumerate}
-    \item In response to independent dataset option: the goal of this thesis is obtaining a model that achieve the best possible performance for the hospital that provided the data. \textit{We are not seeking generalisation}, at least not in the broadest sense. The distribution that we are trying to model is not the general ''pancreatic cancer CT scan segmentation'' but ''Hospital San Cecilio radiologists segmentations of the CT scans produced by their machines''. Note that they are mutually exclusive as long as for us, a model that performs well in scans produced by \textit{any} machine is worse than one that performs flawlessly in \textit{our} machine but horribly in any other. Therefore, the evaluation methodology \textit{should reflect this preference} and a external independent dataset does not.
-    \item In response to the re-distributed train-test split. It would have being technically ideally, but doing so would not have let us compare Alvaro's results. That comparison is an essential part of this thesis as we are building on his work and he did a significant amount of valuable experiments \textit{on the exact same problem}. Modifing a significant part of the evaluation without re-doing the experiments would invalidate almost any performance difference claim. This is specially true if we take into account that the performance gains between models are usually very small (<5\%) when comparing already state-of-the-art settings and given the high variability characteristic of the original test set.
-    \item The extra 28 cases might be somewhat unbalanced, slightly harder, and proner to variability, but the difference is still bearable. The results, even with more variability and some unexected results, clearly correlate with validation. High performance gains in validation are reflected in test.
-    \item Having a slightly unbalanced and harder test set, even if not representative of the underlying distribution, might be a \textit{valid and even possitive} evaluation strategy as long as we conceive it as \textit{evaluating the model behavor against a subset of harder unknown cases produced by the same distribution} (like a worst case scenario) rather than a simulation of the real distribution like usual test sets do. This is specially relevant in the context of pancreatic cancer, where sensitivity (performing decently even in the most difficult cases) is way more relevant than precission: A highly sensitive model can perform reliable screenings without supervision which would save radiologist a lot of time (the main goal), and spend the extra time refining the segmentation if needed for treatments like surgery.
-    \item And finally, a maybe more controversial statement: Having a proper test set is not \textit{so} relevant. The decissions regarding architecture selection, preprocessing settings, hyperparameters election etc. Are not (and should never be) taken by the test results but by the evaluation results. The test results are only relevant in the final analysis stage, where we validate wether your choosen model has actually generalized using unknown data from ideally, the same distribution. Having a non-representative test set leads to an unreliable evaluation of the final model performance (which indeed we can diagnose like we did before comparing with a proper validation set), but does ot invalidate the model and more importantly, the model selection methodology.
-\end{enumerate}
-
-
-
 
 % ══════════════════════════════════════════════════════════════════════════════
 \section{Planification}
@@ -1174,11 +1017,7 @@ P6 & Results analysis and writing of the manuscript        & mid May 2026 -- Sep
 \multicolumn{3}{l}{\textbf{Total}} & \textbf{650} \\
 \bottomrule
 \end{tabular}
-\caption{Phases of the project. The periods were reconstructed from the repository
-history and the cluster's job database; the hours are an estimation of the effective
-dedication, which is far from uniform. P1 and P2 run alongside the last courses of the
-degree, which is why three months of bibliographic review amount to only about seven
-hours a week, while P4 and P5 concentrate the experimental work.}
+\caption{Chronological phases of the project with estimated dedicated effort.}
 \label{tab:planification_phases}
 \end{table}
 
@@ -1211,15 +1050,7 @@ hours a week, while P4 and P5 concentrate the experimental work.}
 \draw[mybrown!70!black, fill=mybrown!25, line width=0.5pt] (4.5,-5.32) rectangle (9,-5.78);
 \node[anchor=east, font=\scriptsize] at (-0.2,-5.55) {P6 Analysis and writing};
 \end{tikzpicture}
-\caption{Gantt diagram of the project. Months are labelled by their initial, from
-January to September 2026. The blue phases correspond to the preparatory work and the
-brown ones to the experimentation and analysis, which overlap because the cluster runs
-unattended while the previous batch of results is being analysed and written: writing
-starts in mid-May, with the core ablations still running, and the uncertainty
-experiments start in mid-June on top of both. The faded continuation of P1 is not a
-phase but a habit: the bibliography assembled between January and March kept being read
-and cited until the last chapter was written, at a low and irregular intensity that
-would be misleading to draw as a solid bar.}
+\caption{Gantt diagram of project phases from January to September 2026.}
 \label{fig:gantt}
 \end{figure}
 
@@ -1274,13 +1105,7 @@ Carbon intensity        & 150\,g\,CO$_2$/kWh   & Spanish peninsular mix \\
 Electricity cost        & 190--210\,\texteuro   & at $0.14$--$0.15$\,\texteuro/kWh \\
 \bottomrule
 \end{tabular}
-\caption{Energy and carbon footprint of the computation. Everything is attributed
-to the GPU plus a flat facility overhead; the CPU, memory and storage share of the
-node is not modelled separately, so the figure is a lower bound on the true
-consumption. The carbon intensity is that of the Spanish peninsular mix, published
-in real time by Red Eléctrica de España at \url{https://demanda.ree.es/visiona/};
-its annual average has ranged between roughly $110$ and $160$\,g\,CO$_2$/kWh over
-the period of this work, and the upper half of that range is used here.}
+\caption{Estimated computational energy consumption and carbon footprint.}
 \label{tab:planification_energy}
 \end{table}
 
@@ -1314,12 +1139,6 @@ Software licences           & ---     & ---           & 0\,\texteuro \\
 \textbf{Total}              &         &               & \textbf{18\,135\,\texteuro} \\
 \bottomrule
 \end{tabular}
-\caption{Estimated cost of the project. The GPU row is the measured $3\,317$ hours
-of Table~\ref{tab:planification_energy} at an all-in cluster rate that covers
-amortisation, electricity and infrastructure; the electricity alone is about
-$0.06$\,\texteuro/h of it. Renting an equivalent GPU from a commercial cloud
-provider would have cost between $2\,600$ and $4\,000$\,\texteuro\ instead. The
-dataset is not included because it was provided by the hospital as part of an
-ongoing collaboration, and the software is free in all cases.}
+\caption{Total estimated economic cost breakdown of the project.}
 \label{tab:planification_cost}
 \end{table}

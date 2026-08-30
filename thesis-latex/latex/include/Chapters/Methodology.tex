@@ -580,20 +580,20 @@ One interesting upgrade to the average same model folds ensemble is the mix of e
 
 The best sucessful example of this is the Panther winner: \textcite{durugolMultiStageFineTuningEnsembling2025} (which indeed highlighted this as one of their key contributions). They found an interesting trade-off between two families of metrics: the models trained with the heavily regularizing DA5ord0 scheme (nearest neighbour interpolation) obtained by far the best boundary precision, while the models trained with the standard DA5 and DA5Segord0 schemes obtained the best volumetric overlap (Dice and surface Dice) and average boundary results.
 
-In order to get benefits from both of them, instead of commiting to just one type they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble, sketched in Figure~\ref{fig:ensembles}, was composed by:
+In order to get benefits from both of them, they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble, summarized in Figure~\ref{fig:ensembles}, was composed by:
 \begin{itemize}
     \item Three folds of their \textbf{all-rounder} model (1000 epochs), the one with the most balanced overall performance.
     \item Two folds of their \textbf{volume} model.
     \item One fold of their \textbf{boundary} model.
 \end{itemize}
-And with this combination they won the challenge, obtaining the best results in both families of metrics at once.
+And with this combination they won the challenge, obtaining the best results in both volumetric and boundary metrics.
 
 The underlying idea is that a homogeneous ensemble mostly reduces variance, because all its members share the same systematic biases and averaging cannot remove a bias that everybody has but does not really \textit{combine the knowledege}. A heterogeneous ensemble of complementary specialists solve this and, on top of reducing the variance, combine the knowledge of each model. Specially if one of the types is uncertain in certain areas while the other is not, the average can end up better than any of its members in \textit{both} families of metrics at once.
 
 One caveat worth noticing is that selecting which folds enter the ensemble by looking at the cross-validation metrics is itself a form of fitting to the validation set, so it is to expect a drop in performance when evaluated on the test set.
 
 \subsubsection{Experiment}
-We wanted to answer two questions: whether the classic cross-fold ensemble helps at all and whether adding more members keeps helping, and whether mixing models trained with different recipes can be possitive in our specific case.
+We wanted to test two hypotheses: whether the classic homogeneus cross-fold ensemble helps and how does increasing the number of members in the fold affect the results, and whether mixing models (heterogeneus ensemble) with different streghts is possitive in our case.
 
 All the ensembles were built averaging the probabilities and using the best checkpoint of each one, and always on the $0$\,HU cropped dataset (DS004):
 \begin{enumerate}
@@ -1067,29 +1067,6 @@ averages them weighted by the bin mass (grey curve, right axis) and MCE takes th
 largest. The model drawn here is \emph{over}confident, the usual direction for a
 segmentation network.}
 \label{fig:uq_metric_defs}
-\end{figure}
-
-Figure~\ref{fig:uncertainty_qualitative} shows, for a single slice, why this framing
-is reasonable in the first place: the predictive-entropy map lights up as thin halos
-around every contour (the aleatoric, boundary component) and, more usefully, as a
-bright blob exactly over the tumour region where the prediction and the ground truth
-disagree. This is the qualitative behaviour the quantitative metrics above are
-designed to measure.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=\textwidth]{figure/Chapter3/uncertainty_qualitative.png}
-\caption{Why treating uncertainty as an error detector is reasonable. Axial slice of
-test case \texttt{rtum114}. \textbf{(a)} Ground-truth labels. \textbf{(b)} The
-model's errors on this slice: voxels given the wrong label / false positives (red)
-and missed foreground / false negatives (blue). \textbf{(c)} The predictive-entropy
-uncertainty map (ensemble of the median-spacing folds). The uncertainty concentrates
-as thin outlines along every boundary (the unavoidable aleatoric term) and, far
-more informatively, as a strong hot spot over the tumour/vessel region that
-corresponds exactly to the large error cluster in (b). Conversely, note that the
-confidently segmented interiors are dark: an error hidden inside a confident region
-(the blind spot of Figure~\ref{fig:uq_regimes}) would not be flagged.}
-\label{fig:uncertainty_qualitative}
 \end{figure}
 
 A crucial methodological point, inherited from the ensembles discussion, is
