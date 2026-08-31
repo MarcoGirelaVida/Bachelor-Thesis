@@ -10,5 +10,13 @@
     \large\bfseries \textbf{Abstract}
 \end{center}
 %\begin{abstract}
-    Write here the abstract in English. It should be a concise summary of the work, including the main objectives, methods, results, and conclusions. The abstract should be self-contained and provide enough information for readers to understand the essence of the report without having to read the entire document.
+Pancreatic cancer has the lowest 5-year survival rate of all cancers. The main driver of this mortality is the extreme difficulty of early detection, done mainly by CT scans where segmentation is a required step in order to provide diagnostic conclusions and treatment planning. Nevertheless, manual segmentation is very time-consuming (~3h). With the goal of helping radiologist obtain faster and more accurate segmentations, this thesis develops an automated multi-label segmentation pipeline (pancreas, tumor, arteries, and veins) coupled with an uncertainty stimator of the given predictions to accelerate the correction. This project is a direct follow-up to a prior research on a private dataset of 116 CT scans provided by the Hospital Universitario Clínico San Cecilio (Granada), 
+
+Building upon nn-unet framework, we explored multiple domain specific improvements for the segmentation pipeline: ensembling strategies, model routing techniques, largest connected component post-processing, pretraining and fine-tuning, voxel spacing and patch size optimization, loss functions, field-of-view cropping preprocessing, data augmentation, region of interest oversampling, checkpoint selection, and test-time augmentations.
+
+In parallel, we formulated voxel-level uncertainty quantificator, evaluating two families of estimators: perturbation-based (geometric and context transformations) and model-based (intra-ensemble and inter-model disagreement). Furthermore, we explore the effectiveness of signal combinations and channels separation.
+
+We obtained a model that significantly improved previous work results, achieving a mean tumour Dice of 0.64 in the test set (+0.23 from the previous work), a result on par with inter-radiologist agreement (0.69) and top performers in adjacent competitions (0.62--0.67). We also obtained strong results in the easier structures: 0.86 in pancreas, 0.84 in arteries, and 0.85 in veins.
+
+In the case of the uncertainty quantification system, our best predictor obtains 0.946 AUROC (0.974 for tumor error). In practice, we found that correcting only the top 5\% most uncertain voxels leads to an almost perfect segmentation, which can potentially reduce significantly the time consumed by the radiologist in the correction phase.
 %\end{abstract}
