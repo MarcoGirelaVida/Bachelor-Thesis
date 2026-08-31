@@ -20,15 +20,15 @@ In this context, advancing automatic segmentation systems like we do in the pres
 
 This thesis is a direct follow-up to the research initiated by \textcite{lopezAnalisisAvanzadoImagenes}, which arose from a collaboration with the \textit{Hospital Universitario Clínico San Cecilio} (Granada, Spain), who provided a private dataset of a total of 116 CT scans of pancreatic cancer annotated and segmented by expert radiologists.
 
-Although \textcite{lopezAnalisisAvanzadoImagenes} did an amazing job, achieving extraordinary results in pancreas and vessels, the tumour segmentation accuracy was still limited. He achieved an average DICE of $0.41$ for his best model in test set. Moreover, independently of the results, he focused mainly on exploring different architectures with mostly manually defined configurations.
+Although \textcite{lopezAnalisisAvanzadoImagenes} did an amazing job, achieving extraordinary results in pancreas and vessels, the tumour segmentation accuracy was still limited. He achieved an average DICE of $0.41$ for his best model on the test set. Moreover, independently of the results, he focused mainly on exploring different architectures with mostly manually defined configurations.
 
 Based on the current patterns of the literature \parencite{isenseeNnUNetSelfconfiguringMethod2021,isenseeNnUNetRevisitedCall2024,betancourttarifaPANTHERChallengeReport2026}, we hypothesize that shifting the research focus from optimizing the model architecture to both finding a proper baseline configuration (via nn-unet framework) and then polishing that configuration for our problem can lead to greater results. That involves experimenting with patch size and spacing selection, ensembling strategies, pre- and post- processing tricks, data augmentation, training policies, loss functions, among others.
 
 Moreover, from a more general perspective, we believe that the current efforts in pancreatic cancer segmentation, and more broadly in medical segmentation focus disproportionately on improving segmentation performance. In practice, those models are almost never deployed independently. The main goal is usually to improve radiologist efficiency and therefore its results are almost always revised and fixed by expert radiologists.
 
-In that context, we consider that providing any mechanism that actually speeds up the radiologist \textit{correction} rather than the initial segmentation has a potentially higher return of investment: pancreatic tumour segmentation accuracy is somewhat saturated (the best models rarely perform above 10\% better than the considered ''baselines'') while the proposed line is fairly unexplored.
+In that context, we consider that providing any mechanism that actually speeds up the radiologist \textit{correction} rather than the initial segmentation has a potentially higher return on investment: pancreatic tumour segmentation accuracy is somewhat saturated (the best models rarely perform above 10\% better than the considered ''baselines'') while the proposed line is fairly unexplored.
 
-In this line, we propose the development of an uncertainty quantification method capable of predicting accurately where the model result is likely to be wrong. This way a radiologist can better prioritize his efforts, leading to an increased efficiency without necessarily improving model performance.
+In this line, we propose the development of an uncertainty quantification method capable of predicting accurately where the model result is likely to be wrong. This way a radiologist can better prioritize their efforts, leading to an increased efficiency without necessarily improving model performance.
 \section{Objectives}
 % 1. Improve results from alvaro, specially in tumor
 % 2. Integrate human-in-the-loop techniques
@@ -46,9 +46,9 @@ This can be divided in several sub-objectives:
 \section{Scope and Limitations} % maybej
 In order to properly judge the methodological decisions made, it is worth understanding the scope and limitations of this project:
 \begin{enumerate}
-    \item This project does not pretend to provide a usable interface for the doctor. This is not a software engineering project, it is a research project to evaluate the effectiveness of different knowledge transfer techniques in this specific context.
-    \item This project does not pretend to achieve an AI model that is superior to a human expert as with the current dataset it is effectively impossible. And, even if we could achieve such a model, given the black-box nature of neural networks, leaving it on its own wouldn't be advisable either. We are rather searching for a somewhat good baseline model that, combined with human feedback, could accelerate the segmentation process with minimal supervision.
-    \item Although desirable, this project does not pretend to provide a model that generalizes to other hospitals or scanners, nor other organs/structures. This is a research project aimed to optimize the performance of the pipeline for this specific Hospital set up.
+    \item This project does not aim to provide a usable interface for the doctor. This is not a software engineering project, it is a research project to evaluate the effectiveness of different knowledge transfer techniques in this specific context.
+    \item This project does not aim to achieve an AI model that is superior to a human expert as with the current dataset it is effectively impossible. And, even if we could achieve such a model, given the black-box nature of neural networks, leaving it on its own wouldn't be advisable either. We are rather searching for a somewhat good baseline model that, combined with human feedback, could accelerate the segmentation process with minimal supervision.
+    \item Although desirable, this project does not aim to provide a model that generalizes to other hospitals or scanners, nor other organs/structures. This is a research project aimed to optimize the performance of the pipeline for this specific Hospital set up.
 \end{enumerate}
 \section{Outline} % Estructura del trabajo
 Here the reader can find an overview of the different parts that make up this thesis and what to expect from each one:

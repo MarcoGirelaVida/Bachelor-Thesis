@@ -31,14 +31,14 @@ We achieved a held-out error-detection AUROC of $0.946$ (up to $0.974$ when the 
 This way a radiologist can allocate minimal effort into fixing an already fast segmentation, thus making the segmentation pipeline extremely efficient.
 
 \subsection{Epistemic Contributions}
-These refer to new knowledge produced, independently on whether it improves the results or not, its value lies in how useful it might be for future researchers in the field (helping them discard certain research lines, form more informed hypothesis...). Our main contributions in this regard are mostly unfortunately (but expectable) negative contributions, that is ''things that do not work'' rather than things that work:
+These refer to new knowledge produced, regardless of whether it improves the results or not; its value lies in how useful it might be for future researchers in the field (helping them discard certain research lines, form more informed hypotheses...). Our main contributions in this regard are mostly, though expectedly, negative contributions, that is ''things that do not work'' rather than things that work:
 \begin{enumerate}
-    \item Cropping the field of view of CT scans does improve the training results (plus, the original proposed cropping strategy)
+    \item Cropping the field of view of CT scans does improve the training results (plus, the original proposed cropping strategy).
     \item Using the Residual Encoder Architecture improves the result.
     \item Forcing isotropic spacing does not necessarily improve the results.
     \item Using more aggressive data augmentation results does not necessarily improve the results.
     \item Weight transfer and fine-tuning significantly improve the results.
-    \item A learning-rate warm-up is only useful when we start with some randomly initialized weights in the decoder, hurts otherwise.
+    \item A learning-rate warm-up is only useful when we start with some randomly initialized weights in the decoder, and hurts otherwise.
     \item Neither a class-balancing loss (Top-K) nor a boundary-focused one (Focal Tversky) beats plain Dice $+$ cross-entropy.
     \item Mirroring test-time augmentation does not significantly improve the results. And when it does, it does so by identifying previously unseen tumours rather than by polishing the boundaries.
     \item Using ensembles does improve the results, but only when the members are approximately equally accurate.

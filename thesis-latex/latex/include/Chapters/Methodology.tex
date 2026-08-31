@@ -468,13 +468,13 @@ There are mainly two ways to tackle these problems modifing the loss function:
 
 Our hypothesis was that, given that the bottleneck of the whole pipeline is a single small and hard class, a loss that redistributes its attention towards the hard voxels (Top-K) or towards the hard cases and the error type that hurts us most (Focal Tversky) should improve the tumor metrics without harming the remaining classes, which are easy enough to be learnt anyway.
 
-IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives. And how did they relate to our goal metrics: tumor's Dice and HD$_{95}$. The presence of false positive islands increased significantly border-accuracy metrics like HD$_{95}$ even if the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalize false positives, but only mildly, since the difference was slight and there were still cases of undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
+IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives, and how they related to our goal metrics: tumor's Dice and HD$_{95}$. The presence of false positive islands significantly increased border-accuracy metrics like HD$_{95}$ even if the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalize false positives, but only mildly, since the difference was slight and there were still undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
 
 \subsubsection{Experiment}
 The three losses were compared with the same configuration: the best finetuning configuration we had at that point (DS004, isotropic spacing, DA5 augmentation, PolyLR with linear warmup, 250 epochs, $lr = 10^{-3}$), changing only the loss function:
 \begin{enumerate}
     \item \textbf{Dice + Cross Entropy} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{CE}}$) (default, baseline).
-    \item \textbf{Dice + Top-K 10} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{TopK}}$, $k = 10$). Shame as the default but making the cross entropy term use only the hardest 10\% voxels.
+    \item \textbf{Dice + Top-K 10} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{TopK}}$, $k = 10$). Same as the default but making the cross entropy term use only the hardest 10\% voxels.
     \item \textbf{Focal Tversky} ($\mathcal{L}_{\mathrm{FT}}$, $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$).
 \end{enumerate}
 
