@@ -64,7 +64,7 @@ explicit word whitelist, never a blanket regex, so `size`, `itemize`, `prize` an
 
 ## Pass 1 — lexical (applied)
 
-380 changes. Format: `file:line | rule | before -> after`.
+376 changes (374 scripted + 2 applied by hand). Format: `file:line | rule | before -> after`.
 
 | rule | count |
 |---|---:|
@@ -73,6 +73,8 @@ explicit word whitelist, never a blanket regex, so `size`, `itemize`, `prize` an
 | indefinite-article | 11 |
 | capitalisation | 1 |
 | spelling (manual, 2 stragglers) | 2 |
+
+(Rule counts above are from the applied log: 185 spelling + 177 BrE + 11 articles + 1 capitalisation = 374, plus 2 manual = 376.)
 
 No doubled words (`the the`, `that that`, …) were found anywhere in the live prose.
 

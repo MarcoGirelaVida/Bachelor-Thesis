@@ -6,7 +6,7 @@ committed; Pass 3 proposes only.
 
 | pass | commit | changes |
 |---|---|---:|
-| 1 — lexical | `pass 1: lexical` | 380 |
+| 1 — lexical | `pass 1: lexical` | 376 |
 | 2 — grammatical | `pass 2: grammar` | 54 |
 | 3 — stylistic | *(nothing applied)* | 164 proposals in `style-review.md` |
 
@@ -41,7 +41,7 @@ Detailed per-edit records are in `log.md`; style proposals in `style-review.md`;
 | 15 | comparative form | 2 | 1 |
 | 16 | uncountable noun pluralised | 2 | 1 |
 | 17 | noun number | 2 | 1 |
-| | **applied total** | | **434** |
+| | **applied total** | | **430** |
 | — | doubled words (`the the`) | 1 | **0** |
 | — | uncountable nouns (`advices`, `informations`) | 2 | **0** |
 | — | ditransitive misuse (`explain me`) | 2 | **0** |
@@ -59,7 +59,7 @@ almost entirely in orthography, `even if`, and article/determiner choice.
 | category | proposals |
 |---|---:|
 | sentences over 45 words | 88 |
-| false friends / calques (of which `actually` = 28) | 40 |
+| false friends / calques (40 proposals from 41 flagged; `actually` = 28) | 40 |
 | vague closers (`etc.` ×10, `...)` ×17) | 27 |
 | `at the same time` as a connective | 5 |
 | left-dislocation with resumptive pronoun | 2 |
@@ -265,7 +265,7 @@ Logged as queries per the brief, all left exactly as written: `nnU-Net`, `Dice`,
 ### Mechanical — a pre-submission checklist catches all of these
 
 These need no English study; they need a script or a find-and-replace. Together they are
-**~390 of the 434 applied changes (90%)**.
+**~390 of the 430 applied changes (91%)**.
 
 - **Spelling (187).** A spell checker with `-d en_GB` finds essentially all of them —
   it found 528 unknown tokens on the first run and my correction table came straight out of
