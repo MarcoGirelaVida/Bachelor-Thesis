@@ -15,7 +15,7 @@
 \label{sec:meth_aug}
 In order to answer which data augmentation pipeline is more beneficial. We tested the following suites:
 \subsection{Default nn-unet suite for 3D Isotropic Data}
-One dataset is considered isotropic if the obtained patch lengh of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch lengh.
+One dataset is considered isotropic if the obtained patch length of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch length.
 
 The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021}:
 \begin{enumerate}
@@ -24,9 +24,9 @@ The following transformations are applied consecutively \cite{isenseeNnUNetSelfc
     \item Gaussian noise: Applied with probability of 0.15. We add to each voxel HU value a value sampled from a gaussian distribution whose variance is at the same time sampled from a uniform distribution ranging from 0 to 0.1.
     \item Gaussian Blur: Probability of 0.1. Note that actually the probability is 0.2 and 0.5 by modality, but given that CT scans (our case) only have one modality, the triggering probability is just 0.1. Once triggered, the image is convolved with a gaussian kernel whose sigma is pooled from an uniform distribution ranging from 0.5 to 1.5.
     \item Brightness: Probability of 0.15. If triggered, the voxels HU values are multiplied by a value sampled from a uniform distribution ranging from 0.7 and 1.3.
-    \item Contrast: Probability of 0.15. Same as brightness, but after the multiplication the resulting voxels are clipped to the original image intensitie range.
+    \item Contrast: Probability of 0.15. Same as brightness, but after the multiplication the resulting voxels are clipped to the original image intensity range.
     \item Low resolution: Probability of 0.125 (is actually 0.25 per sample and 0.5 by modality but we only have one modality). When triggered, the image is downsampled by a random factor ranging from 1 to 2 (uniform distribution) 
-    \item Gamma Augmentation: Probability of 0.15. If triggered, we first normalize the patch intensities between 0 and 1. Afterwards we apply the following modification to the intensitie values: $HU_{new} = HU_{old}^{\gamma}$, where gamma is sampled from an uniform distribution ranging between 0.7 and 1.5 and finally we return to the original intensity range prior to the normalization.
+    \item Gamma Augmentation: Probability of 0.15. If triggered, we first normalize the patch intensities between 0 and 1. Afterwards we apply the following modification to the intensity values: $HU_{new} = HU_{old}^{\gamma}$, where gamma is sampled from an uniform distribution ranging between 0.7 and 1.5 and finally we return to the original intensity range prior to the normalization.
     \item Mirroring. Probability of 0.5 for mirroring in each axis.
 \end{enumerate}
 \subsection{Default nn-unet suite for 3D Anisotropic Data}
@@ -37,22 +37,22 @@ In anisotropic volumes, the out-of-plane voxels are distant and therefore applyi
 In the case of rotation, the angle is now sampled from $U(-180, 180)$ distribution.
 
 The scaling and low resolution parameters stay the same, but they are applied just in a 2D plane.
-\subsection{DA5 more aggresive suite}
-This data augmentaion suite adds more transformations and modifies some of the original ones:
+\subsection{DA5 more aggressive suite}
+This data augmentation suite adds more transformations and modifies some of the original ones:
 \begin{enumerate}
     \item Rotation: Increase the probability from 0.2 to 0.4.
-    \item Scaling: The probability and ranges stay the same, but the scaling is applied independentlly through the axis, which can generate anisotropic scalling.
+    \item Scaling: The probability and ranges stay the same, but the scaling is applied independently through the axis, which can generate anisotropic scaling.
     \item Gaussian Blur: The sigma value now ranges between 0.3 and 1.5.
     \item The brightness is now additive instead of multiplicative, with probability of 0.1 instead of 0.15.
-    \item Low resolution: More aggresive, scaling between 0.25 and 1 (instead of 0.5 and 1) and probability of 0.15.
-    \item Sharpenning transform (new): Like low resolution, probability of 0.2.
+    \item Low resolution: More aggressive, scaling between 0.25 and 1 (instead of 0.5 and 1) and probability of 0.15.
+    \item Sharpening transform (new): Like low resolution, probability of 0.2.
     \item Black Rectangle Transformation (new): With a probability of 0.4, creates a rectangular cut filled with the mean patch HU value. The size of the rectangle ranges between $U(\frac{patch}{10}, \frac{patch}{3})$. And there can be between $U(1,5)$ rectangles.
 \end{enumerate}
 \subsection{DA5 resampling variants}
-These are three variants of the DA5 suite that modify the interpolation strategies used during the spacial transforms:
+These are three variants of the DA5 suite that modify the interpolation strategies used during the spatial transforms:
 \begin{itemize}
     \item DA5 raw: Uses bicubic interpolation for the image transformations and linear for the labels.
-    \item DA5ord0: Uses nearest neighbour interpolation for the image and labels. Is better at preveting interpolation artefacts but provide blockier images.
+    \item DA5ord0: Uses nearest neighbour interpolation for the image and labels. Is better at preventing interpolation artefacts but provide blockier images.
     \item DA5Segord0: Uses bicubic interpolation for the image and nearest neighbour for labels. Gives us realistic smooth CT images and also ensures that label boundaries remain strictly categorical (avoiding fractional labels voxels in the borders).
 \end{itemize}
 As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using nearest neighbour interpolations reduce boundaries artifacts which leads to a better boundary detection (lower values in the distance metrics like hausdorff distance and mean average surface distance). While on the other hand, bicubic interpolations produce more realistic transformations, which leads to a more realistic anatomical understanding and therefore better results in the volume metrics (dice, surface dice).
@@ -60,14 +60,14 @@ As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using neare
 \subsection{Volumes Cropping}
 \label{sec:meth_crop}
 \subsubsection{Background}
-One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximatelly -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
+One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximately -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
 \subsubsection{Motivation, Hypothesis}
 The reasons that motivate this cropping are the following:
 \begin{enumerate}
     \item The sliding window inference does not distinguish between air patches and tissue patches. Even if it forces a portion of foreground patches, the rest of the patches are sampled randomly. Therefore, having more airspace increase the probability of pooling mostly air patches, which does not contribute to the anatomical learning and consume training time.
     
     Making the network see empty patches can be useful to make it understand how to react to air. Nevertheless, cropping to the bounding box of the relevant tissue would not remove all the air voxels and therefore the network would still see some air-dominated patches from which to learn.
-    \item There is an asymmetry in the location of this airspace. Due to the nature of abdominal CT scans, the Z axis is cropped before being able to see any airspace (it is only above the head and below the feet). But in the X and Y axis the volume is surounded by air. This asymmetry can lead to a bias in the heurisitc rules of nn-Unet.
+    \item There is an asymmetry in the location of this airspace. Due to the nature of abdominal CT scans, the Z axis is cropped before being able to see any airspace (it is only above the head and below the feet). But in the X and Y axis the volume is surrounded by air. This asymmetry can lead to a bias in the heuristic rules of nn-Unet.
     
     First, by making it think that the volume has a more anisotropic nature than it actually has, making it take suboptimal decisions regarding the patch size, spacing and network architecture.
 
@@ -84,11 +84,11 @@ In order to fix this, we propose a method to crop the volumes to the bounding bo
 You may think this can be a dangerous procedure: choosing a threshold that is too high can lead to removing relevant tissue. But in practice, thanks to the largest connected component step, even if we select a threshold that is way above the usual air values (e.g between 0 and -500)\footnote{Remember that 0 is the density of water, only some fat tissue and lungs have densities below it.}, the only tissue that we end up removing is, at most, part of the epidermis. Which is not anatomically relevant for the segmentation of pancreas, but in exchange, we ensure that all the air voxels get removed. 
 
 \paragraph{Labels-Based Cropping Experiment}
-We also wanted to test whether a even more aggresive cropping, removing also real tissue intentionally just to keep only the anatomically relevant tissue would be beneficial.
+We also wanted to test whether a even more aggressive cropping, removing also real tissue intentionally just to keep only the anatomically relevant tissue would be beneficial.
 
 In order to do it, we propose to crop the volumes to the bounding box of the labels with a margin of 30 voxels. This way we ensure that we keep all the relevant tissue and some context around it.
 
-This is not a methodologically sound approach, as \textit{we are doing an indirect data leakeage} from the labels to the input, but we conceved it as an upper bound of how much performance we could gain at most doing a more aggresive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
+This is not a methodologically sound approach, as \textit{we are doing an indirect data leakage} from the labels to the input, but we conceived it as an upper bound of how much performance we could gain at most doing a more aggressive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
 
 In order to test this hypothesis, we trained the same model with in four cropped versions of the dataset.
 \begin{itemize}
@@ -97,7 +97,7 @@ In order to test this hypothesis, we trained the same model with in four cropped
     \item Cropping with a threshold of 0 HU.
     \item Labels-based cropping with a margin of 30 voxels.
 \end{itemize}
-Even if all this cropping techniques can be applied to any new input case, we also wanted to know wether the model would be able to generalize to the original dataset if it was trained with a cropped version of it. Therefore, we tested the four models both on their respective cropped versions of the test set and on the original test set without any cropping.
+Even if all this cropping techniques can be applied to any new input case, we also wanted to know whether the model would be able to generalize to the original dataset if it was trained with a cropped version of it. Therefore, we tested the four models both on their respective cropped versions of the test set and on the original test set without any cropping.
 Figure~\ref{fig:cropping_comparison} illustrates the effect of the four strategies on a single axial slice, and Table~\ref{tab:cropping_volumes} quantifies it over the whole training set.
 
 You might see in Table~\ref{tab:cropping_volumes} that, as predicted, cropping the volumes also makes the volumes more isotropic, since all the air is found in the in-plane axis.
