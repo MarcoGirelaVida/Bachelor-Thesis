@@ -572,3 +572,17 @@ Verified after Pass 2: `latexmk -pdf main.tex` exits 0 with 0 LaTeX errors.
 Build artifacts (main.pdf/aux/bbl/toc/out/fdb) are tracked in git and were restored after
 each pass, so the commits carry source changes only. The tracked PDF is stale — rebuild
 before submission.
+
+## Merge with `main` (other model's pass + your own edits)
+
+Merged `main` into `proofread`: took `main`'s version of the 7 shared chapters wholesale
+(preserving all content rewrites), then replayed rules_pass1 + rules_pass2 on top.
+230 Pass-1 and 31 Pass-2 changes re-applied; 22 of 23 non-firing Pass-2 rules were
+non-firing because `main` had already fixed that error.
+
+Applied during the merge: 1 surviving comma splice, 12 supplementary British spellings
+(capitalised forms my case-sensitive rules never matched), 3 `hole`->`whole`, and one
+footnote nested inside a tabular that all three passes had masked out.
+
+Verified: latexmk exit 0, 0 LaTeX errors; all citation/label/math/environment token counts
+identical to `main`. See `merge-comparison.md`.

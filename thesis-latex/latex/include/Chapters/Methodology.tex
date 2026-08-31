@@ -24,7 +24,7 @@ The following transformations are applied consecutively \cite{isenseeNnUNetSelfc
     \item Gaussian noise: Applied with probability of 0.15. We add to each voxel HU value a value sampled from a gaussian distribution whose variance is at the same time sampled from a uniform distribution ranging from 0 to 0.1.
     \item Gaussian Blur: Probability of 0.1. Note that actually the probability is 0.2 and 0.5 by modality, but given that CT scans (our case) only have one modality, the triggering probability is just 0.1. Once triggered, the image is convolved with a gaussian kernel whose sigma is pooled from a uniform distribution ranging from 0.5 to 1.5.
     \item Brightness: Probability of 0.15. If triggered, the voxels HU values are multiplied by a value sampled from a uniform distribution ranging from 0.7 and 1.3.
-    \item Contrast: Probability of 0.15. Same as brightness, but after the multiplication the resulting voxels are clipped to the original image intensitie range.
+    \item Contrast: Probability of 0.15. Same as brightness, but after the multiplication the resulting voxels are clipped to the original image intensity range.
     \item Low resolution: Probability of 0.125 (is actually 0.25 per sample and 0.5 by modality but we only have one modality). When triggered, the image is downsampled by a random factor ranging from 1 to 2 (uniform distribution) 
     \item Gamma Augmentation: Probability of 0.15. If triggered, we first normalise the patch intensities between 0 and 1. Afterwards we apply the following modification to the intensity values: $HU_{new} = HU_{old}^{\gamma}$, where gamma is sampled from a uniform distribution ranging between 0.7 and 1.5 and finally we return to the original intensity range prior to the normalisation.
     \item Mirroring. Probability of 0.5 for mirroring in each axis.
@@ -49,7 +49,7 @@ This data augmentation suite adds more transformations and modifies some of the 
     \item Black Rectangle Transformation (new): With a probability of 0.4, creates a rectangular cut filled with the mean patch HU value. The size of the rectangle ranges between $U(\frac{patch}{10}, \frac{patch}{3})$. And there can be between $U(1,5)$ rectangles.
 \end{enumerate}
 \subsection{DA5 resampling variants}
-These are three variants of the DA5 suite that modify the interpolation strategies used during the spacial transforms:
+These are three variants of the DA5 suite that modify the interpolation strategies used during the spatial transforms:
 \begin{itemize}
     \item DA5 raw: Uses bicubic interpolation for the image transformations and linear for the labels.
     \item DA5ord0: Uses nearest neighbour interpolation for the image and labels. It is better at preventing interpolation artefacts but provide blockier images.
@@ -60,7 +60,7 @@ As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using neare
 \subsection{Volumes Cropping}
 \label{sec:meth_crop}
 \subsubsection{Background}
-One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximately -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans it is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
+One of the technical differences between MRI images and CT scans is that, in MRI, in those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximately -1000 Hounsfield Units (HU), but never a steady, always identical value. As a result, during preprocessing of MRI scans, it is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans it is not possible to do it reliably for every case. We can see this difference in nn-unet's implementation: by default, it crops MRI scans to non-zero voxels but leaves CT scans uncropped.
 \subsubsection{Motivation, Hypothesis}
 The reasons that motivate this cropping are the following:
 \begin{enumerate}
@@ -88,7 +88,7 @@ We also wanted to test whether an even more aggressive cropping, removing also r
 
 In order to do it, we propose to crop the volumes to the bounding box of the labels with a margin of 30 voxels. This way we ensure that we keep all the relevant tissue and some context around it.
 
-This is not a methodologically sound approach, as \textit{we are doing an indirect data leakage} from the labels to the input, but we conceved it as an upper bound of how much performance we could gain at most doing a more aggressive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
+This is not a methodologically sound approach, as \textit{we are doing an indirect data leakage} from the labels to the input, but we conceived it as an upper bound of how much performance we could gain at most doing a more aggressive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
 
 In order to test this hypothesis, we trained the same model with in four cropped versions of the dataset.
 \begin{itemize}
@@ -156,17 +156,17 @@ Knowing that what we actually need is having the same amount of anatomical conte
 
 Both approaches are valid, and indeed we can see both cases in the literature. See \textcite{isenseeNnUNetRevisitedCall2024} and \textcite{MICDKFZPanther2026} for the first case, while the own nn-Unet framework automatically decides the second approach if the dataset is considered anisotropic. \textcite{lopezAnalisisAvanzadoImagenes} used the first approach during his work.
 
-Another relevant factor that motivates this experiment is that the pretrained weights we are using were trained with isotropic volumes, and therefore, the network learned to extract features from isotropic volumes. If we use anisotropic volumes, the network need to learn how to use its knowledge with anisotropic volumes, which can be detrimental for the performance. Therefore, we hypothesise that in those cases using isotropic volumes will be more beneficial than using anisotropic ones.
+Another relevant factor that motivates this experiment is that the pretrained weights we are using were trained with isotropic volumes, and therefore, the network learned to extract features from isotropic volumes. If we use anisotropic volumes, the network needs to learn how to use its knowledge with anisotropic volumes, which can be detrimental for the performance. Therefore, we hypothesise that in those cases using isotropic volumes will be more beneficial than using anisotropic ones.
 \subsubsection{Experiment}
 There is no rule a priori to know which approach is better, it depends on how smoothly the real tissue evolves, how much information are we trying to recover, in case of the tissue evolving smoothly, which interpolation method is more accurate etc. Answering those questions require a deep understanding of the anatomy and the physics of the CT scanner, and even in those cases probably the answer wouldn't be satisfactory. Therefore, the easier approach is to test empirically which techniques works better for our specific case.
 
 In order to do it, we trained the same model with the following settings:
 \begin{enumerate}
-    \item Force the resample the volumes to a spacing of $1.0 \times 1.0 \times 1.0$ mm and let nn-unet decide the patch size. Letting nn-unet is better than forcing an equal size because it also takes into account the hole volume size (and therefore how much context are we covering), V-RAM capacity, batch size etc.
+    \item Force the resample the volumes to a spacing of $1.0 \times 1.0 \times 1.0$ mm and let nn-unet decide the patch size. Letting nn-unet is better than forcing an equal size because it also takes into account the whole volume size (and therefore how much context are we covering), V-RAM capacity, batch size etc.
     \item Use the median spacing of the dataset and let nn-unet decide the patch size.
 \end{enumerate}
 
-The resulting spacings and patch sizes for the 4 versions of the datasets where this comparison was done where:
+The resulting spacings and patch sizes for the 4 versions of the datasets where this comparison was done were:
 
 \begin{table}[h]
 \centering
@@ -260,11 +260,11 @@ The goal of this project is still maximising the performance of the segmentation
 
 We could compile a dataset with all the pancreatic cancer cases we can find in the literature, but it would be a very time consuming task both in human and computational terms.
 
-Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, a=s the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
+Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, as the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
 
 Fortunately, thanks to the standardisation provided by nn-unet (as well as the shift from the ''architecture tweaking'' obsession it produced), we found that the open weights provided by \textcite{MICDKFZPanther2026} matched the Residual Encoder architecture we used in our experiments with same stages.
 
-This pretrained weights were at the same time initialised with a foundation model (\textcite{ulrichMultiTalentV2ChallengeEdition2024}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore acquiring a deep anatomical understanding of the abdominal region.
+These pretrained weights were at the same time initialised with a foundation model (\textcite{ulrichMultiTalentV2ChallengeEdition2024}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore acquiring a deep anatomical understanding of the abdominal region.
 
 After that, they additionally pretrained the model with 765 CT scans from MSD and PANORAMA datasets that contained pancreatic cancer cases.
 
@@ -303,7 +303,7 @@ On top of that we tested multiple learning rates and schedulers on the pretraine
 In the case of the randomly initialised weights, we used the default learning rate of 0.01 and polynomial learning rate scheduler provided by nn-unet by default.
 
 Both configurations where tested with the same base settings (see Section~\ref{sec:experimental_setup}) changing only some configurations (isotropic and median spacing) and multiple datasets (original and 0 HU cropped).
-\section{Optimization Loop}
+\section{Optimisation Loop}
 \subsection{Learning Rate Scheduler}
 \label{sec:meth_lr}
 \subsubsection{Background}
@@ -321,7 +321,7 @@ Nevertheless, when using pretrained weights, using aggressive first steps can er
 
 The problem is specially problematic for our specific case because of two reasons:
 \begin{enumerate}
-    \item The pretrained weights did not know how to segment veins and arteries, as they do not appear in the previous pretraining stages. This will generate big gradients that are magnified if using a big learning rate. This noisy gradients of the first iterations could end up erasing the pretrained features. On top of that, if we use momentum, it can amplify even more that noise making the optimizer take it into account during more epochs.
+    \item The pretrained weights did not know how to segment veins and arteries, as they do not appear in the previous pretraining stages. This will generate big gradients that are magnified if using a big learning rate. This noisy gradients of the first iterations could end up erasing the pretrained features. On top of that, if we use momentum, it can amplify even more that noise making the optimiser take it into account during more epochs.
     \item When using the median spacing, we are using a spacing that is different from the one used during the pretraining (where they used isotropic spacing). This requires the network to ''translate'' that knowledge to a different spacing, which again, at the beginning, can generate big, noisy gradients that can erase the pretrained useful features from the encoder specially.
 \end{enumerate}
 
@@ -429,7 +429,7 @@ It is worth noting that some details of this definition are not ''official'' but
 \begin{itemize}
     \item To compute the Dice term we use all the \textit{batch} voxels instead of the average of the independent patches that create the batch. This is done because this way, if a patch does not contain any foreground voxels, instead of producing a $0/0$ term that does not contribute to the gradient it just contributes to the denominator of the batch. So the in order to have a $0/0$ term, there shouldn't be any foreground voxels of that class in the whole batch, which is impossible because of the patch pooling policy of nn-unet.
     \item Background label is excluded from Dice but not from cross entropy.
-    \item $\epsilon = 10^{-5}$ is just a small constant to prevent dividing by zero in case a class is not present in the batch (do not confuse with the \textit{hole foreground} missing in the batch, problem that we solve with the first point).
+    \item $\epsilon = 10^{-5}$ is just a small constant to prevent dividing by zero in case a class is not present in the batch (do not confuse with the \textit{whole foreground} missing in the batch, problem that we solve with the first point).
 \end{itemize}
 
 When deep supervision (technique presented by \textcite{leeDeeplySupervisedNets2014}) is enabled, the loss is computed at each decoder stage and then joined as $\mathcal{L} = \sum_s w_s \mathcal{L}^{(s)}$, where the weights are exponentially ($w_s \propto 2^{-s}$) proportional to the resolution (the closer to the output the higher the weight).
@@ -440,7 +440,7 @@ This loss function (Cross entropy + Dice) is the main one used in the state of t
 Although this default loss function does take into account the imbalanced nature of medical segmentation problems, and is expected to behave properly, we hypothesised that maybe it would be possible to find a loss function that we could adapt for our specific problem, specifically, there were two problems that motivated this hypothesis:
 \begin{itemize}
     \item In cross entropy, after the first epochs the network has already learnt the easy part of the problem, so most of the voxels are already classified properly with high confidence. The problem is that they keep contributing to the average gradient, overshadowing this way the more ambiguous and difficult voxels that can be found for example at the boundaries of the tumour.
-    \item In Dice, false positives and false negatives are penalised equally. In a default setting that is fine. But we found that in our case, the error was dominated by false positive islands, so maybe we could benefit ourselves with a loss function that penalizes them harder than false negatives.
+    \item In Dice, false positives and false negatives are penalised equally. In a default setting that is fine. But we found that in our case, the error was dominated by false positive islands, so maybe we could benefit ourselves with a loss function that penalises them harder than false negatives.
 \end{itemize}
 
 There are mainly two ways to tackle these problems modifying the loss function:
@@ -468,13 +468,13 @@ There are mainly two ways to tackle these problems modifying the loss function:
 
 Our hypothesis was that, given that the bottleneck of the whole pipeline is a single small and hard class, a loss that redistributes its attention towards the hard voxels (Top-K) or towards the hard cases and the error type that hurts us most (Focal Tversky) should improve the tumour metrics without harming the remaining classes, which are easy enough to be learnt anyway.
 
-IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives. And how did they relate to our goal metrics: tumour's Dice and HD$_{95}$. The presence of false positive islands increased significantly border-accuracy metrics like HD$_{95}$ even though the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalise false positives, but only mildly, since the difference was slight and there were still cases of undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
+IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives, and how they related to our goal metrics: tumour's Dice and HD$_{95}$. The presence of false positive islands significantly increased border-accuracy metrics like HD$_{95}$ even though the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalise false positives, but only mildly, since the difference was slight and there were still undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
 
 \subsubsection{Experiment}
 The three losses were compared with the same configuration: the best finetuning configuration we had at that point (DS004, isotropic spacing, DA5 augmentation, PolyLR with linear warmup, 250 epochs, $lr = 10^{-3}$), changing only the loss function:
 \begin{enumerate}
     \item \textbf{Dice + Cross Entropy} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{CE}}$) (default, baseline).
-    \item \textbf{Dice + Top-K 10} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{TopK}}$, $k = 10$). Shame as the default but making the cross entropy term use only the hardest 10\% voxels.
+    \item \textbf{Dice + Top-K 10} ($\mathcal{L}_{\mathrm{Dice}} + \mathcal{L}_{\mathrm{TopK}}$, $k = 10$). Same as the default but making the cross entropy term use only the hardest 10\% voxels.
     \item \textbf{Focal Tversky} ($\mathcal{L}_{\mathrm{FT}}$, $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$).
 \end{enumerate}
 
@@ -488,13 +488,13 @@ By default, nn-unet algorithm for patches sampling is as follows:
     \item Center the patch in that voxel and crop it from the volume.
 \end{enumerate}
 
-For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumour label. Good results in adjacent structure were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the addition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
+For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumour label. Good results in adjacent structures were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the addition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
 
 The problem with this patch pooling strategy is that the tumour labels get sampled with the same probability as the other labels, being, with significant difference, the hardest to segment. This lead to the following question: Would it be better to increase the tumour label oversample probability (compared to adjacent structures) in order to improve its segmentation?
 
 To answer this question, we tested the following oversampling strategies:
 \begin{itemize}
-    \item Default: Tumor label oversampling probability is effectively 12.5\%. Due to the batch 2, the foreground oversampling probability is effectively 50\% instead of 33\%. There are 4 labels, hence each one have the same probability of 12.5\%.
+    \item Default: Tumor label oversampling probability is effectively 12.5\%. Due to the batch 2, the foreground oversampling probability is effectively 50\% instead of 33\%. There are 4 labels, hence each one has the same probability of 12.5\%.
     \item 3x: Tumor label oversampling probability 50\% in the forced foreground patches, thus effectively 25\% of the total patches.
     \item 5x: Tumor label oversampling probability 62.5\% in the forced foreground patches, thus effectively 31.25\% of the total patches.
 \end{itemize}
@@ -665,13 +665,13 @@ Note that our heterogeneous ensemble probes the mix of experts idea along a diff
 \node[nbox, minimum width=1.7cm] at (10.90,-6.17) {final\\prediction};
 
 \end{tikzpicture}
-\caption{Ilustration of the different ensembles strategies, we used a) and c).\\ Although using b) would have been ideal, we did not have such models. It is still ilustrated as it was the reference used for our case}
+\caption{Illustration of the different ensembles strategies, we used a) and c).\\ Although using b) would have been ideal, we did not have such models. It is still illustrated as it was the reference used for our case}
 \label{fig:ensembles}
 \end{figure}
 
-Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakage, as part of the models that creates the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
+Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakage, as part of the models that create the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
 \subsection{Test Time Augmentation}
-Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that does not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
+Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that do not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
 
 In our case, in order to test whether using test time augmentation was actually beneficial, we tested the following configurations:
 \begin{enumerate}
@@ -680,9 +680,9 @@ In our case, in order to test whether using test time augmentation was actually 
 \end{enumerate}
 \subsection{Selection of configuration depending on the data}
 \subsubsection{Background}
-While analysing the dataset case by case in order to try to answer for a theoretical stand point which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while other that were clearly anisotropic.
+While analysing the dataset case by case in order to try to answer from a theoretical standpoint which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while others were clearly anisotropic.
 
-Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an isotropic volume lead to catastrophic results.
+Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an anisotropic volume leads to catastrophic results.
 
 Figure~\ref{fig:anisotropy_hist} shows this distribution, and it makes the origin of the problem visible: the dataset is not a homogeneous population but a mixture of several acquisition protocols.
 
@@ -843,16 +843,7 @@ uncertainty method can catch.
       text width=3.4cm, anchor=north] at (12,-3.15)
       {blind spot: a real error with \emph{no} uncertainty flag};
 \end{tikzpicture}}
-\caption{The four voxel situations behind the total\,=\,aleatoric\,+\,epistemic
-decomposition, and the uncertainty they produce (\emph{low}/\emph{high}), where a
-``member'' is one perturbed or one ensemble prediction. \emph{Aleatoric} shows up as
-high total uncertainty on which everybody \emph{agrees} (a genuinely fuzzy
-boundary); \emph{epistemic} shows up as \emph{disagreement} between members. The
-rightmost card is the fundamental limitation of the whole approach: when the model
-is confidently wrong \emph{and} all its members share that same mistake, every
-uncertainty estimator stays silent. This is exactly the false-positive-island regime
-we diagnosed in the loss-function and ensembles sections, and it caps how good any
-error-flagging map can ever be.}
+\caption{The four voxel regimes in total\,=\,aleatoric\,+\,epistemic uncertainty decomposition. Aleatoric uncertainty reflects shared boundary ambiguity, epistemic uncertainty captures member disagreement, and the confidently wrong case represents the method's blind spot.}
 \label{fig:uq_regimes}
 \end{figure}
 
@@ -975,13 +966,7 @@ Figure~\ref{fig:uq_pipeline}.
 \draw[arr] (var)  -- (map);
 \draw[arr] (map)  -- (ev);
 \end{tikzpicture}}
-\caption{The uncertainty-estimation pipeline shared by all the experiments. The same
-input is predicted several times under some perturbation; the $K$ resulting softmax
-maps are reduced into a \emph{consensus} term (entropy of the mean, mostly aleatoric)
-and a \emph{disagreement} term (spread across members, epistemic); and the resulting
-per-voxel map is finally scored against the model's own errors. What changes between
-experiments is only the perturbation axis (which member set we use) and how the two
-terms are combined.}
+\caption{Common uncertainty-estimation pipeline: $K$ perturbed predictions are aggregated into consensus (entropy) and disagreement (spread) terms before scoring against true errors.}
 \label{fig:uq_pipeline}
 \end{figure}
 
@@ -1056,16 +1041,7 @@ complementary views of that question are worth reporting:
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/uq_metric_definitions.png}
-\caption{The two area-based metrics, drawn (idealised curves; the measured ones are
-in the analysis chapter). \textbf{(a)} Sparsification: the shaded blue area between
-the signal and the oracle is the AUSE of Equation~\ref{eq:ause}, and the grey area
-between the random and the oracle curve is what it is divided by, so that
-$\mathrm{AUSE_{norm}}=0$ is a perfect error ranking and $1$ is chance. \textbf{(b)}
-Reliability diagram: the hatched gaps between the per-bin accuracy and the diagonal
-are the $|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)|$ terms of Equation~\ref{eq:ece}; ECE
-averages them weighted by the bin mass (grey curve, right axis) and MCE takes the
-largest. The model drawn here is \emph{over}confident, the usual direction for a
-segmentation network.}
+\caption{Conceptual illustration of evaluation metrics: \textbf{(a)} sparsification error curve and normalised AUSE; \textbf{(b)} reliability diagram with calibration gaps (ECE and MCE).}
 \label{fig:uq_metric_defs}
 \end{figure}
 
@@ -1246,10 +1222,7 @@ Does a tumour-specific map flag tumour errors better than the collapsed map? &
 Drop the redundant between-model term; evaluate on tumour error only \\
 \bottomrule
 \end{tabular}}
-\caption{Overview of the uncertainty-quantification experiments. Each one builds on
-what the previous taught us: from single-model perturbations, to genuine model
-disagreement, to a principled combination of the signals, and finally to the
-clinically critical tumour class.}
+\caption{Summary of the four uncertainty quantification experiments and their primary objectives.}
 \label{tab:uq_experiments}
 \end{table}
 

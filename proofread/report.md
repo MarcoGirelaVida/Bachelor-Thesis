@@ -199,8 +199,9 @@ Headings are excluded (not sentences); captions are included. Decimals and `et a
 
 ### 5.1 Real-word errors a spell checker cannot see — 10 one-token fixes
 
-Found while reading for Pass 3, after Pass 1 was closed. All are unambiguous; I did not apply
-them because Pass 3 edits nothing. **Say the word and I will apply them as a follow-up commit.**
+Found while reading for Pass 3, after Pass 1 was closed. **All of these are now resolved** —
+`main` fixed `spacial`, `stablish`, `expertice`, `a=s` and one `hole`, and the remaining three
+`hole`→`whole` were applied during the merge. Kept here as the record of what Pass 3 surfaced.
 
 | location | is | should be |
 |---|---|---|
@@ -248,13 +249,14 @@ Logged as queries per the brief, all left exactly as written: `nnU-Net`, `Dice`,
 ### 5.4 Outside proofreading scope, but they will ship if nobody says so
 
 - `include/Frontmatter/Agradecimientos.tex` is the placeholder text **"Aquí agradecimientos"**.
-- `include/Frontmatter/Licencia.tex` has **"Profesor del Área de XXXX"** unfilled.
+- ~~`include/Frontmatter/Licencia.tex` has "Profesor del Área de XXXX" unfilled.~~ **Resolved**
+  by your commit `537ba33`, merged in.
 - `main.tex` frontmatter: the acronym list and nomenclature are commented out, and
   `include/Frontmatter/acronyms.tex` / `Nomenclature.tex` are unreachable dead files.
 
 ### 5.5 Dead files, not edited
 
-`include/Chapters/analysis-figures-draft.tex` (141 lines),
+`include/Chapters/analysis-figures-draft.tex` (141 lines; **deleted** by `537ba33`, merged in),
 `include/Frontmatter/Nomenclature.tex` (55), `include/Frontmatter/acronyms.tex` (19),
 `include/Backmatter/Lastpage.tex` (4). None is reachable from `main.tex`.
 
@@ -303,3 +305,30 @@ no tool will flag them.
 
 **If you do only three things before submitting:** run the spell checker over the chapters,
 fix the 28 `actually` calques, and hand-edit `Conclusions-Discussion` (21.7 errors/1000 w).
+
+---
+
+## 7. What a second proofreading pass caught — rule-set gaps
+
+Branch `main` carried an independent pass by a different model. Merging it exposed two gaps that
+were **in my rule set**, not in how I executed it. Full comparison in `merge-comparison.md`.
+
+1. **Third-person-singular agreement, bare stem for `-s` — 28 instances.** `Cover`→`Covers`,
+   `motivate`→`motivates`, `let`→`lets`, `influence`→`influences`, `lie`→`lies`,
+   `produce`→`produces`… My SVA pattern searched only *plural noun + singular verb*; the inverse
+   direction was never in the set, and my triage then correctly dismissed head-noun false
+   positives while being blind to these. Add both directions to any future checklist.
+2. **`pretend` → `aim`, 3 instances.** Spanish *pretender* = "to intend". A textbook false friend
+   that no spell checker flags and that my calque list — built from spell-checker output plus the
+   brief's watch-list — could not have contained. Belongs in §6 under **knowledge gap**, next to
+   `actually`: both are ordinary English words used in their Spanish sense, and only reading for
+   sense finds them.
+
+A third gap was mine alone and mechanical: **my rules were case-sensitive**, so capitalised
+American spellings (`Optimization` in a `\section{}`, `Standardized` in a caption) never matched.
+Twelve were fixed during the merge. Any future normalisation script must be case-insensitive with
+case-preserving replacement.
+
+Conversely, the other pass missed all 177 British/American normalisations, all 14
+`even if`→`even though`, all 7 comma splices and all 28 `actually` calques — so the two passes
+were genuinely complementary rather than redundant, with only 157 of 391 findings shared.

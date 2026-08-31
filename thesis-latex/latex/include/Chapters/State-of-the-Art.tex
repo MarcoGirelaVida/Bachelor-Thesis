@@ -1,10 +1,10 @@
 \chapter{State of the Art}
 \label{chap:sota}
 
-\paragraph{About this chapter purpose} Note that this chapter does not account for the hole literature review performed in this thesis, just the state of the art. It is split in two parts:
+\paragraph{About this chapter's purpose} Note that this chapter does not account for the whole literature review performed in this thesis, just the state of the art. It is split in two parts:
 \begin{enumerate}
-    \item \textit{State of the Art Chapter (the one you are reading right now)}: It purpose is to provide an overall picture of the state of the art in the field of medical image segmentation, specifically in the context of pancreatic tumour segmentation. It tries to answer questions like: What are the are the main approaches to the problem? What does the top performers have in common? What are the current research lives and which one are already ''solved''?. Ultimately, what the state of the art means.
-    \item \textit{Background subsections in each Methodology proposal section}: Once we understand how the frontier of the problem looks like and once we decide were in that frontier we want to attack (the hypothesis and proposals), we now want to understand what does the landscape of that specific proposal looks like, what does the people who have previously done in that regard (techniques, experiments, results, metrics...).
+    \item \textit{State of the Art Chapter (the one you are reading right now)}: Its purpose is to provide an overall picture of the state of the art in the field of medical image segmentation, specifically in the context of pancreatic tumour segmentation. It tries to answer questions like: What are the main approaches to the problem? What do the top performers have in common? What are the current research lines and which ones are already ''solved''?. Ultimately, what the state of the art means.
+    \item \textit{Background subsections in each Methodology proposal section}: Once we understand how the frontier of the problem looks like and once we decide where in that frontier we want to attack (the hypothesis and proposals), we now want to understand what the landscape of that specific proposal looks like, what people have previously done in that regard (techniques, experiments, results, metrics...).
     
     Note that, while both the literature related to the proposal and to the state of the art are usually tightly related, that might not be always the case (a proposal can be novel and never before attempted, it might be old and considered ''useless'' in the field...). That is why we decided to split the literature review in two parts, one for the overall picture and another for the specific proposals.
 \end{enumerate}
@@ -31,12 +31,12 @@ Uncertainty quantification & Section~\ref{sec:uncertainty} \\
 
 \paragraph{Methodology of the State of the Art Review.} Instead of the traditional systematic literature review performed with keyword searches, we opted for a more pragmatic approach via ''reverse exploration'' of the field, starting with the winners of the most relevant \emph{competitions} on the problem and some other standardised references (studies replicating the same methods in standardised settings...)
 
-This approach is mainly motivated by the \textcite{isenseeNnUNetRevisitedCall2024} paper, were they found that most of the claims in performance gains in the literature were not reproducible and, if they were, they were usually due to external factors (such as unfair comparisons) and, when the were reproduced in a standardised setting, those gains were usually non-existent. So we decided to focus on environments were the comparison is as fair as possible, and that is the case of challenges.
+This approach is mainly motivated by the \textcite{isenseeNnUNetRevisitedCall2024} paper, where they found that most of the claims in performance gains in the literature were not reproducible and, if they were, they were usually due to external factors (such as unfair comparisons) and, when they were reproduced in a standardised setting, those gains were usually non-existent. So we decided to focus on environments where the comparison is as fair as possible, and that is the case of challenges.
 
 The typical exploration process looks as follows:
 \begin{itemize}
     \item Identify a relevant and reliable challenge on a problem as close as possible to ours.
-    \item Read the top performers proposals and methods. (Usually those are just a compilation of the best practices in the field plus a minor original contribution, and therefore a good representation of the state of the art.)
+    \item Read the top performers' proposals and methods. (Usually those are just a compilation of the best practices in the field plus a minor original contribution, and therefore a good representation of the state of the art.)
     \item Go to the references of those papers and read the literature that they cite as relevant to their methods.
     \item Do the third step iteratively.
 \end{itemize}
@@ -50,9 +50,9 @@ Two challenges carried most of the weight because of their relevance, ''up-to-da
 
 PANTHER \cite{betancourttarifaPANTHERChallengeReport2026} is probably the best reference for our case.
 
-The goal is segmating pancreatic tumours on MRI volumes (with two tasks specific to MRI caveats so it is not relevant to our case). It attracted $285$ registered participants with $12$ and $9$ final submissions respectively.
+The goal is segmenting pancreatic tumours on MRI volumes (with two tasks specific to MRI caveats so it is not relevant to our case). It attracted $285$ registered participants with $12$ and $9$ final submissions respectively.
 
-Although being MRI modality instead of our CT modality the findings are absolutely applicable to our case: the tumour is the same structure with the same clinical meaning, and, as the next paragraphs show, several of the top entries indeed were pretrained on \emph{CT} and based their proposals in CT segmentation literature. The only modality-specific differences are related to intensity normalisation and, to a lesser degree, to which augmentations are more useful.
+Although being in the MRI modality instead of our CT modality the findings are absolutely applicable to our case: the tumour is the same structure with the same clinical meaning, and, as the next paragraphs show, several of the top entries indeed were pretrained on \emph{CT} and based their proposals on CT segmentation literature. The only modality-specific differences are related to intensity normalisation and, to a lesser degree, to which augmentations are more useful.
 
 
 \subsubsection{The winning method.} Task~1 was won by MIC-DKFZ with a Dice of $0.727$,

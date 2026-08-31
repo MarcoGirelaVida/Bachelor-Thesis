@@ -3,9 +3,8 @@
 \contentsline {section}{\numberline {1.1}Background}{1}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Motivation \& Proposals}{2}{section.1.2}%
 \contentsline {section}{\numberline {1.3}Objectives}{3}{section.1.3}%
-\contentsline {section}{\numberline {1.4}Contribution}{3}{section.1.4}%
-\contentsline {section}{\numberline {1.5}Scope and Limitations}{4}{section.1.5}%
-\contentsline {section}{\numberline {1.6}Outline}{4}{section.1.6}%
+\contentsline {section}{\numberline {1.4}Scope and Limitations}{4}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Outline}{4}{section.1.5}%
 \contentsline {chapter}{\numberline {2}Problem Formulation \& Background}{7}{chapter.2}%
 \contentsline {section}{\numberline {2.1}The pancreas Anatomy and Physiology}{7}{section.2.1}%
 \contentsline {section}{\numberline {2.2}Pancreatic Cancer from a Clinical Perspective}{8}{section.2.2}%
@@ -17,20 +16,20 @@
 \contentsline {section}{\numberline {2.4}Pancreatic Cancer Main Challenge — Early detection}{11}{section.2.4}%
 \contentsline {section}{\numberline {2.5}Treatments and their limitations}{13}{section.2.5}%
 \contentsline {section}{\numberline {2.6}Imaging and Segmentation of Pancreatic Cancer}{15}{section.2.6}%
-\contentsline {subsection}{\numberline {2.6.1}Imaging techniques used for pancreatic cancer}{16}{subsection.2.6.1}%
-\contentsline {paragraph}{Computarized Tomography Scans (CT Scans)}{16}{subsection.2.6.1}%
+\contentsline {subsection}{\numberline {2.6.1}Imaging techniques used for pancreatic cancer}{15}{subsection.2.6.1}%
+\contentsline {paragraph}{Computerized Tomography Scans (CT Scans)}{16}{subsection.2.6.1}%
 \contentsline {paragraph}{Magnetic Resonance Imaging (MRI)}{16}{figure.caption.12}%
 \contentsline {paragraph}{Endoscopic Ultrasound (EUS)}{16}{figure.caption.12}%
 \contentsline {paragraph}{Positron Emission Tomography - CT (PET-CT)}{16}{figure.caption.12}%
-\contentsline {subsection}{\numberline {2.6.2}Computarized Tomography Details}{17}{subsection.2.6.2}%
+\contentsline {subsection}{\numberline {2.6.2}Computerized Tomography Details}{17}{subsection.2.6.2}%
 \contentsline {subsubsection}{Contrast Enhanced CT Scans}{17}{subsection.2.6.2}%
-\contentsline {subsubsection}{Housnfield Units (HU) and Contrast Window}{18}{figure.caption.14}%
-\contentsline {subsubsection}{Slice Thickness and Spacing}{18}{figure.caption.16}%
+\contentsline {subsubsection}{Hounsfield Units (HU) and Contrast Window}{17}{figure.caption.14}%
+\contentsline {subsubsection}{Slice Thickness and Spacing}{19}{figure.caption.16}%
 \contentsline {subsubsection}{Planes of view and Orientation Terminology}{20}{figure.caption.17}%
-\contentsline {section}{\numberline {2.7}Relevance of segmentation for diagnosis and treatment}{21}{section.2.7}%
-\contentsline {section}{\numberline {2.8}Mathematical Formulation of Segmentation Problem}{23}{section.2.8}%
+\contentsline {section}{\numberline {2.7}Relevance of segmentation for diagnosis and treatment}{20}{section.2.7}%
+\contentsline {section}{\numberline {2.8}Mathematical Formulation of Segmentation Problem}{22}{section.2.8}%
 \contentsline {chapter}{\numberline {3}State of the Art}{25}{chapter.3}%
-\contentsline {paragraph}{About this chapter purpose}{25}{chapter.3}%
+\contentsline {paragraph}{About this chapter's purpose}{25}{chapter.3}%
 \contentsline {paragraph}{Methodology of the State of the Art Review.}{25}{table.caption.21}%
 \contentsline {section}{\numberline {3.1}PANTHER challenge (2025)}{26}{section.3.1}%
 \contentsline {subsubsection}{The winning method.}{27}{section.3.1}%
@@ -79,7 +78,7 @@
 \contentsline {paragraph}{Post-training evaluation}{53}{subsection.4.6.2}%
 \contentsline {paragraph}{Reconstruction}{53}{subsection.4.6.2}%
 \contentsline {subsection}{\numberline {4.6.3}The Dashboard in Practice}{53}{subsection.4.6.3}%
-\contentsline {section}{\numberline {4.7}Planification}{55}{section.4.7}%
+\contentsline {section}{\numberline {4.7}Project Planning}{55}{section.4.7}%
 \contentsline {subsection}{\numberline {4.7.1}Working Methodology}{55}{subsection.4.7.1}%
 \contentsline {subsection}{\numberline {4.7.2}AI Use Statement}{57}{subsection.4.7.2}%
 \contentsline {subsection}{\numberline {4.7.3}Temporal Planning}{58}{subsection.4.7.3}%
@@ -91,7 +90,7 @@
 \contentsline {section}{\numberline {5.1}Data Augmentation Variants}{61}{section.5.1}%
 \contentsline {subsection}{\numberline {5.1.1}Default nn-unet suite for 3D Isotropic Data}{61}{subsection.5.1.1}%
 \contentsline {subsection}{\numberline {5.1.2}Default nn-unet suite for 3D Anisotropic Data}{62}{subsection.5.1.2}%
-\contentsline {subsection}{\numberline {5.1.3}DA5 more aggresive suite}{62}{subsection.5.1.3}%
+\contentsline {subsection}{\numberline {5.1.3}DA5 more aggressive suite}{62}{subsection.5.1.3}%
 \contentsline {subsection}{\numberline {5.1.4}DA5 resampling variants}{63}{subsection.5.1.4}%
 \contentsline {section}{\numberline {5.2}Preprocessing}{63}{section.5.2}%
 \contentsline {subsection}{\numberline {5.2.1}Volumes Cropping}{63}{subsection.5.2.1}%
@@ -139,63 +138,63 @@
 \contentsline {section}{\numberline {5.7}Uncertainty Quantification}{86}{section.5.7}%
 \contentsline {subsection}{\numberline {5.7.1}Background}{86}{subsection.5.7.1}%
 \contentsline {subsubsection}{What we mean by uncertainty}{87}{subsection.5.7.1}%
-\contentsline {subsubsection}{Estimating uncertainty without the ground truth}{87}{figure.caption.55}%
-\contentsline {subsection}{\numberline {5.7.2}How to evaluate an uncertainty map}{90}{subsection.5.7.2}%
+\contentsline {subsubsection}{Estimating uncertainty without the ground truth}{88}{figure.caption.55}%
+\contentsline {subsection}{\numberline {5.7.2}How to evaluate an uncertainty map}{89}{subsection.5.7.2}%
 \contentsline {subsection}{\numberline {5.7.3}Experiment 1: perturbation-based uncertainty of a single model}{91}{subsection.5.7.3}%
 \contentsline {subsection}{\numberline {5.7.4}Experiment 2: ensemble-based uncertainty and between-model disagreement}{92}{subsection.5.7.4}%
 \contentsline {subsection}{\numberline {5.7.5}Experiment 3: learning to combine the estimators}{93}{subsection.5.7.5}%
-\contentsline {subsection}{\numberline {5.7.6}Experiment 4: tumour-specific uncertainty}{94}{subsection.5.7.6}%
-\contentsline {chapter}{\numberline {6}Results}{97}{chapter.6}%
-\contentsline {section}{\numberline {6.1}From-scratch baselines}{98}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Field of view}{100}{section.6.2}%
-\contentsline {section}{\numberline {6.3}Spacing, and the encoder depth hiding inside it}{101}{section.6.3}%
-\contentsline {section}{\numberline {6.4}Network architecture}{102}{section.6.4}%
-\contentsline {section}{\numberline {6.5}Pretraining and fine-tuning}{103}{section.6.5}%
-\contentsline {section}{\numberline {6.6}Data augmentation}{104}{section.6.6}%
-\contentsline {section}{\numberline {6.7}Learning-rate warm-up}{104}{section.6.7}%
-\contentsline {section}{\numberline {6.8}Loss function}{106}{section.6.8}%
-\contentsline {section}{\numberline {6.9}Tumour-weighted foreground sampling}{106}{section.6.9}%
-\contentsline {section}{\numberline {6.10}Training length and checkpoint selection}{107}{section.6.10}%
-\contentsline {section}{\numberline {6.11}Connected-component post-processing}{108}{section.6.11}%
-\contentsline {section}{\numberline {6.12}Test-time augmentation}{108}{section.6.12}%
-\contentsline {section}{\numberline {6.13}Ensembles}{110}{section.6.13}%
-\contentsline {section}{\numberline {6.14}Choosing the configuration from the image}{111}{section.6.14}%
-\contentsline {section}{\numberline {6.15}The selected configuration}{112}{section.6.15}%
-\contentsline {section}{\numberline {6.16}Every configuration in one table}{113}{section.6.16}%
-\contentsline {chapter}{\numberline {7}Analysis}{117}{chapter.7}%
-\contentsline {section}{\numberline {7.1}Ranking the factors}{117}{section.7.1}%
-\contentsline {section}{\numberline {7.2}The case, not the configuration, is the unit of variation}{118}{section.7.2}%
-\contentsline {section}{\numberline {7.3}What the distance metrics are actually measuring}{119}{section.7.3}%
-\contentsline {section}{\numberline {7.4}What makes a case hard}{120}{section.7.4}%
-\contentsline {section}{\numberline {7.5}What the two populations can and cannot tell us}{122}{section.7.5}%
-\contentsline {section}{\numberline {7.6}About the test set dilema}{123}{section.7.6}%
-\contentsline {subsection}{\numberline {7.6.1}Why not changing it?}{125}{subsection.7.6.1}%
-\contentsline {section}{\numberline {7.7}What success and failure look like}{126}{section.7.7}%
-\contentsline {subsubsection}{The success is a whole-anatomy success.}{126}{figure.caption.97}%
-\contentsline {subsubsection}{The typical case is the same picture, slightly blurred.}{133}{figure.caption.97}%
-\contentsline {subsubsection}{The volumetric failure is an under-segmentation, not a miss.}{133}{figure.caption.97}%
-\contentsline {subsubsection}{The boundary failure is the opposite.}{133}{figure.caption.97}%
-\contentsline {subsubsection}{The rest of the anatomy is unaffected.}{133}{figure.caption.97}%
-\contentsline {subsubsection}{Does the boundary pick different cases?}{134}{table.caption.98}%
-\contentsline {section}{\numberline {7.8}Comparison with prior work}{135}{section.7.8}%
-\contentsline {subsubsection}{The methodological reference.}{136}{figure.caption.101}%
-\contentsline {subsubsection}{What is missing.}{137}{figure.caption.101}%
-\contentsline {section}{\numberline {7.9}Uncertainty Quantification}{137}{section.7.9}%
-\contentsline {subsection}{\numberline {7.9.1}Perturbation-based uncertainty}{137}{subsection.7.9.1}%
-\contentsline {subsection}{\numberline {7.9.2}Ensemble-based uncertainty}{138}{subsection.7.9.2}%
-\contentsline {subsection}{\numberline {7.9.3}Learning to combine the estimators}{141}{subsection.7.9.3}%
-\contentsline {subsection}{\numberline {7.9.4}Tumour-specific uncertainty}{142}{subsection.7.9.4}%
-\contentsline {chapter}{\numberline {8}Conclusion \& Future Work}{147}{chapter.8}%
-\contentsline {section}{\numberline {8.1}Summary of Contributions}{147}{section.8.1}%
-\contentsline {subsection}{\numberline {8.1.1}Quantitative Contributions}{147}{subsection.8.1.1}%
-\contentsline {subsubsection}{Improvements in the Segmentation Results}{147}{subsection.8.1.1}%
-\contentsline {subsubsection}{Results in the Uncertainty Quantification}{148}{Item.135}%
-\contentsline {subsection}{\numberline {8.1.2}Epistemic Contributions}{148}{subsection.8.1.2}%
-\contentsline {section}{\numberline {8.2}Objectives Completion}{150}{section.8.2}%
-\contentsline {section}{\numberline {8.3}Lines of Future Work}{150}{section.8.3}%
-\contentsline {paragraph}{Develop an Automatic Corrector --- Most promising}{150}{section.8.3}%
-\contentsline {paragraph}{Using interpretability techniques to understand decoder learned representation --- Speculative}{151}{Item.157}%
-\contentsline {paragraph}{Integration into the Radiologist Workspace --- Software Development}{152}{Item.160}%
-\contentsline {paragraph}{Improvements on the current work}{152}{Item.160}%
-\contentsline {chapter}{Bibliography}{153}{chapter*.116}%
+\contentsline {subsection}{\numberline {5.7.6}Experiment 4: tumour-specific uncertainty}{93}{subsection.5.7.6}%
+\contentsline {chapter}{\numberline {6}Results}{95}{chapter.6}%
+\contentsline {section}{\numberline {6.1}From-scratch baselines}{96}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Field of view}{98}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Spacing, and the encoder depth hiding inside it}{99}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Network architecture}{100}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Pretraining and fine-tuning}{101}{section.6.5}%
+\contentsline {section}{\numberline {6.6}Data augmentation}{102}{section.6.6}%
+\contentsline {section}{\numberline {6.7}Learning-rate warm-up}{102}{section.6.7}%
+\contentsline {section}{\numberline {6.8}Loss function}{104}{section.6.8}%
+\contentsline {section}{\numberline {6.9}Tumour-weighted foreground sampling}{104}{section.6.9}%
+\contentsline {section}{\numberline {6.10}Training length and checkpoint selection}{105}{section.6.10}%
+\contentsline {section}{\numberline {6.11}Connected-component post-processing}{106}{section.6.11}%
+\contentsline {section}{\numberline {6.12}Test-time augmentation}{106}{section.6.12}%
+\contentsline {section}{\numberline {6.13}Ensembles}{108}{section.6.13}%
+\contentsline {section}{\numberline {6.14}Choosing the configuration from the image}{109}{section.6.14}%
+\contentsline {section}{\numberline {6.15}The selected configuration}{110}{section.6.15}%
+\contentsline {section}{\numberline {6.16}Every configuration in one table}{111}{section.6.16}%
+\contentsline {chapter}{\numberline {7}Analysis}{115}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Ranking the factors}{115}{section.7.1}%
+\contentsline {section}{\numberline {7.2}The case, not the configuration, is the unit of variation}{116}{section.7.2}%
+\contentsline {section}{\numberline {7.3}What the distance metrics are actually measuring}{117}{section.7.3}%
+\contentsline {section}{\numberline {7.4}What makes a case hard}{118}{section.7.4}%
+\contentsline {section}{\numberline {7.5}What the two populations can and cannot tell us}{120}{section.7.5}%
+\contentsline {section}{\numberline {7.6}About the test set dilemma}{121}{section.7.6}%
+\contentsline {subsection}{\numberline {7.6.1}Why not change it?}{123}{subsection.7.6.1}%
+\contentsline {section}{\numberline {7.7}What success and failure look like}{124}{section.7.7}%
+\contentsline {subsubsection}{The success is a whole-anatomy success.}{124}{figure.caption.97}%
+\contentsline {subsubsection}{The typical case is the same picture, slightly blurred.}{131}{figure.caption.97}%
+\contentsline {subsubsection}{The volumetric failure is an under-segmentation, not a miss.}{131}{figure.caption.97}%
+\contentsline {subsubsection}{The boundary failure is the opposite.}{131}{figure.caption.97}%
+\contentsline {subsubsection}{The rest of the anatomy is unaffected.}{131}{figure.caption.97}%
+\contentsline {subsubsection}{Does the boundary pick different cases?}{132}{table.caption.98}%
+\contentsline {section}{\numberline {7.8}Comparison with prior work}{133}{section.7.8}%
+\contentsline {subsubsection}{The methodological reference.}{134}{figure.caption.101}%
+\contentsline {subsubsection}{What is missing.}{135}{figure.caption.101}%
+\contentsline {section}{\numberline {7.9}Uncertainty Quantification}{135}{section.7.9}%
+\contentsline {subsection}{\numberline {7.9.1}Perturbation-based uncertainty}{135}{subsection.7.9.1}%
+\contentsline {subsection}{\numberline {7.9.2}Ensemble-based uncertainty}{136}{subsection.7.9.2}%
+\contentsline {subsection}{\numberline {7.9.3}Learning to combine the estimators}{139}{subsection.7.9.3}%
+\contentsline {subsection}{\numberline {7.9.4}Tumour-specific uncertainty}{140}{subsection.7.9.4}%
+\contentsline {chapter}{\numberline {8}Conclusion \& Future Work}{145}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Summary of Contributions}{145}{section.8.1}%
+\contentsline {subsection}{\numberline {8.1.1}Quantitative Contributions}{145}{subsection.8.1.1}%
+\contentsline {subsubsection}{Improvements in the Segmentation Results}{145}{subsection.8.1.1}%
+\contentsline {subsubsection}{Results in the Uncertainty Quantification}{146}{Item.135}%
+\contentsline {subsection}{\numberline {8.1.2}Epistemic Contributions}{146}{subsection.8.1.2}%
+\contentsline {section}{\numberline {8.2}Objectives Completion}{148}{section.8.2}%
+\contentsline {section}{\numberline {8.3}Lines of Future Work}{148}{section.8.3}%
+\contentsline {paragraph}{Develop an Automatic Corrector --- Most promising}{148}{section.8.3}%
+\contentsline {paragraph}{Using interpretability techniques to understand decoder learned representation --- Speculative}{149}{Item.157}%
+\contentsline {paragraph}{Integration into the Radiologist Workspace --- Software Development}{150}{Item.160}%
+\contentsline {paragraph}{Improvements on the current work}{150}{Item.160}%
+\contentsline {chapter}{Bibliography}{151}{chapter*.116}%
 \contentsfinish 
