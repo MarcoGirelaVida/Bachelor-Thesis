@@ -60,7 +60,7 @@ As observed in \textcite{durugolMultiStageFineTuningEnsembling2025}, using neare
 \subsection{Volumes Cropping}
 \label{sec:meth_crop}
 \subsubsection{Background}
-One of the technical differences between MRI images and CT scans is that, in MRI, those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximately -1000 Hounsfield Units (HU), but never a steady, always the same, value. As a result, during preprocessing of MRI scans, is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans is not possible to do it reliably for every case. We can see this difference in nn-unet implementa
+One of the technical differences between MRI images and CT scans is that, in MRI, in those voxels where there is no tissue (air) the scanner does not produce any signal, and therefore those voxels are black. In CT scans, the scanner reads air with a density of approximately -1000 Hounsfield Units (HU), but never a steady, always identical value. As a result, during preprocessing of MRI scans, it is common to crop the volumes removing the black background and keeping just the bounding box of the relevant tissue. In CT scans it is not possible to do it reliably for every case. We can see this difference in nn-unet's implementation: by default, it crops MRI scans to non-zero voxels but leaves CT scans uncropped.
 \subsubsection{Motivation, Hypothesis}
 The reasons that motivate this cropping are the following:
 \begin{enumerate}
@@ -843,16 +843,7 @@ uncertainty method can catch.
       text width=3.4cm, anchor=north] at (12,-3.15)
       {blind spot: a real error with \emph{no} uncertainty flag};
 \end{tikzpicture}}
-\caption{The four voxel situations behind the total\,=\,aleatoric\,+\,epistemic
-decomposition, and the uncertainty they produce (\emph{low}/\emph{high}), where a
-``member'' is one perturbed or one ensemble prediction. \emph{Aleatoric} shows up as
-high total uncertainty on which everybody \emph{agrees} (a genuinely fuzzy
-boundary); \emph{epistemic} shows up as \emph{disagreement} between members. The
-rightmost card is the fundamental limitation of the whole approach: when the model
-is confidently wrong \emph{and} all its members share that same mistake, every
-uncertainty estimator stays silent. This is exactly the false-positive-island regime
-we diagnosed in the loss-function and ensembles sections, and it caps how good any
-error-flagging map can ever be.}
+\caption{The four voxel regimes in total\,=\,aleatoric\,+\,epistemic uncertainty decomposition. Aleatoric uncertainty reflects shared boundary ambiguity, epistemic uncertainty captures member disagreement, and the confidently wrong case represents the method's blind spot.}
 \label{fig:uq_regimes}
 \end{figure}
 
@@ -975,13 +966,7 @@ Figure~\ref{fig:uq_pipeline}.
 \draw[arr] (var)  -- (map);
 \draw[arr] (map)  -- (ev);
 \end{tikzpicture}}
-\caption{The uncertainty-estimation pipeline shared by all the experiments. The same
-input is predicted several times under some perturbation; the $K$ resulting softmax
-maps are reduced into a \emph{consensus} term (entropy of the mean, mostly aleatoric)
-and a \emph{disagreement} term (spread across members, epistemic); and the resulting
-per-voxel map is finally scored against the model's own errors. What changes between
-experiments is only the perturbation axis (which member set we use) and how the two
-terms are combined.}
+\caption{Common uncertainty-estimation pipeline: $K$ perturbed predictions are aggregated into consensus (entropy) and disagreement (spread) terms before scoring against true errors.}
 \label{fig:uq_pipeline}
 \end{figure}
 
@@ -1056,16 +1041,7 @@ complementary views of that question are worth reporting:
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figure/Chapter3/uq_metric_definitions.png}
-\caption{The two area-based metrics, drawn (idealised curves; the measured ones are
-in the analysis chapter). \textbf{(a)} Sparsification: the shaded blue area between
-the signal and the oracle is the AUSE of Equation~\ref{eq:ause}, and the grey area
-between the random and the oracle curve is what it is divided by, so that
-$\mathrm{AUSE_{norm}}=0$ is a perfect error ranking and $1$ is chance. \textbf{(b)}
-Reliability diagram: the hatched gaps between the per-bin accuracy and the diagonal
-are the $|\mathrm{acc}(B_m)-\mathrm{conf}(B_m)|$ terms of Equation~\ref{eq:ece}; ECE
-averages them weighted by the bin mass (grey curve, right axis) and MCE takes the
-largest. The model drawn here is \emph{over}confident, the usual direction for a
-segmentation network.}
+\caption{Conceptual illustration of evaluation metrics: \textbf{(a)} sparsification error curve and normalized AUSE; \textbf{(b)} reliability diagram with calibration gaps (ECE and MCE).}
 \label{fig:uq_metric_defs}
 \end{figure}
 
@@ -1246,10 +1222,7 @@ Does a tumour-specific map flag tumour errors better than the collapsed map? &
 Drop the redundant between-model term; evaluate on tumour error only \\
 \bottomrule
 \end{tabular}}
-\caption{Overview of the uncertainty-quantification experiments. Each one builds on
-what the previous taught us: from single-model perturbations, to genuine model
-disagreement, to a principled combination of the signals, and finally to the
-clinically critical tumour class.}
+\caption{Summary of the four uncertainty quantification experiments and their primary objectives.}
 \label{tab:uq_experiments}
 \end{table}
 
