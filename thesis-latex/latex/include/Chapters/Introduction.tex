@@ -28,7 +28,7 @@ Moreover, from a more general perspective, we believe that the current efforts i
 
 In that context, we consider that providing any mechanism that actually speeds up the radiologist \textit{correction} rather than the initial segmentation have a potentially higher return of investment: pancreatic tumour segmentation accuracy is somewhat saturated (the best models rarely perform above 10\% better than the considered ''baselines'') while the proposed line is fairly unexplored.
 
-In this line, we propose the development of an uncertainty quantification method able of predicting accurately where the model results is likely to be wrong. This way a radiologist can better prioritise his efforts, leading to an increased efficiency without necessarily improving model performance.
+In this line, we propose the development of an uncertainty quantification method capable of predicting accurately where the model results are likely to be wrong. This way a radiologist can better prioritise his efforts, leading to an increased efficiency without necessarily improving model performance.
 \section{Objectives}
 % 1. Improve results from alvaro, specially in tumor
 % 2. Integrate human-in-the-loop techniques
@@ -46,9 +46,9 @@ This can be divided in several sub-objectives:
 \section{Scope and Limitations} % maybej
 In order to properly judge the methodological decisions made, it is worth understanding the scope and limitations of this project:
 \begin{enumerate}
-    \item This project does not pretend to provide a usable interface for the doctor. This is not a software engineering project, is a research project to evaluate the effectivity of different knowledge transfer techniques in this specific context.
+    \item This project does not pretend to provide a usable interface for the doctor. This is not a software engineering project; it is a research project to evaluate the effectivity of different knowledge transfer techniques in this specific context.
     \item This project does not pretend to achieve an AI model that is superior to a human expert as with the current dataset is effectively impossible. And, even if we could achieve such model, given the black-box nature of neural networks, leaving it on its own wouldn't be advisable either. We are rather searching for a somewhat good baseline model that, combined with human feedback, could accelerate the segmentation process with minimal supervision.
-    \item Although desirable, this project does not pretend to provide a model that generalises to other hospitals or scanners, neither other organs/structures. This is research project aim to optimise the performance of the pipeline for this specific Hospital set up.
+    \item Although desirable, this project does not pretend to provide a model that generalises to other hospitals or scanners, neither other organs/structures. This is a research project aiming to optimise the performance of the pipeline for this specific Hospital set up.
 \end{enumerate}
 \section{Outline} % Estructura del trabajo
 Here the reader can find an overview of the different parts that make up to this thesis and what to spect from each one:

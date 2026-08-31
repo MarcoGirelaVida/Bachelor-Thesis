@@ -649,7 +649,7 @@ In our case we use the proposed normalisation technique proposed by nn-unet \cit
 \end{enumerate}
 For our dataset, the clipping range is $[-37, 409]$\,HU, with a mean of $130.6$ and standard deviation of $75.3$.
 
-Note that even if the percentiles are $0.5$ and $99.5$, their are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
+Note that even though the percentiles are $0.5$ and $99.5$, they are applied over the foreground voxels only, so the clipping range is narrower than we may expect. This is intentional, because this way we are highlighting the foreground labels over the background (which saturates to black or white)making the segmentation easier.
 
 Note that doing this normalisation implies a prior knowledge of the foreground labels, and therefore a minor data leakage. However, to compute it we only use the training set, never the test set so it would only affect the validation metrics slightly.
 
@@ -715,7 +715,7 @@ Having faster (higher FLOPS) GPUs does not provide better results, any differenc
 
 On the first hand, it let you introduce a bigger context to the network (path size)\footnote{As long as your volume size is not smaller than the V-RAM capacity, which very likely won't}, which can make more precise decisions. On the other hand, use bigger networks with more weight that, with enough data and training can observe more complex patterns. And lastly, use a bigger batch size that make the loss function optimisation converge faster and therefore (ideally) obtain peak generalisation with less epochs.
 
-Having \textit{more} GPUs even with the same V-RAM can also lead to unfair comparisons, as even if it doesn't let us use bigger patches or neural networks, it does allow us to use bigger batch sizes: we can compute the gradients of X forward passes in each GPU and then average the results, producing a 2X batch size gradient.
+Having \textit{more} GPUs even with the same V-RAM can also lead to unfair comparisons, as even though it doesn't let us use bigger patches or neural networks, it does allow us to use bigger batch sizes: we can compute the gradients of X forward passes in each GPU and then average the results, producing a 2X batch size gradient.
 
 This constrain is in practice unavoidable as both Alvaro and I are using the same high performance cluster provided by the University of Granada, with the same GPUs and same max v-ram (48GB for the Nvidia Quadro RTX 8000).
 
@@ -733,7 +733,7 @@ Due to the continuist nature of the project, the codebase was never developed fr
 
 This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally setted parameters very difficult without breaking or corrupting the heuristic decisions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10 thousand lines of complex code.
 
-\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically design for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
+\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically designed for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
 
 As an alternative, I opted for creating a fork of the MICCAI 2025 Panther challenge winner \textcite{MICDKFZPanther2026} for MRI pancreatic cancer segmentation, which is probably the best representation of the current state-of-the-art in pancreatic cancer segmentation.
 
