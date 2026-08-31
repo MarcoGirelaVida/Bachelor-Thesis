@@ -3,12 +3,12 @@
 The relevance of this chapter lies in:
 \begin{enumerate}
     \item It provides a general overview of the pancreas and pancreatic cancer main characteristics, treatment state of the art and challenges. This is crucial to explain both the relevance of this work and to understand some decision made during the methodology chapter.
-    \item It provides a summary of the main concepts and categories needed to understand the characeteristics of the dataset (resectability stages, contrast phases, cancer types). Specially relevant for understanding the dat-aset structure and for the result's analysis where we d iscuss the results against each of these categories.
+    \item It provides a summary of the main concepts and categories needed to understand the characteristics of the dataset (resectability stages, contrast phases, cancer types). Specially relevant for understanding the dataset structure and for the result's analysis where we discuss the results against each of these categories.
 \end{enumerate}
 \section{The pancreas Anatomy and Physiology}
 The pancreas is a glandular organ located in the upper left abdomen, behind the peritoneum (a thin membrane that wraps most of the digestive system). It is usually 15-20cm long, weights between 50-125g and has an average volume of $73cm^3$\cite{GraysAnatomy2015} to put this into perspective see the table \ref{tab:organ_sizes}.
 
-It is often divided between 3 and 5 parts: head, uncinate process, neck, body and tail (figure \ref{fig:pancreas_anatomy}). The head is the widest part, about 3-4 cm, it accounts approximately 50\% of the pancreas mass and is located on the right side of the abdomen, next to the duodenum. The neck, body and tail are progresively thinner (2.5-3 cm to 1-2 cm) and extend to the left side of the abdomen, with the tail being the closest part to the spleen. \cite{a-kaderPancreas2012}\cite{PancreasFunctionsLocation}
+It is often divided between 3 and 5 parts: head, uncinate process, neck, body and tail (figure \ref{fig:pancreas_anatomy}). The head is the widest part, about 3-4 cm, it accounts approximately 50\% of the pancreas mass and is located on the right side of the abdomen, next to the duodenum. The neck, body and tail are progressively thinner (2.5-3 cm to 1-2 cm) and extend to the left side of the abdomen, with the tail being the closest part to the spleen. \cite{a-kaderPancreas2012}\cite{PancreasFunctionsLocation}
 \begin{table}[h]
 \centering
 \begin{tabular}{llll}
@@ -26,7 +26,7 @@ Kidney (×1)  & 140     & 115--170         & $\sim$145 \\
 \label{tab:organ_sizes}
 \end{table}
 
-It is also surounded by several relevant structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy}:
+It is also surrounded by several relevant structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy}:
 \begin{enumerate}
     \item Stomach: located in front of the pancreas.
     \item Duodenum: located on the right side of the pancreas.
@@ -52,10 +52,10 @@ Note that, as we will see in the section \ref{subsec:the_late_detection_problem}
 Physiology wise, the pancreas is a very important organ. It has both exocrine and endocrine functions. 95\% of tissue are exocrine cells \cite{PancreasFunctionsLocation} and therefore most of the secreted volume is from these cells. About 1.5-3 litres of pancreatic juice (a combination of enzymes that decompose nutrients) \cite{BriefHowDoes2021} is secreted daily. The endocrine function on the other hand, while considerably smaller in volume, is not less relevant: produces hormones such as insulin and glucagon that regulate blood sugar levels.
 
 \section{Pancreatic Cancer from a Clinical Perspective}
-“Cancer” is wide term that refers to a group of diseases characterized by the uncontrolled growth and spread of abnormal cells \cite{WhatCancerNCI2007}. In the context of the pancreas tissue, there has being observed and categorized some patterns of abnormal cell growth that can be classified as pancreatic cancer.
-\paragraph{PDAC} When we talk about pancreatic cancer, we are usually referring to \textit{pancreatic ductal adenocarcinoma} (PDAC) which accounts for roughly 90\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. It is a type of cancer that originates in the cells that line the pancreatic ducts, which are responsible for transporting digestive enzymes from the pancreas to the small intestine. Sadly, it is also the most deadly as we will see in the comming section.
-\paragraph{pNETs} While being the second most common type of pancreatic cancer, pancreatic neuroendocrine tumors (pNETs) only account for around 3\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. They are a type of cancer that originates in the neuroendocrine cells of the pancreas, which are responsible for producing hormones that regulate various bodily functions. They can be subclassified according to the hormone they secrete (insulinomas, gastrinomas, glucagonomas, somatostatinomas, VIPomas…).
-\paragraph{Cystic Neoplasms} Cystic neoplasms are tumors that instead of growing as a solid mass like for example PDAC, they secrete fluid internally, creating fluid-filled sacs (called cysts) in the pancreas. They are classified by a spectrum of bening to malignant potential.
+“Cancer” is wide term that refers to a group of diseases characterised by the uncontrolled growth and spread of abnormal cells \cite{WhatCancerNCI2007}. In the context of the pancreas tissue, there has being observed and categorised some patterns of abnormal cell growth that can be classified as pancreatic cancer.
+\paragraph{PDAC} When we talk about pancreatic cancer, we are usually referring to \textit{pancreatic ductal adenocarcinoma} (PDAC) which accounts for roughly 90\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. It is a type of cancer that originates in the cells that line the pancreatic ducts, which are responsible for transporting digestive enzymes from the pancreas to the small intestine. Sadly, it is also the most deadly as we will see in the coming section.
+\paragraph{pNETs} While being the second most common type of pancreatic cancer, pancreatic neuroendocrine tumours (pNETs) only account for around 3\% of all pancreatic cancers \cite{leiphrakpamTrendsGlobalIncidence2025}. They are a type of cancer that originates in the neuroendocrine cells of the pancreas, which are responsible for producing hormones that regulate various bodily functions. They can be subclassified according to the hormone they secrete (insulinomas, gastrinomas, glucagonomas, somatostatinomas, VIPomas…).
+\paragraph{Cystic Neoplasms} Cystic neoplasms are tumours that instead of growing as a solid mass like for example PDAC, they secrete fluid internally, creating fluid-filled sacs (called cysts) in the pancreas. They are classified by a spectrum of benign to malignant potential.
 \paragraph{Other types} There are several other types of pancreatic cancer (Pancreatoblastoma, Acinar cell carcinoma...) but they are much less common and they are not present in our dataset.
 
 From now on, when we talk about pancreatic cancer we will be referring to PDAC unless specified otherwise.
@@ -72,7 +72,7 @@ From now on, when we talk about pancreatic cancer we will be referring to PDAC u
         \includegraphics[width=\textwidth]{figure/Chapter2/rtum0053d.png}
         \caption{pNET}
     \end{subfigure}
-    \caption{Self made 3d comparison of a PDAC (rtum001) and a pNET (rtum005) from the private dataset to illustrate the differences between both types of tumors (yellow). PDAC is larger and more infiltrated. pNET can be found in any part of the pancreas (in this case the tail) while PDAC is more common in the head, next to the vessels (like in this case). Both are surrounded by the pancreas (green) and nearby vessels (red and blue).}
+    \caption{Self made 3d comparison of a PDAC (rtum001) and a pNET (rtum005) from the private dataset to illustrate the differences between both types of tumours (yellow). PDAC is larger and more infiltrated. pNET can be found in any part of the pancreas (in this case the tail) while PDAC is more common in the head, next to the vessels (like in this case). Both are surrounded by the pancreas (green) and nearby vessels (red and blue).}
     \label{fig:tumor_type_comparison}
 \end{figure}
 
@@ -85,9 +85,9 @@ Cancer is the first cause of premature (< 70 years) mortality in 57 out of 183 c
     \label{fig:cancer_mortality}
 \end{figure}
 
-Among the different types of cancer, pancreatic cancer is a very special case. It is usually not one of the most common type of cancer by incidence: 12th most common type in the world (2.7\% of all new cases in 2020) \cite{leiphrakpamTrendsGlobalIncidence2025}, 8th in europe (2026) \cite{LatestEUCancer2026}, and 7th in Spain (2024) \cite{NewsRedecan}. But, it is consistently among the deadliest ones by absolute number of deaths being the 6th worldwide \cite{leiphrakpamTrendsGlobalIncidence2025}, 3rd in the United States \cite{rahibEstimatedProjectionUS2021}, and 4th in both Europe and Spain \cite{LatestEUCancer2026} \cite{guevaraCancerSurvivalAdults2022}.
+Among the different types of cancer, pancreatic cancer is a very special case. It is usually not one of the most common type of cancer by incidence: 12th most common type in the world (2.7\% of all new cases in 2020) \cite{leiphrakpamTrendsGlobalIncidence2025}, 8th in Europe (2026) \cite{LatestEUCancer2026}, and 7th in Spain (2024) \cite{NewsRedecan}. But, it is consistently among the deadliest ones by absolute number of deaths being the 6th worldwide \cite{leiphrakpamTrendsGlobalIncidence2025}, 3rd in the United States \cite{rahibEstimatedProjectionUS2021}, and 4th in both Europe and Spain \cite{LatestEUCancer2026} \cite{guevaraCancerSurvivalAdults2022}.
 
-This discrepancy can be explained by the fact that it has the lowest 5-year survival rate of all major tumors, 10-13\% in high income countries \cite{leiphrakpamTrendsGlobalIncidence2025} and 7.2\% in Spain \cite{guevaraCancerSurvivalAdults2022}, resulting in an almost 1:1 incidence mortality ratio. For instance, in 2020, from the 496,000 new cases diagnosed worldwide, 466,000 died \cite{leiphrakpamTrendsGlobalIncidence2025}.
+This discrepancy can be explained by the fact that it has the lowest 5-year survival rate of all major tumours, 10-13\% in high income countries \cite{leiphrakpamTrendsGlobalIncidence2025} and 7.2\% in Spain \cite{guevaraCancerSurvivalAdults2022}, resulting in an almost 1:1 incidence mortality ratio. For instance, in 2020, from the 496,000 new cases diagnosed worldwide, 466,000 died \cite{leiphrakpamTrendsGlobalIncidence2025}.
 
 
 In addition, the overall tendency both in incidence and mortality is negative. Pancreatic cancer is expected to raise to the second most common cause of cancer death in the US by 2040 \cite{rahibEstimatedProjectionUS2021}. In Europe the mortality rose by +0.7/100,000 inhabitants between 2012 and 2022 \cite{RecentEpidemiologicalTrends2026} being the only type of cancer to worsen its mortality rate in this period.
@@ -101,11 +101,11 @@ Even if smoking is becoming less common in the developed world, the rates of obe
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.6\textwidth]{figure/Chapter1/pancreatic-mortality.jpg}
-    \caption{Five-year age-standardized net survival by cancer group in patients diagnosed with cancer in Spain in 2008–2013 \cite{guevaraCancerSurvivalAdults2022}}
+    \caption{Five-year age-standardised net survival by cancer group in patients diagnosed with cancer in Spain in 2008–2013 \cite{guevaraCancerSurvivalAdults2022}}
     \label{fig:pancreatic_cancer_survival_rate}
 \end{figure}
 
-For instance, in Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 aggregating both direct (treatment, doctors salaries…) but mainly indirect (labor productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
+For instance, in Spain, pancreatic cancer was estimated to have an economic cost of €3253.97 million between 2013 and 2022 aggregating both direct (treatment, doctors salaries…) but mainly indirect (labour productivity losses) costs \cite{darbaPancreaticCancerMortality2026}.
 
 \section{Pancreatic Cancer Main Challenge — Early detection}
 \label{subsec:the_late_detection_problem}
@@ -115,15 +115,15 @@ The literature suggests systematically that the main cause of this extreme morta
 
 In the Netherlands, from 16,412 diagnosed patients only the 18.1\% where diagnose in an early stage (TNM IA - IB) and only 23.4\% where primary resectable (able to be removed by surgery without previous chemotherapy or radiotherapy) \cite{stoopResectabilityStagesPancreatic2025}.
 
-Another study showed that 40\% of pancreatic tumors smaller than 2 cm (which is the maximum size to be considered early stage) are missed at abdominal CT scans \cite{parkSuspiciousFindingsObserved2023}.
+Another study showed that 40\% of pancreatic tumours smaller than 2 cm (which is the maximum size to be considered early stage) are missed at abdominal CT scans \cite{parkSuspiciousFindingsObserved2023}.
 
 From 27 patients who where diagnosed with pancreatic cancer that also underwent a CT scan within 1 year before the diagnosis, 14 (51.8\%) already had findings suggestive of cancer, but were not diagnosed at that time \cite{parkSuspiciousFindingsObserved2023}.
 
-But probably the most worrying proof of this incapacity to detect pancreatic cancer at early stage are the surveillance programs. There are some individuals who, by either hereditary factors or specific pathologies (like diabetes, pancreatitis etc.) have much higher probability of developing this cancer. For this reason, some countries monitor these high-risk individuals with usual screenings but despite that, most of the diagnosis still happen at advanced stages. From 2552 high-risk individuals who were under surveillance, 77\% of those who developed cancer during the surveillance period were diagnosed in an already metastasized stage \cite{overbeekTimelineDevelopmentPancreatic2022}
+But probably the most worrying proof of this incapacity to detect pancreatic cancer at early stage are the surveillance programs. There are some individuals who, by either hereditary factors or specific pathologies (like diabetes, pancreatitis etc.) have much higher probability of developing this cancer. For this reason, some countries monitor these high-risk individuals with usual screenings but despite that, most of the diagnosis still happen at advanced stages. From 2552 high-risk individuals who were under surveillance, 77\% of those who developed cancer during the surveillance period were diagnosed in an already metastasised stage \cite{overbeekTimelineDevelopmentPancreatic2022}
 This can be explained by a number of factors.
 \begin{enumerate}
-    \item \textbf{Asymptomatic until advanced stages}. Due to the usual anatomical location at either at the head of the pancreas (75-80\% of the cases \cite{modolellVagariesClinicalPresentation1999}) or the tail. The tumor will not cause any noticeable symptoms until it has grown enough to compress or obstruct nearby structures and therefore probably not resectable, or it has already metastasized.
-    \item \textbf{Anatomical Complexity}. The pancreas and specifically the tumors are usually located in a very complex and variant anatomical region. They are surrounded by several structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy} (stomach, duodenum, superior mesenteric artery and vein, basis, spleen…) to say it informal, \" it is in the middle of everything\".
+    \item \textbf{Asymptomatic until advanced stages}. Due to the usual anatomical location at either at the head of the pancreas (75-80\% of the cases \cite{modolellVagariesClinicalPresentation1999}) or the tail. The tumour will not cause any noticeable symptoms until it has grown enough to compress or obstruct nearby structures and therefore probably not resectable, or it has already metastasised.
+    \item \textbf{Anatomical Complexity}. The pancreas and specifically the tumours are usually located in a very complex and variant anatomical region. They are surrounded by several structures as it can be seen in the figure \ref{fig:pancreatic_cancer_anatomy} (stomach, duodenum, superior mesenteric artery and vein, basis, spleen…) to say it informal, \" it is in the middle of everything\".
           \begin{figure}
               \centering
               \includegraphics[width=0.6\textwidth]{figure/Chapter1/3d-pancreas-model.png}
@@ -131,8 +131,8 @@ This can be explained by a number of factors.
               \label{fig:pancreatic_cancer_anatomy}
           \end{figure}
     \item \textbf{Anatomical Variability}. Both the pancreas and surrounding structure are soft tissues compressed between each other, some of which suffer common size and position changes due to normal physiological processes (digestion, breathing...) or pathologies like pancreatitis that can increase the size of the pancreas up to 1 cm of diameter in the head or tail which is a significant value taking into account that the average diameters are 2.2 and 2.1 cm respectively \cite{treiberSizePancreasUseful2016}. Those factor make the detection and segmentation more challenging for the radiologist.
-    \item \textbf{Small relative size of the tumors and pancreas}. The pancreas is a relatively small organ (around 15 cm long, 6 cm wide and 3 cm thick) and the tumors are even smaller (average tumor size for pancreatic cancer is around 2 cm) in a computerized tomography the pancreas occupies an average of the 0.5\% of the volume while the tumor usually account for less than the 0.1\% \cite{mogliaDeepLearningPancreas2025}.
-    \item \textbf{Low contrast between tumor and surrounding tissues}. Probably one of the most challenging aspects for the radiologist is the low contrast between tumor and surrounding tissues which all are soft tissues just like the tumor. It is specially problematic for the tumor, which usually is almost as dense as the pancreas which at the same time is almost as dense as the surrounding tissues. I challenge the reader to try to see both the kidney and the pancreatic tumor in the figures \ref{fig:low_contrast_challenge} and \ref{fig:low_contrast_challenge_kidney}. Using the optimal contrast window (the one in the figure), knowing the exact location and having the approximately same size, it is somewhat easy even for a non-expert to identify the kidney tumor while it is nearly impossible to identify the pancreatic tumor.
+    \item \textbf{Small relative size of the tumours and pancreas}. The pancreas is a relatively small organ (around 15 cm long, 6 cm wide and 3 cm thick) and the tumours are even smaller (average tumour size for pancreatic cancer is around 2 cm) in a computerized tomography the pancreas occupies an average of the 0.5\% of the volume while the tumour usually account for less than the 0.1\% \cite{mogliaDeepLearningPancreas2025}.
+    \item \textbf{Low contrast between tumour and surrounding tissues}. Probably one of the most challenging aspects for the radiologist is the low contrast between tumour and surrounding tissues which all are soft tissues just like the tumour. It is specially problematic for the tumour, which usually is almost as dense as the pancreas which at the same time is almost as dense as the surrounding tissues. I challenge the reader to try to see both the kidney and the pancreatic tumour in the figures \ref{fig:low_contrast_challenge} and \ref{fig:low_contrast_challenge_kidney}. Using the optimal contrast window (the one in the figure), knowing the exact location and having the approximately same size, it is somewhat easy even for a non-expert to identify the kidney tumour while it is nearly impossible to identify the pancreatic tumour.
 \end{enumerate}
 \begin{figure}
     \centering
@@ -146,7 +146,7 @@ This can be explained by a number of factors.
         \includegraphics[width=\textwidth]{figure/Chapter1/rtum82-womask.png}
         \caption{Without segmentation}
     \end{subfigure}
-    \caption{Self made axial cut of an advanced borderline resectable pancreatic tumor (PDAC) from the private dataset (rtum82) to ilustrate the difficulty of pancreatic tumor detection even in ideal conditions. Tumor in yellow, pancreas green and vessels red and blue}
+    \caption{Self made axial cut of an advanced borderline resectable pancreatic tumour (PDAC) from the private dataset (rtum82) to illustrate the difficulty of pancreatic tumour detection even in ideal conditions. Tumor in yellow, pancreas green and vessels red and blue}
     \label{fig:low_contrast_challenge}
 \end{figure}
 \begin{figure}
@@ -161,24 +161,24 @@ This can be explained by a number of factors.
         \includegraphics[width=\textwidth]{figure/Chapter1/kidney-womask.png}
         \caption{Without segmentation}
     \end{subfigure}
-    \caption{Self made axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} to ilustrate its easy visualization compared to the pancreatic tumor even being smaller. Kidney in green and tumor in yellow}
+    \caption{Self made axial cut of a kidney tumour from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} to illustrate its easy visualisation compared to the pancreatic tumour even being smaller. Kidney in green and tumour in yellow}
     \label{fig:low_contrast_challenge_kidney}
 \end{figure}
 \section{Treatments and their limitations}\label{sec:treatments}
 Currently, there are 3 techniques to treat pancreatic cancer:
 \begin{enumerate}
     \item \textbf{Surgery}: It is the only curative treatment for pancreatic cancer, but it is only possible in a small percentage of patients (15-20\%) due to the late diagnosis and the anatomical complexity of the area. The most common surgical procedure is the Whipple procedure (pancreaticoduodenectomy) which involves removing the head of the pancreas, part of the small intestine, gallbladder and bile duct.
-    \item \textbf{Chemotherapy}: It is used to shrink tumors before surgery (neoadjuvant therapy) or to kill any remaining cancer cells after surgery (adjuvant therapy). It can also be used as a palliative treatment to relieve symptoms and improve quality of life in patients with advanced pancreatic cancer.
-    \item \textbf{Radiotherapy}: It seeks the same purspose as chemotheray (pre-/post-surgery treatment or paliative treatment), and indeed many times they are combined. But the mechanism is quite differnet, it uses extremelly precisse high-energy rays (radiation) to kill cancer cells. 
+    \item \textbf{Chemotherapy}: It is used to shrink tumours before surgery (neoadjuvant therapy) or to kill any remaining cancer cells after surgery (adjuvant therapy). It can also be used as a palliative treatment to relieve symptoms and improve quality of life in patients with advanced pancreatic cancer.
+    \item \textbf{Radiotherapy}: It seeks the same purpose as chemotherapy (pre-/post-surgery treatment or palliative treatment), and indeed many times they are combined. But the mechanism is quite different, it uses extremely precise high-energy rays (radiation) to kill cancer cells. 
 \end{enumerate}
 
 % Resectability classification
-The pancreatic adenocarcinoma is categorized by “resectability” stages. This classification is a surgeons' consensus formalized in \textcite{stoopResectabilityStagesPancreatic2025} about when a specific type of tumor can be opperated based on the relationship between the tumor and nearby blood vessels, as well as the presence of metastasis. In the case of PDAC it is as follows:
+The pancreatic adenocarcinoma is categorised by “resectability” stages. This classification is a surgeons' consensus formalised in \textcite{stoopResectabilityStagesPancreatic2025} about when a specific type of tumour can be operated based on the relationship between the tumour and nearby blood vessels, as well as the presence of metastasis. In the case of PDAC it is as follows:
 \begin{enumerate}
-    \item \textbf{Resectable} no arterial involvement and $\leq$180° portomesenteric venous involvement; (that is, the tumor is far from the arteries and is not too close to the veins) \cite{stoopResectabilityStagesPancreatic2025}
-    \item \textbf{Borderline Resectable} $\leq$180° arterial involvement and/or $\leq$270° portomesenteric venous involvement; (the tumor is close to but not surrounding the arteries and/or lightly surrounding the veins) \cite{stoopResectabilityStagesPancreatic2025}
-    \item \textbf{Locally Advanced} $>$180° arterial involvement and/or $>$270° portomesenteric venous involvement. (it is either or both lightly surounding the arteries or extremelly surounding the veins)\cite{stoopResectabilityStagesPancreatic2025}
-    \item \textbf{Metastatic}, the tumor has spread to other parts of the body.
+    \item \textbf{Resectable} no arterial involvement and $\leq$180° portomesenteric venous involvement; (that is, the tumour is far from the arteries and is not too close to the veins) \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Borderline Resectable} $\leq$180° arterial involvement and/or $\leq$270° portomesenteric venous involvement; (the tumour is close to but not surrounding the arteries and/or lightly surrounding the veins) \cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Locally Advanced} $>$180° arterial involvement and/or $>$270° portomesenteric venous involvement. (it is either or both lightly surrounding the arteries or extremely surrounding the veins)\cite{stoopResectabilityStagesPancreatic2025}
+    \item \textbf{Metastatic}, the tumour has spread to other parts of the body.
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -193,14 +193,14 @@ The pancreatic adenocarcinoma is categorized by “resectability” stages. This
         \includegraphics[width=\textwidth]{figure/Chapter2/rtum0813d}
         \caption{Borderline Resectable (rtum081)}
     \end{subfigure}
-    \caption{Self made 3d comparison of a resectable and a borderline resectable tumor (yellow) from the private dataset. The resectable tumor is far from the nearby vessels (red and blue) while the borderline resectable is close to them but not surrounding them.}
+    \caption{Self made 3d comparison of a resectable and a borderline resectable tumour (yellow) from the private dataset. The resectable tumour is far from the nearby vessels (red and blue) while the borderline resectable is close to them but not surrounding them.}
     \label{fig:resectability_3d}
 \end{figure}
 
 \section{Imaging and Segmentation of Pancreatic Cancer}
 \subsection{Imaging techniques used for pancreatic cancer}
 In radiology, at least regarding the diagnosis of pancreatic cancer, there are 4 main imaging techniques:
-\paragraph{Computarized Tomography Scans (CT Scans)} This technique consists of an X-ray beam source and a curved detector that both spins around the patient and moves horizontally simultaneously, acquiring multiple X-ray images from multiple slices of the body. Then, a computer processes those images to create cross-sectional images (slices) of the body, which can be viewed in different planes (axial, sagittal, coronal) or even in 3D reconstructions. It is the most commonly used imaging (and the one used in our dataset) technique for pancreatic cancer diagnosis and staging due to its wide availability, speed, and ability to provide detailed images with a high spacial resolution (even 0.400-0.500 mm \cite{schuijfCTImagingUltrahighresolution2022}) of the pancreas, tumor and surrounding structures.
+\paragraph{Computerised Tomography Scans (CT Scans)} This technique consists of an X-ray beam source and a curved detector that both spins around the patient and moves horizontally simultaneously, acquiring multiple X-ray images from multiple slices of the body. Then, a computer processes those images to create cross-sectional images (slices) of the body, which can be viewed in different planes (axial, sagittal, coronal) or even in 3D reconstructions. It is the most commonly used imaging (and the one used in our dataset) technique for pancreatic cancer diagnosis and staging due to its wide availability, speed, and ability to provide detailed images with a high spacial resolution (even 0.400-0.500 mm \cite{schuijfCTImagingUltrahighresolution2022}) of the pancreas, tumour and surrounding structures.
 
 \begin{figure}
     \centering
@@ -215,7 +215,7 @@ In radiology, at least regarding the diagnosis of pancreatic cancer, there are 4
     \label{fig:endoscopic_ultrasound}
     \end{subfigure}
 \end{figure}
-\paragraph{Magnetic Resonance Imaging (MRI)} This technique uses strong magnetic fields and radio waves to create detailed images of the body's internal structures. It is particularly useful for visualizing soft tissues and it is safer than CT scans as it does not use ionizing radiation. However, it is less commonly used for pancreatic cancer diagnosis due to its higher cost, longer acquisition time, lower spacial resolution and higher motion sensitivity.
+\paragraph{Magnetic Resonance Imaging (MRI)} This technique uses strong magnetic fields and radio waves to create detailed images of the body's internal structures. It is particularly useful for visualising soft tissues and it is safer than CT scans as it does not use ionising radiation. However, it is less commonly used for pancreatic cancer diagnosis due to its higher cost, longer acquisition time, lower spacial resolution and higher motion sensitivity.
 \paragraph{Endoscopic Ultrasound (EUS)} This technique involves inserting a thin, flexible tube with a small ultrasound probe at the end into the digestive tract. It allows for high-resolution images but is more invasive than CT or MRI and is usually reserved just for cases where CT or MRI results are inconclusive or when a biopsy is needed.
 \paragraph{Positron Emission Tomography - CT (PET-CT)} This technique combines PET imaging, which shows metabolic activity in the body, with CT imaging. The main contribution of the PET scan is to help differentiate between benign and malignant lesions, as well as to detect metastasis. However, it is not commonly used for initial diagnosis of pancreatic cancer due to its high cost and limited availability.
 
@@ -234,14 +234,14 @@ PET-CT & Help differentiate benign-malign & Expensive, less available \\
 \caption{Summary of the main imaging techniques used for pancreatic cancer diagnosis and staging.}
 \label{tab:imaging_techniques}
 \end{table}
-\subsection{Computarized Tomography Details}
+\subsection{Computerised Tomography Details}
 Given the fact that our pipeline is based on CT scans (they are the input of our model) it is important to dive into at least some details and concepts related to this technique given that they are crucial to understand the dataset, preprocessing techniques and the results' analysis.
 \subsubsection{Contrast Enhanced CT Scans}
 In clinical practice, pancreatic CT is almost always performed with intravenous iodinated contrast to improve the visibility of the tumour and its relationship with surrounding vessels. Depending on the timing of image acquisition after contrast injection, three main phases are distinguished:
 \begin{itemize}
-    \item \textbf{Arterial phase} ($\sim$25--35\,s post-injection) \cite{murphyContrastPhasesRadiology}: arterial structures are maximally enhanced. The pancreatic parenchyma begins to enhance, and hyper-vascular tumours such as pNETs are often best visualized in this phase.
+    \item \textbf{Arterial phase} ($\sim$25--35\,s post-injection) \cite{murphyContrastPhasesRadiology}: arterial structures are maximally enhanced. The pancreatic parenchyma begins to enhance, and hyper-vascular tumours such as pNETs are often best visualised in this phase.
     \item \textbf{Portal (venous) phase} ($\sim$60--70\,s) \cite{murphyContrastPhasesRadiology}: portal vein and hepatic veins are well enhanced. The pancreatic parenchyma reaches near-peak enhancement, and hypo-vascular tumours such as PDAC appear as hypodense areas — making this the most commonly used phase for PDAC detection and staging.
-    \item \textbf{Double}: Is not a phase itself but a combination of the arterial and portal phases, where both are acquired and evaluated together to provide complementary information about the tumor and its relationship with nearby structures. Most of the CT scans in our dataset used this technique.
+    \item \textbf{Double}: Is not a phase itself but a combination of the arterial and portal phases, where both are acquired and evaluated together to provide complementary information about the tumour and its relationship with nearby structures. Most of the CT scans in our dataset used this technique.
 \end{itemize}
 To understand it intuitively we can imagine this technique as using an internal dye that goes through the blood vessels, first the arteries and then the veins, and therefore highlights different parts depending on when we see it.
 
@@ -253,7 +253,7 @@ To understand it intuitively we can imagine this technique as using an internal 
 \end{figure}
 
 
-\subsubsection{Housnfield Units (HU) and Contrast Window} To measure the density of the tissues, CT scans use a unit called "Hounsfield Units” (HU from now on). The scale is defined such that the radiodensity of distilled water at standard pressure and temperature is 0 HU, while the radiodensity of air is -1000 HU. Different tissues have different HU values, for example, fat typically has negative HU values (around -100), soft tissues have values around 30-60 HU, and bone has high positive HU values (up to +1000 or more). Although the exact values associated with each tissue can vary depending on multiple factors (pacient, pathologies, contrast phase, machine calibration, settings, or even brand) an orientative range of HU values for different structures can be found in the table \ref{tab:hu_values}.
+\subsubsection{Hounsfield Units (HU) and Contrast Window} To measure the density of the tissues, CT scans use a unit called "Hounsfield Units” (HU from now on). The scale is defined such that the radiodensity of distilled water at standard pressure and temperature is 0 HU, while the radiodensity of air is -1000 HU. Different tissues have different HU values, for example, fat typically has negative HU values (around -100), soft tissues have values around 30-60 HU, and bone has high positive HU values (up to +1000 or more). Although the exact values associated with each tissue can vary depending on multiple factors (patient, pathologies, contrast phase, machine calibration, settings, or even brand) an orientative range of HU values for different structures can be found in the table \ref{tab:hu_values}.
 \begin{table}[h]
 \centering
 \begin{tabular}{lll}
@@ -284,9 +284,9 @@ pNET ($n_{\text{art}}=4$, $n_{\text{por}}=2$).}
 \label{tab:hu_values}
 \end{table}
 
-This density, (in combination of the anatomical localization) is the main information used by the radiologist to determine the structure associated with each region of the image, but the problem is that, most of the time, the valuable information of these values is concentrated in a small range of HU. For instance, as we can see in the table \ref{tab:hu_values} the difference between the average PDAC and pancreas tissue density in portal phase is just 5 units. To address this concern radiologists use a technique called \textit{contrast windowing} where they set a specific range (center value + width) of HU values to be displayed as shades of gray, leaving the rest of values in white or black. This allows them to enhance the subtle differences between certain tissues or structures in the CT images.
+This density, (in combination of the anatomical localisation) is the main information used by the radiologist to determine the structure associated with each region of the image, but the problem is that, most of the time, the valuable information of these values is concentrated in a small range of HU. For instance, as we can see in the table \ref{tab:hu_values} the difference between the average PDAC and pancreas tissue density in portal phase is just 5 units. To address this concern radiologists use a technique called \textit{contrast windowing} where they set a specific range (center value + width) of HU values to be displayed as shades of grey, leaving the rest of values in white or black. This allows them to enhance the subtle differences between certain tissues or structures in the CT images.
 
-In the figure \ref{fig:HU_contrast_window} we can see the impact that using a proper contrast window has on the visualization of the different structures.
+In the figure \ref{fig:HU_contrast_window} we can see the impact that using a proper contrast window has on the visualisation of the different structures.
 \begin{figure}[htbp]
     \centering
     \begin{subfigure}{0.45\textwidth}
@@ -299,13 +299,13 @@ In the figure \ref{fig:HU_contrast_window} we can see the impact that using a pr
         \includegraphics[width=\textwidth]{figure/Chapter1/HU-contrast-window-enhanced.png}
         \caption{Abdominal contrast window (center 40 HU, width 400 HU)}
     \end{subfigure}
-    \caption{Self made comparison of the same axial cut of a kidney tumor from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} with default and abdominal contrast window.}
+    \caption{Self made comparison of the same axial cut of a kidney tumour from KiTs public dataset \cite{hellerKiTS21ChallengeAutomatic2023} with default and abdominal contrast window.}
     \label{fig:HU_contrast_window}
 \end{figure}
 \subsubsection{Slice Thickness and Spacing} One of the CT scans most relevant parameters for this project is the slice thickness and spacing. This parameters are determined by the physical design of the CT scanner and the settings used during the scan acquisition.
 \begin{itemize}
-\item \textbf{Slice Thickness} refers to the thickness ofthe patients body associated with each acquired image slice. A thickness of 3mm means that each voxel value in the image represent the \textit{average} density of a 3mm thick section of the body. It is worth noting that a thinner slice is not always better. It might increase the precision of the measurement but just as long as decrease the spacing proportionally, and therefore it can also increase the noise in the images and, what is worse, the radiation dose to the patient. For pancreatic cancer detection, a slice thickness of 3mm is generally considered optimal as it provides a good balance between image quality, noise, and radiation dose.
-\item \textbf{Slice Spacing} refers to the distance between the centers of adjacent slices. It is usually equal to or slightly larger than the slice thickness (although that means lossing information). Using a smaller spacing can provide more spacial resolution but also increases the number of images and therefore both more radiation and computational cost.
+\item \textbf{Slice Thickness} refers to the thickness of the patients body associated with each acquired image slice. A thickness of 3mm means that each voxel value in the image represent the \textit{average} density of a 3mm thick section of the body. It is worth noting that a thinner slice is not always better. It might increase the precision of the measurement but just as long as decrease the spacing proportionally, and therefore it can also increase the noise in the images and, what is worse, the radiation dose to the patient. For pancreatic cancer detection, a slice thickness of 3mm is generally considered optimal as it provides a good balance between image quality, noise, and radiation dose.
+\item \textbf{Slice Spacing} refers to the distance between the centers of adjacent slices. It is usually equal to or slightly larger than the slice thickness (although that means losing information). Using a smaller spacing can provide more spacial resolution but also increases the number of images and therefore both more radiation and computational cost.
 \end{itemize}
 Note that, after the acquisition, the images can be resampled but increasing the resolution by resampling does not add any new information to the image, it just interpolates the existing information, which can create artifacts.
 \begin{figure}[htbp]
@@ -313,9 +313,9 @@ Note that, after the acquisition, the images can be resampled but increasing the
 \includegraphics[width=0.8\textwidth]{figure/Chapter2/slice-distance.png}
 \caption{Illustration of the concept of slice thickness and spacing. \cite{MRIDistanceFactor}. The white space represent the slice thickness and the distance between the centers of the red bars represent the slice spacing.}
 \end{figure}
-\subsubsection{Planes of view and Orientation Terminology} The term "image" can be a bit misleading when we talk about CT scans as it can be associated with our common understanding of a 2D image. A CT scan is a \textit{volume}, a 3D representation of a region of the body. But given the fact that we are used to work with 2D images, CT scans are usually visualized as a series of 2D slices. This cuts can be visualize in three different planes: axial (horizontal), sagittal (vertical plane that divides the body into left and right), and coronal (vertical plane that divides the body into front and back). Each plane provides a different perspective of the anatomy, and radiologists often switch between them to get a comprehensive understanding of the structures and any abnormalities present. Moreover, 3D reconstructions can also be created from the slices to provide an even more intuitive visualization of the anatomy.
+\subsubsection{Planes of view and Orientation Terminology} The term "image" can be a bit misleading when we talk about CT scans as it can be associated with our common understanding of a 2D image. A CT scan is a \textit{volume}, a 3D representation of a region of the body. But given the fact that we are used to work with 2D images, CT scans are usually visualised as a series of 2D slices. This cuts can be visualise in three different planes: axial (horizontal), sagittal (vertical plane that divides the body into left and right), and coronal (vertical plane that divides the body into front and back). Each plane provides a different perspective of the anatomy, and radiologists often switch between them to get a comprehensive understanding of the structures and any abnormalities present. Moreover, 3D reconstructions can also be created from the slices to provide an even more intuitive visualisation of the anatomy.
 
-On the other hand, another important concept to understand is the orientation terminology. The position of the patient during the scan is standardized, and the images are oriented according to specific anatomical directions:
+On the other hand, another important concept to understand is the orientation terminology. The position of the patient during the scan is standardised, and the images are oriented according to specific anatomical directions:
 \begin{itemize}
     \item \textbf{Anterior (A) - Posterior (P)}: Front and back of the body
     \item \textbf{Left (L) - Right (R)}: Left and right sides of the body
@@ -338,25 +338,25 @@ On the other hand, another important concept to understand is the orientation te
     \label{fig:orientation-planes}
 \end{figure}
 \section{Relevance of segmentation for diagnosis and treatment}
-Once understood what computarized tomography scans are and what information they contain, we can see that \textit{they are meaningless and therefore useless}, they are just a huge 3D matrix of density values (Hounsfield units) that do not have any inherent meaning. Is the value of 50 HU in a specific voxel associated with the tumor, the pancreas, a blood vessel or something else? Knowing the value can signficaly reduce the range of possible interpretations but most of the time will not be sufficient. Understanding the anatomical (where is it usually located?), physiological (what does it do and how does it work?), pathological (how does disease affect it?),  and even physical (how fluids behave?, how flexible is the tissue?) context is essential to be able to interpret it.
+Once understood what computerised tomography scans are and what information they contain, we can see that \textit{they are meaningless and therefore useless}, they are just a huge 3D matrix of density values (Hounsfield units) that do not have any inherent meaning. Is the value of 50 HU in a specific voxel associated with the tumour, the pancreas, a blood vessel or something else? Knowing the value can significantly reduce the range of possible interpretations but most of the time will not be sufficient. Understanding the anatomical (where is it usually located?), physiological (what does it do and how does it work?), pathological (how does disease affect it?),  and even physical (how fluids behave?, how flexible is the tissue?) context is essential to be able to interpret it.
 
-That precisely what the radiologist do during the segmentation: \textbf{giving an informed meaning to the inherently meaningless voxels of a volume}. Segmentate is the process of identifying and delineating specific structures or regions of interest within the CT scan, such as, in our case, the pancreas, the tumor, and nearby blood vessels. Indeed, we associate the segmentation directly to the CT scan, but they are actually two independent things. We can actually think of the segmentation as a \textbf{3D map of a patients body anatomy that was created using a medical image (CT scan in our case) of the patient as reference}.
+That precisely what the radiologist do during the segmentation: \textbf{giving an informed meaning to the inherently meaningless voxels of a volume}. Segmentation is the process of identifying and delineating specific structures or regions of interest within the CT scan, such as, in our case, the pancreas, the tumour, and nearby blood vessels. Indeed, we associate the segmentation directly to the CT scan, but they are actually two independent things. We can actually think of the segmentation as a \textbf{3D map of a patients body anatomy that was created using a medical image (CT scan in our case) of the patient as reference}.
 
-Being able to accurately segment this medical images is crucal for both the diagnosis and the treatment of pancreatic cancer. Indeed, when we talk about using medical images to do X (diagnose, treatment\dots), we are actually talking about the \textit{segmentation} of those images rather than the images themselves. \textbf{The segmentation is what really let us see, the images are just an intermediate step}.
+Being able to accurately segment this medical images is crucial for both the diagnosis and the treatment of pancreatic cancer. Indeed, when we talk about using medical images to do X (diagnose, treatment\dots), we are actually talking about the \textit{segmentation} of those images rather than the images themselves. \textbf{The segmentation is what really let us see, the images are just an intermediate step}.
 
-Regarding the diagnosis, given the already mentioned asintomatic nature of the disease until advanced stages, the only current reliable way to detect pancreatic cancer is through imaging techniques and therefore the relevante of segmentation is quite obvious.
+Regarding the diagnosis, given the already mentioned asymptomatic nature of the disease until advanced stages, the only current reliable way to detect pancreatic cancer is through imaging techniques and therefore the relevant of segmentation is quite obvious.
 
-But it might be consired even more relevant for the treatment phase. None of all the 3 mentioned treatments in the section \ref{sec:treatments} can be carried away without a prior precise mapping of the tumor and its relationship with nearby structures. In fact, the resectability classification is based on the relationship between the tumor and nearby blood vessels, therefore it is impossible even to classify a tumor without a prior segmentation of the tumor and those vessels. Moreover:
+But it might be considered even more relevant for the treatment phase. None of all the 3 mentioned treatments in the section \ref{sec:treatments} can be carried away without a prior precise mapping of the tumour and its relationship with nearby structures. In fact, the resectability classification is based on the relationship between the tumour and nearby blood vessels, therefore it is impossible even to classify a tumour without a prior segmentation of the tumour and those vessels. Moreover:
 \begin{itemize}
-    \item In the case of the surgery, it is crucial to know in advance the exact location, size and relationship with nearby structures of the tumor to be able to plan the surgery (should the pantient take a prior chemotherapy?, where should we to cut?, what should we remove?, what to preserve…) and therefore increase the chances of a successful surgery and reduce the risk of complications.
-    \item In the case of chemotherapy, even if it is a systematic intravenous treatment, is still relevant to know the exact location and size of the tumor. That way it can be decided whether the patient should take it, and if that is the case, how much and for how long. For example if the tumor is next to the superior mesenteric artery it would be considered borderline resectable and therefore the patient would be a good candidate for neoadjuvant chemotherapy to try to shrink the tumor before surgery.
-    \item In the case of radiotherapy, knowing the exact location and size is even more crucial. The main caviat of this treatment is that the radiation does not distinguish between healthy and neoplastic (cancerous) cells, therefore using a single directional radiation beam would be extremelly harmful, instead many smaller beams from different directions are used to converge on the tumor and minimize the exposure of healthy tissues (see figure \ref{fig:radiotherapy} to ilustrate this concept). However, using this converging rays technique provoques that a slight inaccuracy in the tumor segmentation could lead to a significant decrease in the effectiveness of the treatment and an increase in the risk of side effects.
+    \item In the case of the surgery, it is crucial to know in advance the exact location, size and relationship with nearby structures of the tumour to be able to plan the surgery (should the patient take a prior chemotherapy?, where should we to cut?, what should we remove?, what to preserve…) and therefore increase the chances of a successful surgery and reduce the risk of complications.
+    \item In the case of chemotherapy, even if it is a systematic intravenous treatment, is still relevant to know the exact location and size of the tumour. That way it can be decided whether the patient should take it, and if that is the case, how much and for how long. For example if the tumour is next to the superior mesenteric artery it would be considered borderline resectable and therefore the patient would be a good candidate for neoadjuvant chemotherapy to try to shrink the tumour before surgery.
+    \item In the case of radiotherapy, knowing the exact location and size is even more crucial. The main caveat of this treatment is that the radiation does not distinguish between healthy and neoplastic (cancerous) cells, therefore using a single directional radiation beam would be extremely harmful, instead many smaller beams from different directions are used to converge on the tumour and minimise the exposure of healthy tissues (see figure \ref{fig:radiotherapy} to illustrate this concept). However, using this converging rays technique provokes that a slight inaccuracy in the tumour segmentation could lead to a significant decrease in the effectiveness of the treatment and an increase in the risk of side effects.
 \end{itemize}
-But, essentially, we need to map the tumor and adjacent structures precisely to first, decide which is the most effective treatment and second, to be able to plan and conduct that treatment in the best possible way.
+But, essentially, we need to map the tumour and adjacent structures precisely to first, decide which is the most effective treatment and second, to be able to plan and conduct that treatment in the best possible way.
 \begin{figure}
     \centering
     \includegraphics[width=0.8\textwidth]{figure/Chapter2/radiotheraphy.png}
-    \caption{Illustration of the converging rays technique used in radiotherapy to minimize the exposure of healthy tissues. \cite{bartkoskiAnalysisNovelXray2021}}
+    \caption{Illustration of the converging rays technique used in radiotherapy to minimise the exposure of healthy tissues. \cite{bartkoskiAnalysisNovelXray2021}}
     \label{fig:radiotherapy}
 \end{figure}
 
@@ -364,18 +364,18 @@ But, essentially, we need to map the tumor and adjacent structures precisely to 
 The first step in order to solve a problem with Machine Learning techniques is to stablish a mathematical model of the problem with which be able to operate:
 \begin{enumerate}
     \item Abstraction 1: Scans as 3D Matrix: The first obvious abstraction we need is to represent the images as a matrix of values. In the case of CT scans, each voxel (3D pixel) in the image will be represented by its Hounsfield Unit (HU) value. Therefore, a CT scan can be represented as a 3D matrix $X \in \mathbb{R}^{H \times W \times D}$ where $H$ is the height, $W$ is the width, and $D$ is the depth (number of slices) of the scan.
-    \item Abstraction 2: Segmentation as Classification: The second abstraction is to represent the segmentation problem as a classification problem. We want to find an association from each voxel in the 3D matrix to a label that represents the structure it belongs to, in our case: pancreas, tumor, vein, artery, and background. Mathematically it can be express as function $f(x)$ that maps a set of coordinates to a set of labels:
+    \item Abstraction 2: Segmentation as Classification: The second abstraction is to represent the segmentation problem as a classification problem. We want to find an association from each voxel in the 3D matrix to a label that represents the structure it belongs to, in our case: pancreas, tumour, vein, artery, and background. Mathematically it can be express as function $f(x)$ that maps a set of coordinates to a set of labels:
     \begin{equation*}
         f: \mathbb{R}^3 \rightarrow \{0, 1, \dots, C\}
     \end{equation*}
-    where $C$ is the number of classes (in our case 4: pancreas, tumor, vein, artery) and 0 represents the background.
+    where $C$ is the number of classes (in our case 4: pancreas, tumour, vein, artery) and 0 represents the background.
     Therefore, the output of the segmentation model will be of the shape:
     \begin{equation*}
         Y \in \{0, 1, \dots, C\}^{H \times W \times D}
     \end{equation*}
     Where each voxel in the output matrix $Y$ corresponds to a voxel in the input matrix $X$ and contains the predicted label for that voxel.
 \end{enumerate}
-In the literature, this model of the segmentation problem is referred as \textit{semantic segmentation} as it does not distinguish between different instances of the same class (for example, if there are two tumors in the same scan, they will be labeled with the same class label). This is in contrast to \textit{instance segmentation}, where each instance of a class is assigned a unique label. In our case, we are not interestend in semantic segmentation (nor would be capable to do it given our labels format) as distinguishing between different instances of the same structure does not provide any relevant information for the diagnosis or treatment of pancreatic cancer.
+In the literature, this model of the segmentation problem is referred as \textit{semantic segmentation} as it does not distinguish between different instances of the same class (for example, if there are two tumours in the same scan, they will be labelled with the same class label). This is in contrast to \textit{instance segmentation}, where each instance of a class is assigned a unique label. In our case, we are not interested in semantic segmentation (nor would be capable to do it given our labels format) as distinguishing between different instances of the same structure does not provide any relevant information for the diagnosis or treatment of pancreatic cancer.
 
 \begin{figure}
     \centering

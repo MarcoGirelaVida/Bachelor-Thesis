@@ -3,10 +3,10 @@
 
 \paragraph{About this chapter purpose} Note that this chapter does not account for the hole literature review performed in this thesis, just the state of the art. It is split in two parts:
 \begin{enumerate}
-    \item \textit{State of the Art Chapter (the one you are reading right now)}: It purpose is to provide an overall picture of the state of the art in the field of medical image segmentation, specifically in the context of pancreatic tumor segmentation. It tries to answer questions like: What are the are the main approaches to the problem? What does the top performers have in common? What are the current research lives and which one are already ''solved''?. Ultimately, what the state of the art means.
+    \item \textit{State of the Art Chapter (the one you are reading right now)}: It purpose is to provide an overall picture of the state of the art in the field of medical image segmentation, specifically in the context of pancreatic tumour segmentation. It tries to answer questions like: What are the are the main approaches to the problem? What does the top performers have in common? What are the current research lives and which one are already ''solved''?. Ultimately, what the state of the art means.
     \item \textit{Background subsections in each Methodology proposal section}: Once we understand how the frontier of the problem looks like and once we decide were in that frontier we want to attack (the hypothesis and proposals), we now want to understand what does the landscape of that specific proposal looks like, what does the people who have previously done in that regard (techniques, experiments, results, metrics...).
     
-    Note that, while both the literature related to the proposal and to the state of the art are usually thightly related, that might not be always the case (a proposal can be novel and never before attempted, it might be old and considered ''useless'' in the field...). That is why we decided to split the literature review in two parts, one for the overall picture and another for the specific proposals.
+    Note that, while both the literature related to the proposal and to the state of the art are usually tightly related, that might not be always the case (a proposal can be novel and never before attempted, it might be old and considered ''useless'' in the field...). That is why we decided to split the literature review in two parts, one for the overall picture and another for the specific proposals.
 \end{enumerate}
 
 Just in case the reader came here looking for the full literature review, the following Table~\ref{tab:sota_pointers} provides a map of where the background for each of the factors that we will explore in Chapter~\ref{chap:methodology} is discussed. 
@@ -29,14 +29,14 @@ Uncertainty quantification & Section~\ref{sec:uncertainty} \\
 \label{tab:sota_pointers}
 \end{table}
 
-\paragraph{Methodology of the State of the Art Review.} Instead of the traditional systematic literature review performed with keyword searches, we opted for a more pragmatic approach via ''reverse exploration'' of the field, starting with the winners of the most relevant \emph{competitions} on the problem and some other standarized references (studies replicating the same methods in standarized settings...)
+\paragraph{Methodology of the State of the Art Review.} Instead of the traditional systematic literature review performed with keyword searches, we opted for a more pragmatic approach via ''reverse exploration'' of the field, starting with the winners of the most relevant \emph{competitions} on the problem and some other standardised references (studies replicating the same methods in standardised settings...)
 
-This approach is mainly motivated by the \textcite{isenseeNnUNetRevisitedCall2024} paper, were they found that most of the claims in performance gains in the literature were not reproducible and, if they were, they were usually due to external factors (such as unfair comparisons) and, when the were reproduced in a standarized setting, those gains were usually non-existent. So we decided to focus on enviroments were the comparison is as fair as possible, and that is the case of challenges.
+This approach is mainly motivated by the \textcite{isenseeNnUNetRevisitedCall2024} paper, were they found that most of the claims in performance gains in the literature were not reproducible and, if they were, they were usually due to external factors (such as unfair comparisons) and, when the were reproduced in a standardised setting, those gains were usually non-existent. So we decided to focus on environments were the comparison is as fair as possible, and that is the case of challenges.
 
-The tipical exploration process looks as follows:
+The typical exploration process looks as follows:
 \begin{itemize}
     \item Identify a relevant and reliable challenge on a problem as close as possible to ours.
-    \item Read the top performers proprosals and methods. (Usually those are just a compilation of the best practices in the field plus a minor original contribution, and therefore a good representation of the state of the art.)
+    \item Read the top performers proposals and methods. (Usually those are just a compilation of the best practices in the field plus a minor original contribution, and therefore a good representation of the state of the art.)
     \item Go to the references of those papers and read the literature that they cite as relevant to their methods.
     \item Do the third step iteratively.
 \end{itemize}
@@ -410,7 +410,7 @@ radiologists, same cluster), and it is therefore the only comparison in this
 thesis that is not confounded by a change of data.
 
 \subsubsection{What that work did.} The project ran in two stages. It began with
-custom implementations in $2$D (a MONAI U-Net and a modified DeepLabV3 operating
+custom implementations in $2$D (an MONAI U-Net and a modified DeepLabV3 operating
 slice by slice) plus a first $3$D U-Net on $256\times256\times64$ sub-volumes,
 all preprocessed with a $[-150, 250]$\,HU window, an ROI crop and a resampling to
 $(0.8, 0.8, 1.0)$\,mm. Those experiments were explicitly reported as a learning
