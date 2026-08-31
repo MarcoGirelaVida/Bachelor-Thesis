@@ -560,3 +560,13 @@ include/Chapters/Conclusions-Discussion.tex:34 | uncountable-plural | 'form more
 include/Chapters/Conclusions-Discussion.tex:103 | noun-number | 'if radiologist agreed to use the achieved' -> 'if radiologists agreed to use the achieved' | ...From a more pragmatic point of view, «if radiologist agreed to use the achieved» pipeline, it would require to...
 ```
 
+## Pass 3 — stylistic (proposals only, nothing applied)
+
+164 numbered proposals in `proofread/style-review.md`; the 36-45 word sentence band in
+`proofread/band-36-45.md`; findings and per-chapter statistics in `proofread/report.md`.
+No `.tex` file was modified in this pass.
+
+Verified after Pass 2: `latexmk -pdf main.tex` exits 0 with 0 LaTeX errors.
+Build artifacts (main.pdf/aux/bbl/toc/out/fdb) are tracked in git and were restored after
+each pass, so the commits carry source changes only. The tracked PDF is stale — rebuild
+before submission.
