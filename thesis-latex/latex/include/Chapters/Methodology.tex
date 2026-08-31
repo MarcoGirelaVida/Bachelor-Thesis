@@ -156,7 +156,7 @@ Knowing that what we actually need is having the same ammount of anatomical cont
 
 Both approaches are valid, and indeed we can see both cases in the literature. See \textcite{isenseeNnUNetRevisitedCall2024} and \textcite{MICDKFZPanther2026} for the first case, while the own nn-Unet framework automatically decides the second approach if the dataset is considered anisotropic. \textcite{lopezAnalisisAvanzadoImagenes} used the first approach during his work.
 
-Another relevant factor that motivates this experiment is that the pretrained weights we are using were trained with isotropic volumes, and therefore, the network learned to extract features from isotropic volumes. If we use anisotropic volumes, the network need to learn how to use its knowledge with anisotropic volumes, which can be detrimental for the performance. Therefore, we hypothesize that in those cases using isotropic volumes will be more beneficial than using anisotropic ones.
+Another relevant factor that motivates this experiment is that the pretrained weights we are using were trained with isotropic volumes, and therefore, the network learned to extract features from isotropic volumes. If we use anisotropic volumes, the network needs to learn how to use its knowledge with anisotropic volumes, which can be detrimental for the performance. Therefore, we hypothesize that in those cases using isotropic volumes will be more beneficial than using anisotropic ones.
 \subsubsection{Experiment}
 There is no rule a priori to know which approach is better, it depends on how smoothly the real tisse evolves, how much information are we trying to recover, in case of the tissue evolving smoothly, which interpolation method is more accurate etc. Answering those questions require a deep understanding of the anatomy and the physics of the CT scanner, and even in those cases probably the answer wouldn't be satisfactory. Therefore, the easier approach is to test empirically which techniques works better for our specific case.
 
@@ -166,7 +166,7 @@ In order to do it, we trained the same model with the following settings:
     \item Use the median spacing of the dataset and let nn-unet decide the patch size.
 \end{enumerate}
 
-The resulting spacings and patch sizes for the 4 versions of the datasets where this comparison was done where:
+The resulting spacings and patch sizes for the 4 versions of the datasets where this comparison was done were:
 
 \begin{table}[h]
 \centering
@@ -260,11 +260,11 @@ The goal of this project is still maximizing the performance of the segmentation
 
 We could compile a dataset with all the pancreatic cancer cases we can find in the literature, but it would be a very time consuming task both in human and computational terms.
 
-Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, a=s the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
+Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, as the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
 
 Fortunately, thanks to the standarization provided by nn-unet (as well as the shift from the ''architecture tweaking'' obsession it produced), we found that the open weights provided by \textcite{MICDKFZPanther2026} matched the Residual Encoder architecture we used in our experiments with same stages.
 
-This pretrained weights were at the same time initialized with a foundation model (\textcite{ulrichMultiTalentV2ChallengeEdition2024}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore aquiring a deep anatomical understanding of the abdominal region.
+These pretrained weights were at the same time initialized with a foundation model (\textcite{ulrichMultiTalentV2ChallengeEdition2024}) that trained on a multi-organ dataset with 18,000 cases of all the imaging modalities and therefore acquiring a deep anatomical understanding of the abdominal region.
 
 After that, they additionally pretrained the model with 765 CT scans from MSD and PANORAMA datasets that contained pancreatic cancer cases.
 
@@ -437,7 +437,7 @@ When deep supervision (technique presented by \textcite{leeDeeplySupervisedNets2
 This loss function (Cross entropy + Dice) is the main one used in the state of the art, indeed, nn-unet fix this setting independently of the dataset.
 
 \subsubsection{Motivation and Hypothesis}
-Although this default loss function does take into account the inbalanced nature of medical segmentation problems, and is expected to behave properly, we hypothesized that maybe it would be possible to find a loss funtion that we could adapt for our specific problem, specifically, there were two problems that motivated this hypothesis:
+Although this default loss function does take into account the imbalanced nature of medical segmentation problems, and is expected to behave properly, we hypothesized that maybe it would be possible to find a loss function that we could adapt for our specific problem, specifically, there were two problems that motivated this hypothesis:
 \begin{itemize}
     \item In cross entropy, after the first epochs the network has already learnt the easy part of the problem, so most of the voxels are already classified properly with high confidence. The problem is that they keep contributing to the average gradient, overshadowing this way the more ambiguous and difficult voxels that can be found for example at the boundaries of the tumor.
     \item In Dice, false positives and false negatives are penalized equally. In a default setting that is fine. But we found that in our case, the error was dominated by false positive islands, so maybe we could benefit ourselves with a loss function that penalizes them harder than false negatives.
@@ -488,13 +488,13 @@ By default, nn-unet algorithm for patches sampling is as follows:
     \item Center the patch in that voxel and crop it from the volume.
 \end{enumerate}
 
-For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumor label. Good results in adjacent structer were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the adition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
+For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumor label. Good results in adjacent structures were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the addition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
 
 The problem with this patch pooling strategy is that the tumor labels gets sampled with the same probability as the other labels, being, with significant difference, the hardest to segment. This lead to the following question: Would it be better to increase the tumor label oversample probability (compared to adjacent structures) in order to improve its segmentation?
 
 To answer this question, we tested the following oversampling strategies:
 \begin{itemize}
-    \item Default: Tumor label oversampling probability is effectively 12.5\%. Due to the batch 2, the foreground oversampling probability is effectively 50\% instead of 33\%. There are 4 labels, hence each one have the same probability of 12.5\%.
+    \item Default: Tumor label oversampling probability is effectively 12.5\%. Due to the batch 2, the foreground oversampling probability is effectively 50\% instead of 33\%. There are 4 labels, hence each one has the same probability of 12.5\%.
     \item 3x: Tumor label oversampling probability 50\% in the forced foreground patches, thus effectively 25\% of the total patches.
     \item 5x: Tumor label oversampling probability 62.5\% in the forced foreground patches, thus effectively 31.25\% of the total patches.
 \end{itemize}
@@ -602,9 +602,9 @@ All the ensembles were built averaging the probabilities and using the best chec
     \item \textbf{A heterogeneous ensemble of eight folds}, combining the four folds of the median spacing with default augmentation and polynomial decay with the four folds of the isotropic spacing with DA5 and warmup.
 \end{enumerate}
 
-It is worth noting that actually, the two folds experimens where not intentional to answer an specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles in order to see whether the benefit of adding more members keeps growing or not.
+It is worth noting that actually, the two folds experiments were not intentional to answer a specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles in order to see whether the benefit of adding more members keeps growing or not.
 
-Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not found models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even if both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
+Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not find models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even if both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
 
 \begin{figure}[!htb]
 \centering
@@ -665,24 +665,24 @@ Note that our heterogeneous ensemble probes the mix of experts idea along a diff
 \node[nbox, minimum width=1.7cm] at (10.90,-6.17) {final\\prediction};
 
 \end{tikzpicture}
-\caption{Ilustration of the different ensembles strategies, we used a) and c).\\ Although using b) would have been ideal, we did not have such models. It is still ilustrated as it was the reference used for our case}
+\caption{Illustration of the different ensembles strategies, we used a) and c).\\ Although using b) would have been ideal, we did not have such models. It is still illustrated as it was the reference used for our case}
 \label{fig:ensembles}
 \end{figure}
 
-Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakeage, as part of the models that creates the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
+Finally, an important methodological note. These ensembles are not evaluated like an average model. In a cross-fold ensemble every case of the training set was part of the training data of at least one member, so any computing metric on the validation folds does not make sense (data leakage, as part of the models that create the ensemble were trained on that data). For this reason all the ensembles were evaluated exclusively on the held-out test set, unlike the individual models or averaged cross-validation results, for which we can also report unbiased validation results.
 \subsection{Test Time Augmentation}
-Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that does not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
+Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that do not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
 
-In our case, in order to test wether using test time augmentation was actually beneficial, we tested the following configurations:
+In our case, in order to test whether using test time augmentation was actually beneficial, we tested the following configurations:
 \begin{enumerate}
     \item Baseline, inference without any test time augmentation.
     \item Basic Test Time Augmentation: We just use mirroring augmentation (all axis or just in-plane axis depending on the isotropic or anisotropic nature of the dataset as we did in the data augmentation), then we average the results of the different orientations.
 \end{enumerate}
 \subsection{Selection of configuration depending on the data}
 \subsubsection{Background}
-While analyzing the dataset case by case in order to try to answer for a theoretical stand point which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while other that were clearly anisotropic.
+While analyzing the dataset case by case in order to try to answer from a theoretical standpoint which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while others were clearly anisotropic.
 
-Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an isotropic volume lead to catastrophic results.
+Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an anisotropic volume leads to catastrophic results.
 
 Figure~\ref{fig:anisotropy_hist} shows this distribution, and it makes the origin of the problem visible: the dataset is not a homogeneous population but a mixture of several acquisition protocols.
 
