@@ -586,3 +586,21 @@ footnote nested inside a tabular that all three passes had masked out.
 
 Verified: latexmk exit 0, 0 LaTeX errors; all citation/label/math/environment token counts
 identical to `main`. See `merge-comparison.md`.
+
+## Idiom and register review (proposals only)
+
+`proofread/idiom-register-review.md`. Re-scoped Pass 3 after feedback that it had
+over-indexed on sentence length: the real problem is phrase-level Spanish structure and
+register, not sentence architecture.
+
+Part A: ~120 mechanical find-and-replace items (specially x12, actually x28, in order to
+x28, proper/properly x20, divided in, pooled from, derivable, concrete...).
+Part B: 26 sentence rewrites that read as translated Spanish.
+Part C: register - second person x11, first-person 'I' in a 'we' thesis x8,
+conversational intensifiers (~40), contractions x9.
+Part D: 7 sentences whose intended meaning I could not reconstruct - no rewrite proposed.
+
+Coverage is stated explicitly in that document: Introduction and Conclusions were read
+sentence by sentence, Methodology/Experimental-Framework/Background-Literature partly,
+and Results/Analysis/State-of-the-Art were machine-scanned only, so Part B is
+under-populated for those three.

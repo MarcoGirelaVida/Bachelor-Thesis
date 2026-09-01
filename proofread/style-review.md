@@ -1,5 +1,11 @@
 # Pass 3 — stylistic review (proposals only; nothing applied)
 
+> **Superseded in emphasis.** This document reads "stylistic" as *sentence length*, which turned
+> out to be the least important axis: the thesis sits at a mean of 21.8 words, normal for academic
+> prose. The unidiomatic, convoluted and informal prose — Spanish phrase structure, second-person
+> address, conversational register — is in **`idiom-register-review.md`**, which is the one to
+> work from. §1.3's 88 split proposals below remain valid but are the *lowest* priority.
+
 No file was edited in this pass. Each item is numbered so you can accept or reject it
 individually.
 
