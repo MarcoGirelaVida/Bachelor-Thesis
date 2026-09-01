@@ -1,7 +1,16 @@
 # Idiom and register review — unidiomatic, convoluted and informal prose
 
-**Nothing in this document has been applied.** Every item is a proposal; accept or reject
-individually.
+> ## Status: Part A and part of Part D are now **APPLIED**
+>
+> On instruction: **Part A applied** (106 changes), **Parts B and C deliberately NOT applied**,
+> **Part D** — 3 of 7 applied, 3 need your answer, 1 was a false alarm. See §"What was applied"
+> at the foot of this document. Parts B and C below remain live proposals.
+>
+> **One correction to my own table: A2 (`actually`) was badly over-counted.** I claimed 28
+> instances of the calque. Checking each in context, only **4** are the Spanish filler; the other
+> 27 are legitimate contrastive English (`a more anisotropic nature than it actually has`,
+> `What nn-U-Net actually is`). I fixed the 4 and left the 27. The pattern count was not the
+> error count — my fault for reporting it as one.
 
 This replaces the emphasis of `style-review.md`. That pass read "stylistic" as *sentence length*
 and treated idiom as a short calque list. Length turned out to be the least of it: the thesis
@@ -337,3 +346,57 @@ sense (`actually`, `specially`, `proper`, `concrete`) and has to re-parse.
 **Suggested order of work:** Part A (mechanical, ~120 instances, an afternoon) → Part D (7
 questions to yourself, fast) → Part C (register, ~40 instances) → Part B (26 rewrites) →
 `style-review.md` §1.3 (the 88 splits) last, since it matters least.
+
+---
+
+# What was applied (and what was not)
+
+## Applied — 106 changes, compile-verified (0 LaTeX errors)
+
+| item | applied | note |
+|---|---:|---|
+| A1 `specially` → `especially` | 12 | all 12 were the calque; a 13th is inside a `%` comment and was skipped |
+| A2 `actually` | **4 of 31** | see the correction above — 27 are legitimate English |
+| A3 `in order to` → `to` | 27 | includes the garbled `So the in order to have` → `So, to have` |
+| A4 `proper`/`properly` | 14 of 20 | kept the 6 real English collocations: `properly judge`, `properly configured`, `configured properly`, `merged properly`, `behave properly`, and `''proper''` in scare quotes |
+| A5 `divided/split in` → `into` | 4 | incl. one found by reading State-of-the-Art |
+| A6 `pooled from` → `sampled from` | 3 | |
+| A7–A8 `concrete`/`concretely` → `specific`/`specifically` | 6 | |
+| A9–A30 one-answer fixes | 32 | `derivable`→`differentiable`, `without knowing nothing`→`anything`, `contradictory with`→`at odds with`, `much powerful`→`much more powerful`, `return of the investment`→`on investment`, `all axis`→`axes`, `thorough`→`through`, `accounts approximately`→`accounts for`, `is not less`→`no less`, `Physiology wise`→`In physiological terms`, `by a 34 %`→`by 34 %`, `case of use`→`use case`, `10 thousand`→`10,000`, and the rest |
+| **new, from the two reading passes** | 8 | `?.`→`?`; `is a proof that`→`is proof that`; `ie`→`i.e.`; `relevance on`→`relevance to`; `In response to independent dataset option`→`to the independent-dataset option`; `amount of valuable experiments`→`number of`; **`hyperparameters election`→`hyperparameter selection`** (calque of *elección*) |
+
+Part D applied: **D3** `where if a voxel is not one, it is the other`; **D5** deleted the dangling
+`in` before `(according to dice value…)`; **D6** `trained the same model with in four` → `on four`.
+**D7 was a false alarm** — it is a well-formed `\footnote{}`; my sentence extractor had inlined it.
+
+`Titleback.tex` was excluded from the run because you have an uncommitted edit in it. It contains
+one `in order to` ("a required step in order to provide diagnostic conclusions") — yours to apply.
+
+## Not applied, as instructed
+
+All of **Part B** (26 translated-but-grammatical rewrites) and all of **Part C** (register:
+second person ×11, first-person `I` ×8, conversational intensifiers, contractions ×9).
+
+## New findings from the two reading passes — proposals only
+
+**State-of-the-Art §§1–46** (chapter intro and review methodology):
+- `:6` "State of the Art Chapter (**the one you are reading right now**)" — second person (**C**).
+- `:12` "**Just in case the reader came here looking for** the full literature review…" — conversational (**C**).
+- `:44` "because of their relevance, **'up-to-dateness'** and adjacency" — an invented noun in scare quotes; propose "recency" (**B**).
+- `:38` "**Do the third step iteratively.**" — propose "Repeat the previous step iteratively." (**B**)
+- `:6` "how the frontier of the problem **looks like**" — already **B2**.
+
+**Analysis "About the test set dilemma"** (§§295–374):
+- `:308` "**Failing miserably** or slightly on those cases" — propose "Failing badly" (**C**).
+- `:308` "**I analysed** case by case the voxel HU values" / "**I found**" — first person, and Spanish
+  adverbial placement; propose "we analysed the voxel HU values case by case" (**B**+**C**).
+- `:365` "there were some reasons that **made me refrain from** those options" — propose "led us to
+  set those options aside" (**B**+**C**).
+- `:371` "where we validate whether **your** chosen model has actually generalised" — second person (**C**).
+- `:371` "which indeed we can diagnose **like we did before**" — `like` for `as` (**B**).
+- `:371` "a **maybe** more controversial statement" — propose "a more controversial claim" (**C**).
+- `:367` **NEW, unclear — added as D8:** "Note that they are mutually exclusive **as long as** for us,
+  a model that performs well in scans produced by any machine is worse than one that performs
+  flawlessly in our machine but horribly in any other." `as long as` reads as a condition, but the
+  clause states a reason — did you mean **"in that"** / **"since"**? Also `in our machine` → `on our
+  scanner`. Not touched.

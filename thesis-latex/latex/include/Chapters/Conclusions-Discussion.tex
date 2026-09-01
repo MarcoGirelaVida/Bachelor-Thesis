@@ -1,9 +1,9 @@
 \chapter{Conclusion \& Future Work}
 \section{Summary of Contributions}
 \label{sec:summary_contributions}
-We can divide our contributions in two ways, \textit{quantitative} and \textit{epistemic}:
+We can divide our contributions into two kinds, \textit{quantitative} and \textit{epistemic}:
 \subsection{Quantitative Contributions}
-These refer to contributions that can be associated to a metric, independently of the way we achieve those improvements. We can summarise our work in two:
+These refer to contributions that can be associated with a metric, independently of the way we achieve those improvements. We can summarise our work in two:
 \subsubsection{Improvements in the Segmentation Results}
 We achieved state-of-the-art results and improved both against the nn-U-Net baseline and Alvaro's previous work.
 
@@ -15,14 +15,14 @@ We also achieved improvements in the remaining labels, although Alvaro's results
 
 These Dice results might seem mediocre (usually our intuition considers ''good'' results values above $0.8$ or $0.9$) but that is actually not true due to multiple reasons:
 \begin{enumerate}
-    \item The DICE metric does not behave like more familiar metrics (e.g precision). DICE is very demanding, it regards slightly the right voxels and penalises heavily the errors, specifically in small structures. Note that, while this is precisely the behaviour we are searching for, this can lead to cases where a segmentation with most of the voxels properly segmented but a tiny tumour slightly oversegmented can lead to catastrophic results near 0.
+    \item The DICE metric does not behave like more familiar metrics (e.g precision). DICE is very demanding, it regards slightly the right voxels and penalises heavily the errors, specifically in small structures. Note that, while this is precisely the behaviour we are searching for, this can lead to cases where a segmentation with most of the voxels correctly segmented but a tiny tumour slightly oversegmented can lead to catastrophic results near 0.
     \item As we saw in Section~\ref{ssec:sota_readers}, tumour boundaries are extremely ambiguous and even expert radiologists differ significantly from each other: the PANTHER challenge report measured a mean inter-radiologist tumour Dice of $0.699$ \cite{betancourttarifaPANTHERChallengeReport2026}. If we take that value as the ''maximum learnable'' (as higher values would mean fitting into one dataset or radiologist style), then we have achieved almost the best possible result.
     \item Another consequence of this tendency of DICE for lower results is that averages are quite biased by these extreme values; if we look at the median value we got a result of $0.722$, much more representative.
     \item This ''upper bound'' theory is backed by the top performers on the Medical Segmentation Decathlon's pancreas task (Task~07, CT), whose live leaderboard ranks entries by \emph{tumour} Dice: the top three reach $0.67$, $0.62$ and $0.54$, with nn-U-Net's own baseline entry \cite{isenseeNnUNetSelfconfiguringMethod2021} at $0.53$, eighth of the tracked submissions. On the MRI side, the strongest published result on this exact structure, the PANTHER challenge winner, reaches a tumour Dice of $0.727$ \cite{durugolMultiStageFineTuningEnsembling2025} (although the result is less comparable for being a different modality). Seeing values above this range is an anomaly, and indeed, a reason to suspect.
 \end{enumerate}
 
 \subsubsection{Results in the Uncertainty Quantification}
-In the case of the Uncertainty Quantification part, we also achieved very good results, at least for our expected case of use.
+In the case of the Uncertainty Quantification part, we also achieved very good results, at least for our expected use case.
 
 We found signals that accurately associate the observed uncertainty with the probability of a given voxel being wrong.
 
@@ -31,7 +31,7 @@ We achieved a held-out error-detection AUROC of $0.946$ (up to $0.974$ when the 
 This way a radiologist can allocate minimal effort into fixing an already fast segmentation, thus making the segmentation pipeline extremely efficient.
 
 \subsection{Epistemic Contributions}
-These refer to new knowledge produced, regardless of whether it improves the results or not; its value lies in how useful it might be for future researchers in the field (helping them discard certain research lines, form more informed hypotheses...). Our main contributions in this regard are mostly, though expectedly, negative contributions, that is ''things that do not work'' rather than things that work:
+These refer to new knowledge produced, regardless of whether it improves the results; its value lies in how useful it might be for future researchers in the field (helping them discard certain research lines, form more informed hypotheses...). Our main contributions in this regard are mostly, though expectedly, negative contributions, that is ''things that do not work'' rather than things that work:
 \begin{enumerate}
     \item Cropping the field of view of CT scans does improve the training results (plus, the original proposed cropping strategy).
     \item Using the Residual Encoder Architecture improves the result.
@@ -45,7 +45,7 @@ These refer to new knowledge produced, regardless of whether it improves the res
     \item Increasing the tumour-centered-patches rate while training does not significantly improve tumour results.
     \item Applying largest-connected-component postprocessing does improve the results, but those improvements are reduced once we combine it with ensembling.
     \item Re-routing to an anisotropic-trained model the volumes considered anisotropic (according to an arbitrarily settled threshold) and using an isotropic-trained model for the rest does not improve the results.
-    \item Using the last trained checkpoint instead of the best checkpoint in (according to dice value in evaluation) does not improve the results.
+    \item Using the last trained checkpoint instead of the best checkpoint (according to dice value in evaluation) does not improve the results.
 \end{enumerate}
 
 In the case of the uncertainty quantification part, the main epistemic findings are:
@@ -54,14 +54,14 @@ In the case of the uncertainty quantification part, the main epistemic findings 
     \item The intra-ensemble's consensus is roughly as good as the geometric perturbations consensus as error detector. Using both does not produce better results.
     \item Inter-ensemble's consensus (ensembles of differently-configured models, median- vs.\ isotropic-spacing in our case) is the worst-among-the-best predictor, but the predictions overlap less with inter-ensemble results than geometric perturbations do, so combining both inter and intra predictions is positive.
     \item In practice, combining all the ''proper'' uncertainty predictors produces marginally better results than just using the best one, so using just the best one is an easier option without any significant drawbacks.
-    \item Splitting the uncertainty channels does not provide better results. The uncertainty is closely related between labels (specially tumour and pancreas, where if a voxel is not one is the other) so separate channels do not carry separate information.
+    \item Splitting the uncertainty channels does not provide better results. The uncertainty is closely related between labels (especially tumour and pancreas, where if a voxel is not one, it is the other) so separate channels do not carry separate information.
 \end{enumerate}
 
 \section{Objectives Completion}
-Going back to the objectives established initially in the introduction we can reflect on whether we achieved them or not:
+Going back to the objectives established initially in the introduction we can reflect on whether we achieved them:
 \begin{enumerate}
     \item OB1: \textit{Obtain a segmentation pipeline that improves the results obtained by \textcite{lopezAnalisisAvanzadoImagenes} \[\dots\] The most critical goal would be to reach a mean DICE score of at least 0.7 in the tumour label to be able to consider the model potentially useful in clinical practice.}: 90\% (100\% if we judge by what I actually meant by $0.7$): Although we did not reach the desired $0.7$, during the development of this thesis, we learnt that, in terms of tumour segmentation in CT scans a dice of $0.7$ is, in practice, what we perceive with values above $0.9$ in other metrics and tasks. (See Section~\ref{sec:summary_contributions} for a more detailed explanation). 
-    \item OB2: \textit{Integrate human-in-the-loop technique to improve the knowledge transfer between radiologist and machine. A reasonable goal would be that the presence of the expert should improve the baseline results by at least 10\% in terms of average DICE score while significantly reducing their workload (ideally below 20\% of the time they would normally take).}: 100\%. Although not precisely a human-in-the-loop technique, our uncertainty quantification leaves the radiologist with a subset of 5\% of the voxels which, upon correction, increase the DICE by a 34\%, way above the expected 10\%. Although the time distribution by voxel is not proportional and therefore we can not ensure whether the time goal was achieved; it is intuitive to think that it is unlikely that fixing that 5\% of the voxels takes more than 20\% of the usual time.
+    \item OB2: \textit{Integrate human-in-the-loop technique to improve the knowledge transfer between radiologist and machine. A reasonable goal would be that the presence of the expert should improve the baseline results by at least 10\% in terms of average DICE score while significantly reducing their workload (ideally below 20\% of the time they would normally take).}: 100\%. Although not precisely a human-in-the-loop technique, our uncertainty quantification leaves the radiologist with a subset of 5\% of the voxels which, upon correction, increase the DICE by 34\%, way above the expected 10\%. Although the time distribution by voxel is not proportional and therefore we can not ensure whether the time goal was achieved; it is intuitive to think that it is unlikely that fixing that 5\% of the voxels takes more than 20\% of the usual time.
 \end{enumerate}
 \section{Lines of Future Work}
 Some of the most interesting future lines of work we thought about at the end of the experimentation phase:
@@ -70,7 +70,7 @@ Some of the most interesting future lines of work we thought about at the end of
 
 As we saw, there are very ambiguous areas of the borders that are open to interpretation of the professionals and lead to the low inter-radiologist agreement.
 
-We hypothesise that those points are also very likely the ones identified by our uncertainty quantification. If that happens to be true, we could use them to ask the radiologist to quickly resolve those ''conflictive boundaries'' before the final segmentation in order to get a result closer to what the radiologist expected and hopefully minimise or even remove the need of posterior corrections.
+We hypothesise that those points are also very likely the ones identified by our uncertainty quantification. If that happens to be true, we could use them to ask the radiologist to quickly resolve those ''conflictive boundaries'' before the final segmentation to get a result closer to what the radiologist expected and hopefully minimise or even remove the need for subsequent corrections.
 
 The pipeline would be as follows:
 \begin{itemize}
@@ -85,29 +85,29 @@ The pipeline would be as follows:
 The main challenge of this line is the selection of the minimal subset of slices.
 \begin{enumerate}
     \item If the subset ends up being bigger than the 5\% of the most uncertain voxels, doing this intermediate step just increases radiologist's work.
-    \item Finding a proper selection criterion is not as easy as it might seem. Yes, the slices with more entropy carry more information, but probably so does the slice immediately above and below it and if we choose one of them, the other two lose most of their value
+    \item Finding a suitable selection criterion is not as easy as it might seem. Yes, the slices with more entropy carry more information, but probably so does the slice immediately above and below it and if we choose one of them, the other two lose most of their value
 \end{enumerate}
 
 \paragraph{Using interpretability techniques to understand decoder learned representation --- Speculative}
 
-This line is more speculative but still pretty interesting of exploring. We propose the possibility of using techniques in order to try to understand how the network sees the images and what patterns it searches for. Some examples of this are:
+This line is more speculative but still pretty interesting of exploring. We propose using techniques to try to understand how the network sees the images and what patterns it searches for. Some examples of this are:
 \begin{enumerate}
     \item Artificially activating and deactivating specific neurons or groups of neurons at different stages of the encoder to see how that influences the output.
     \item Finding relationships between specific groups of tumour cases (for example whether the tumour is on the tail, or head of the pancreas) and finding patterns in the neuron activations associated with each group.
     \item Somehow adapting gradient based techniques like GradCam for segmentation and see which areas of the image influence certain segmentation decisions.
 \end{enumerate}
 
-This line does not search for a specific goal or metric improvement. It is technically very challenging and our intuition tells us that it will likely have unsatisfactory results. But there is a small chance of finding something interesting (e.g An ideal finding would be something like ''the network tends to have X common behaviour specifically in the cases where it fails the most'') that might help to make more informed training adaptations in order to get better segmentation results.
+This line does not search for a specific goal or metric improvement. It is technically very challenging and our intuition tells us that it will likely have unsatisfactory results. But there is a small chance of finding something interesting (e.g An ideal finding would be something like ''the network tends to have X common behaviour specifically in the cases where it fails the most'') that might help make more informed training adaptations to get better segmentation results.
 
 \paragraph{Integration into the Radiologist Workspace --- Software Development}
-From a more pragmatic point of view, if radiologists agreed to use the achieved pipeline, it would require to integrate it into the software they currently use to manually segment their volume. In the case of the Hospital Clinico San Cecilio: \textit{Philips Advanced Visualization Workspace}. 
+From a more pragmatic point of view, if radiologists agreed to use the achieved pipeline, it would require integrating it into the software they currently use to manually segment their volume. In the case of the Hospital Clinico San Cecilio: \textit{Philips Advanced Visualization Workspace}. 
 
 A less desirable alternative in this regard would be manually developing an intuitive visual interface either through a web app or local application that they could use on top of their usual software.
 
 \paragraph{Improvements on the current work}
-Along with those broader and less related lines, there are plenty of interesting experiments and approaches that can still be done in order to improve the segmentation and uncertainty quantification results:
+Along with those broader and less related lines, there are plenty of interesting experiments and approaches that can still be done to improve the segmentation and uncertainty quantification results:
 \begin{enumerate}
-    \item Creating a more informed stratification strategy: We observed that radiologist-annotated difficulty was imprecise and most of the cases landed in the ''medium'' value, while only four were ''difficult''. Having a proper stratification can lead to much powerful and balanced ensembles. We propose finding a new way to quantify difficulty (linear combination of factors like tumour volume, isoattenuation, pancreas-to-tumour ratio...) in continuous metrics in order to create a much better informed stratification.
+    \item Creating a more informed stratification strategy: We observed that radiologist-annotated difficulty was imprecise and most of the cases landed in the ''medium'' value, while only four were ''difficult''. Having a well-designed stratification can lead to much more powerful and balanced ensembles. We propose finding a new way to quantify difficulty (linear combination of factors like tumour volume, isoattenuation, pancreas-to-tumour ratio...) in continuous metrics to create a much better informed stratification.
     \item Training in two stages: anatomical understanding and tumour polishing. Focusing on the tumour during all the training can lead to a suboptimal understanding of the overall anatomy, which probably explains the lower results when using tumour-focused loss functions or increased sampling of tumour-center-patches. Nevertheless, applying those tumour-focused techniques (loss functions, increased contrast, increased sampling...) after the network has already learned the other labels might improve the segmentation results.
-    \item Using a (partially) distance based (like HD95) loss-function. This would be pretty interesting, specially in combination with a volumetric loss function (like dice), as both are also the target metrics. Nevertheless, this is technically very challenging. We would need it to be derivable, have smooth gradients... which is contradictory with the nature of distance metrics, where a minor false positive island far away from the ground truth can spike the loss function.
+    \item Using a (partially) distance based (like HD95) loss-function. This would be pretty interesting, especially in combination with a volumetric loss function (like dice), as both are also the target metrics. Nevertheless, this is technically very challenging. We would need it to be differentiable, have smooth gradients... which is at odds with the nature of distance metrics, where a minor false positive island far away from the ground truth can spike the loss function.
 \end{enumerate}

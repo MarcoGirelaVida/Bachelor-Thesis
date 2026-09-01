@@ -13,16 +13,16 @@
 % ─────────────────────────────────────────────────────────────────────────────
 \section{Data Augmentation Variants}
 \label{sec:meth_aug}
-In order to answer which data augmentation pipeline is more beneficial. We tested the following suites:
+To answer which data augmentation pipeline is more beneficial. We tested the following suites:
 \subsection{Default nn-unet suite for 3D Isotropic Data}
 One dataset is considered isotropic if the obtained patch length of the not in-plane axis (usually Z axis) is less than three times smaller than the in-plane largest patch length.
 
 The following transformations are applied consecutively \cite{isenseeNnUNetSelfconfiguringMethod2021}:
 \begin{enumerate}
-    \item Rotation: The rotation applies with a probability of 0.2 ($X \sim \text{Bernoulli}(0.2)$). If the rotation applies, then the angle of rotation is pooled from three uniform distributions ranging from -30 to 30 ($X \sim \mathcal{U}(-30, 30)$)
-    \item Scaling: Applies with probability of 0.2. The scaling factor comes from a uniform distribution ranging from 0.7 to 1.4. (Greater than one means zoom in and less than one is zoom out). Actually, rotation and scaling, if both are triggered, are applied at the same time.
+    \item Rotation: The rotation applies with a probability of 0.2 ($X \sim \text{Bernoulli}(0.2)$). If the rotation applies, then the angle of rotation is sampled from three uniform distributions ranging from -30 to 30 ($X \sim \mathcal{U}(-30, 30)$)
+    \item Scaling: Applies with probability of 0.2. The scaling factor comes from a uniform distribution ranging from 0.7 to 1.4. (Greater than one means zoom in and less than one is zoom out). In fact, rotation and scaling, if both are triggered, are applied at the same time.
     \item Gaussian noise: Applied with probability of 0.15. We add to each voxel HU value a value sampled from a gaussian distribution whose variance is at the same time sampled from a uniform distribution ranging from 0 to 0.1.
-    \item Gaussian Blur: Probability of 0.1. Note that actually the probability is 0.2 and 0.5 by modality, but given that CT scans (our case) only have one modality, the triggering probability is just 0.1. Once triggered, the image is convolved with a gaussian kernel whose sigma is pooled from a uniform distribution ranging from 0.5 to 1.5.
+    \item Gaussian Blur: Probability of 0.1. Note that the probability is 0.2 and 0.5 by modality, but given that CT scans (our case) only have one modality, the triggering probability is just 0.1. Once triggered, the image is convolved with a gaussian kernel whose sigma is sampled from a uniform distribution ranging from 0.5 to 1.5.
     \item Brightness: Probability of 0.15. If triggered, the voxels HU values are multiplied by a value sampled from a uniform distribution ranging from 0.7 and 1.3.
     \item Contrast: Probability of 0.15. Same as brightness, but after the multiplication the resulting voxels are clipped to the original image intensity range.
     \item Low resolution: Probability of 0.125 (is actually 0.25 per sample and 0.5 by modality but we only have one modality). When triggered, the image is downsampled by a random factor ranging from 1 to 2 (uniform distribution) 
@@ -64,10 +64,10 @@ One of the technical differences between MRI images and CT scans is that, in MRI
 \subsubsection{Motivation, Hypothesis}
 The reasons that motivate this cropping are the following:
 \begin{enumerate}
-    \item The sliding window inference does not distinguish between air patches and tissue patches. Even though it forces a portion of foreground patches, the rest of the patches are sampled randomly. Therefore, having more airspace increase the probability of pooling mostly air patches, which does not contribute to the anatomical learning and consume training time.
+    \item The sliding window inference does not distinguish between air patches and tissue patches. Even though it forces a portion of foreground patches, the rest of the patches are sampled randomly. Therefore, having more airspace increase the probability of sampling mostly air patches, which does not contribute to the anatomical learning and consume training time.
     
     Making the network see empty patches can be useful to make it understand how to react to air. Nevertheless, cropping to the bounding box of the relevant tissue would not remove all the air voxels and therefore the network would still see some air-dominated patches from which to learn.
-    \item There is an asymmetry in the location of this airspace. Due to the nature of abdominal CT scans, the Z axis is cropped before being able to see any airspace (it is only above the head and below the feet). But in the X and Y axis the volume is surrounded by air. This asymmetry can lead to a bias in the heuristic rules of nn-Unet.
+    \item There is an asymmetry in the location of this airspace. Due to the nature of abdominal CT scans, the Z axis is cropped before being able to see any airspace (it is only above the head and below the feet). But in the X and Y axes the volume is surrounded by air. This asymmetry can lead to a bias in the heuristic rules of nn-Unet.
     
     First, by making it think that the volume has a more anisotropic nature than it actually has, making it take suboptimal decisions regarding the patch size, spacing and network architecture.
 
@@ -75,7 +75,7 @@ The reasons that motivate this cropping are the following:
 \end{enumerate}
 \subsubsection{Experiment Proposal}
 \paragraph{Proposed Cropping}
-In order to fix this, we propose a method to crop the volumes to the bounding box of the relevant tissue without any prior knowledge about the volume. The method is as follows:
+To fix this, we propose a method to crop the volumes to the bounding box of the relevant tissue without any prior knowledge about the volume. The method is as follows:
 \begin{itemize}
     \item Flag the voxels that are below certain threshold and create a binary mask with them.
     \item Apply a largest connected component analysis to the binary mask and keep only the largest component. This way we can remove airspace or low-density liquids or tissue that might be inside the body (cysts, certain types of tumour, lungs, etc.)
@@ -86,11 +86,11 @@ You may think this can be a dangerous procedure: choosing a threshold that is to
 \paragraph{Labels-Based Cropping Experiment}
 We also wanted to test whether an even more aggressive cropping, removing also real tissue intentionally just to keep only the anatomically relevant tissue would be beneficial.
 
-In order to do it, we propose to crop the volumes to the bounding box of the labels with a margin of 30 voxels. This way we ensure that we keep all the relevant tissue and some context around it.
+To do it, we propose to crop the volumes to the bounding box of the labels with a margin of 30 voxels. This way we ensure that we keep all the relevant tissue and some context around it.
 
 This is not a methodologically sound approach, as \textit{we are doing an indirect data leakage} from the labels to the input, but we conceived it as an upper bound of how much performance we could gain at most doing a more aggressive cropping. If the results were significantly better, we could think about a more sophisticated cropping method that would not require the labels to crop the volumes.
 
-In order to test this hypothesis, we trained the same model with in four cropped versions of the dataset.
+To test this hypothesis, we trained the same model on four cropped versions of the dataset.
 \begin{itemize}
     \item No cropping, the original dataset.
     \item Cropping with a threshold of -500 HU.
@@ -134,9 +134,9 @@ DS003 (Label crop)      & 100x168x227 &  3.9 & $6.8\times$                      
 \subsubsection{Background and Motivation}
 What makes a dataset anisotropic or isotropic in practice is not so much the spacing or size of the volume, but rather whether the network sees, approximately, the same amount of anatomical context in each axis. If a patch has the same size in each axis, but the spacing is too different, the network will see a disproportionately amount of broad context in one axis and a lot of narrow context in the others.
 
-Ideally a dataset would have equal spacing in all axis and we would take patches with the same size in each axis. In practice, at least abdominal CT scans tend to have a coarse spacing in the Z axis and a fine spacing in the X and Y axis, which lead to multiple problems:
+Ideally a dataset would have equal spacing in all axes and we would take patches with the same size in each axis. In practice, at least abdominal CT scans tend to have a coarse spacing in the Z axis and a fine spacing in the X and Y axes, which lead to multiple problems:
 \begin{enumerate}
-    \item If we use 3D convolutions directly thorough all the encoder stages, the anisotropic nature of the volumes makes the network see a different context in each axis. This lead to a corrupted features extraction, combining information from different anatomical context.
+    \item If we use 3D convolutions directly through all the encoder stages, the anisotropic nature of the volumes makes the network see a different context in each axis. This lead to a corrupted features extraction, combining information from different anatomical context.
     \item If the smallest axis is too small, the pooling operations of each encoder stage can end up with a feature map that is too small in that axis or even disappear.
     \item If we decide to use 2D convolutions, we are not using the full 3D context of the volumes, which can be detrimental for the segmentation of certain structures. Nevertheless, it is worth noting, that in extremely anisotropic volumes, the 3D context is so small that investing those computational resources in a broader 2D context can be more beneficial. For example, in heart segmentation \cite{isenseeNnUNetSelfconfiguringMethod2021}.
     \item If we decide to resample the volumes to simulate an isotropic nature, we are introducing interpolation artifacts. In highly anisotropic volumes where there is a big distance between slices, or in cases where the Z intensities evolve too fast or not linearly, this information will be mostly fake and can be detrimental for the segmentation.
@@ -160,7 +160,7 @@ Another relevant factor that motivates this experiment is that the pretrained we
 \subsubsection{Experiment}
 There is no rule a priori to know which approach is better, it depends on how smoothly the real tissue evolves, how much information are we trying to recover, in case of the tissue evolving smoothly, which interpolation method is more accurate etc. Answering those questions require a deep understanding of the anatomy and the physics of the CT scanner, and even in those cases probably the answer wouldn't be satisfactory. Therefore, the easier approach is to test empirically which techniques works better for our specific case.
 
-In order to do it, we trained the same model with the following settings:
+To do it, we trained the same model with the following settings:
 \begin{enumerate}
     \item Force the resample the volumes to a spacing of $1.0 \times 1.0 \times 1.0$ mm and let nn-unet decide the patch size. Letting nn-unet is better than forcing an equal size because it also takes into account the whole volume size (and therefore how much context are we covering), V-RAM capacity, batch size etc.
     \item Use the median spacing of the dataset and let nn-unet decide the patch size.
@@ -194,13 +194,13 @@ Additionally, we also tested the effect of using isotropic and anisotropic spaci
 \subsubsection{Background}
 % Explain ResEncUNetL vs default nnUNetPlans.
 
-Every architecture discussed in this section descends from the same one: the U-Net of \textcite{ronnebergerUNetConvolutionalNetworks2015}, an encoder--decoder with skip connections between the two paths, which remains the backbone of essentially all competitive medical segmentation pipelines a decade later. Nn-unet proved that the architecture is a secondary factor compared to a proper overall configuration --- its own network is that original U-Net, changed only in the ways its configuration rules dictate. Nevertheless, over years some architectures have been proven to be better than others independently of the configuration, amount of data and other factors.
+Every architecture discussed in this section descends from the same one: the U-Net of \textcite{ronnebergerUNetConvolutionalNetworks2015}, an encoder--decoder with skip connections between the two paths, which remains the backbone of essentially all competitive medical segmentation pipelines a decade later. Nn-unet proved that the architecture is a secondary factor compared to a well-chosen overall configuration --- its own network is that original U-Net, changed only in the ways its configuration rules dictate. Nevertheless, over years some architectures have been proven to be better than others independently of the configuration, amount of data and other factors.
 
 The current state-of-the-art architecture for pancreatic cancer segmentation is the \emph{Residual Encoder U-Net Large} (\texttt{nnUNetResEncUNetLPlans}), a larger architecture with residual connections in the encoder introduced by \textcite{isenseeAttemptBeating3D2019a}, tested extensively by \textcite{isenseeNnUNetRevisitedCall2024} and adopted by the winning solution of the PANTHER challenge.
 
 The performance is not extraordinary better than the default nn-unet architecture, but it is consistently better in almost all datasets making use of the same or even less computational resources.
 
-There are plenty of other architectures, specially attention based. Some of them with pretty good results. In some cases, for certain datasets. even better than ResEncUNetL, but requiring substantially more computational resources while providing only marginally (if any) better results. Therefore, we decided to use ResEncUNetL as the architecture for our experiments.
+There are plenty of other architectures, especially attention based. Some of them with pretty good results. In some cases, for certain datasets. even better than ResEncUNetL, but requiring substantially more computational resources while providing only marginally (if any) better results. Therefore, we decided to use ResEncUNetL as the architecture for our experiments.
 
 In the following Table~\ref{tab:architecture_benchmark} you can see the full comparison of the architectures tested by \textcite{isenseeNnUNetRevisitedCall2024} with multiple datasets and ensuring equal conditions. As you can see, no architecture provides significant differences if configured properly, MedNeXt architectures sometimes perform slightly better by using between 2x or 4x more training time than Residual Encoder, and Residual encoder configurations beat the plain architecture in all datasets.
 
@@ -260,7 +260,7 @@ The goal of this project is still maximising the performance of the segmentation
 
 We could compile a dataset with all the pancreatic cancer cases we can find in the literature, but it would be a very time consuming task both in human and computational terms.
 
-Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding proper pretrained weights is quite difficult, as the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
+Using pretrained weights is the best option when available. We save ourselves the time and resources of the pretraining stage. However, usually finding suitable pretrained weights is quite difficult, as the architecture they used to train the model should match ours completely or almost completely both in terms of the number of layers, number of channels in each layer, etc. Otherwise, the weights will not be compatible with our model or will require a lot of fine-tuning to be compatible, which would make the pretrained weights less useful.
 
 Fortunately, thanks to the standardisation provided by nn-unet (as well as the shift from the ''architecture tweaking'' obsession it produced), we found that the open weights provided by \textcite{MICDKFZPanther2026} matched the Residual Encoder architecture we used in our experiments with same stages.
 
@@ -292,7 +292,7 @@ Note that no stage before ours annotates veins or arteries, so those two classes
 \end{table}
 
 \subsubsection{Experiment}
-In order to test the benefits of using pretrained weights, we trained the same model with the following configurations:
+To test the benefits of using pretrained weights, we trained the same model with the following configurations:
 \begin{enumerate}
     \item Randomly initialised weights.
     \item Pretrained weights from \textcite{MICDKFZPanther2026}. 
@@ -319,13 +319,13 @@ Nevertheless, when using pretrained weights, using aggressive first steps can er
 
 \subsubsection{Motivation and Hypothesis}
 
-The problem is specially problematic for our specific case because of two reasons:
+The problem is especially problematic for our specific case because of two reasons:
 \begin{enumerate}
     \item The pretrained weights did not know how to segment veins and arteries, as they do not appear in the previous pretraining stages. This will generate big gradients that are magnified if using a big learning rate. This noisy gradients of the first iterations could end up erasing the pretrained features. On top of that, if we use momentum, it can amplify even more that noise making the optimiser take it into account during more epochs.
-    \item When using the median spacing, we are using a spacing that is different from the one used during the pretraining (where they used isotropic spacing). This requires the network to ''translate'' that knowledge to a different spacing, which again, at the beginning, can generate big, noisy gradients that can erase the pretrained useful features from the encoder specially.
+    \item When using the median spacing, we are using a spacing that is different from the one used during the pretraining (where they used isotropic spacing). This requires the network to ''translate'' that knowledge to a different spacing, which again, at the beginning, can generate big, noisy gradients that can erase the pretrained useful features from the encoder especially.
 \end{enumerate}
 
-In order to tackle these problems there are mainly two approaches:
+To tackle these problems there are mainly two approaches:
 \begin{enumerate}
     \item Keep the scheduler but reduce the initial learning rate. This will reduce the size of the first steps and therefore the risk of erasing the pretrained features, but it will also reduce the speed of convergence or even make it minimal.
     \item Add a warmup to the scheduler. This will keep the initial learning rate low, but it will increase it linearly during the first epochs until reaching the target learning rate. This way we can keep the convergence speed while reducing the risk of erasing pretrained features.
@@ -427,7 +427,7 @@ The loss that we are optimising is defined as the equally weighted sum of both, 
 
 It is worth noting that some details of this definition are not ''official'' but rather implementation decisions from nn-unet:
 \begin{itemize}
-    \item To compute the Dice term we use all the \textit{batch} voxels instead of the average of the independent patches that create the batch. This is done because this way, if a patch does not contain any foreground voxels, instead of producing a $0/0$ term that does not contribute to the gradient it just contributes to the denominator of the batch. So the in order to have a $0/0$ term, there shouldn't be any foreground voxels of that class in the whole batch, which is impossible because of the patch pooling policy of nn-unet.
+    \item To compute the Dice term we use all the \textit{batch} voxels instead of the average of the independent patches that create the batch. This is done because this way, if a patch does not contain any foreground voxels, instead of producing a $0/0$ term that does not contribute to the gradient it just contributes to the denominator of the batch. So, to have a $0/0$ term, there shouldn't be any foreground voxels of that class in the whole batch, which is impossible because of the patch pooling policy of nn-unet.
     \item Background label is excluded from Dice but not from cross entropy.
     \item $\epsilon = 10^{-5}$ is just a small constant to prevent dividing by zero in case a class is not present in the batch (do not confuse with the \textit{whole foreground} missing in the batch, problem that we solve with the first point).
 \end{itemize}
@@ -439,7 +439,7 @@ This loss function (Cross entropy + Dice) is the main one used in the state of t
 \subsubsection{Motivation and Hypothesis}
 Although this default loss function does take into account the imbalanced nature of medical segmentation problems, and is expected to behave properly, we hypothesised that maybe it would be possible to find a loss function that we could adapt for our specific problem, specifically, there were two problems that motivated this hypothesis:
 \begin{itemize}
-    \item In cross entropy, after the first epochs the network has already learnt the easy part of the problem, so most of the voxels are already classified properly with high confidence. The problem is that they keep contributing to the average gradient, overshadowing this way the more ambiguous and difficult voxels that can be found for example at the boundaries of the tumour.
+    \item In cross entropy, after the first epochs the network has already learnt the easy part of the problem, so most of the voxels are already classified correctly with high confidence. The problem is that they keep contributing to the average gradient, overshadowing this way the more ambiguous and difficult voxels that can be found for example at the boundaries of the tumour.
     \item In Dice, false positives and false negatives are penalised equally. In a default setting that is fine. But we found that in our case, the error was dominated by false positive islands, so maybe we could benefit ourselves with a loss function that penalises them harder than false negatives.
 \end{itemize}
 
@@ -468,7 +468,7 @@ There are mainly two ways to tackle these problems modifying the loss function:
 
 Our hypothesis was that, given that the bottleneck of the whole pipeline is a single small and hard class, a loss that redistributes its attention towards the hard voxels (Top-K) or towards the hard cases and the error type that hurts us most (Focal Tversky) should improve the tumour metrics without harming the remaining classes, which are easy enough to be learnt anyway.
 
-IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives, and how they related to our goal metrics: tumour's Dice and HD$_{95}$. The presence of false positive islands significantly increased border-accuracy metrics like HD$_{95}$ even though the dice was high. Therefore, we decided to use the $\alpha$ term in order to penalise false positives, but only mildly, since the difference was slight and there were still undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
+IMPORTANT: The choice of the Focal Tversky parameters was not arbitrary. We decided it from the per-case analysis of the CE+Dice predictions, specifically we observed the proportion of false positives and false negatives, and how they related to our goal metrics: tumour's Dice and HD$_{95}$. The presence of false positive islands significantly increased border-accuracy metrics like HD$_{95}$ even though the dice was high. Therefore, we decided to use the $\alpha$ term to penalise false positives, but only mildly, since the difference was slight and there were still undersegmented cases. We decided to use $\alpha = 0.6$, $\beta = 0.4$ and $\gamma = 4/3$ (default).
 
 \subsubsection{Experiment}
 The three losses were compared with the same configuration: the best finetuning configuration we had at that point (DS004, isotropic spacing, DA5 augmentation, PolyLR with linear warmup, 250 epochs, $lr = 10^{-3}$), changing only the loss function:
@@ -490,7 +490,7 @@ By default, nn-unet algorithm for patches sampling is as follows:
 
 For the sake of this project there were some concerns with this approach. Proper segmentation of adjacent structures (vessels and pancreas) is important, but our main challenge is to improve the results in the tumour label. Good results in adjacent structures were already obtained both by \textcite{lopezAnalisisAvanzadoImagenes} and in all our experiments. In general, except for specific use cases, the addition of adjacent structures labels is done to speed up the training, making the extraction of anatomical patterns easier for the network (with more labels the gradients reward anatomical understanding rather than just background-foreground identification). But the segmentation of adjacent structures is usually not the main goal.
 
-The problem with this patch pooling strategy is that the tumour labels get sampled with the same probability as the other labels, being, with significant difference, the hardest to segment. This lead to the following question: Would it be better to increase the tumour label oversample probability (compared to adjacent structures) in order to improve its segmentation?
+The problem with this patch pooling strategy is that the tumour labels get sampled with the same probability as the other labels, being, with significant difference, the hardest to segment. This lead to the following question: Would it be better to increase the tumour label oversample probability (compared to adjacent structures) to improve its segmentation?
 
 To answer this question, we tested the following oversampling strategies:
 \begin{itemize}
@@ -518,7 +518,7 @@ And in practice those assumptions are mostly true, but, as everything, they have
     \item The validation set is not perfect. In most cases it is a small subset, sometimes unbalanced (even though we stratify, there are factors that we cannot control).
     \item The validation metrics, at least in our case, are approximated, each iteration computes its metric using two randomly sampled patches, not even a whole volume, an epoch is an average of 250 iterations, which is subject to randomness (easier patches, more already seen ones, more difficult data augmentations...).
 \end{enumerate}
-Therefore, the validation metrics are not a perfect representation of the model performance, and we should not trust blindly the differences between them, specially if they are small and if we are using techniques that modify the random patches sampling or augmentations.
+Therefore, the validation metrics are not a perfect representation of the model performance, and we should not trust blindly the differences between them, especially if they are small and if we are using techniques that modify the random patches sampling or augmentations.
 
 \subsubsection{Hypothesis}
 We hypothesised that, maybe, due to the aforementioned reasons, using the \textit{last} checkpoint instead of the best one could provide better results.
@@ -531,9 +531,9 @@ The reasons behind this hypothesis are the following:
 Therefore, the best checkpoint might be so just because of ''luck'' while the last checkpoint, which have seen more data and have converged more, could have a better understanding even though that is not reflected in the validation metrics.
 
 \subsubsection{Experiment}
-In order to test our hypothesis, we compared the results of the best checkpoint and the last checkpoint in all our experiments.
+To test our hypothesis, we compared the results of the best checkpoint and the last checkpoint in all our experiments.
 
-Note that we did not need any additional training, as every run already saves the last checkpoint as well as the best one.  We just properly run the inference and evaluation for both checkpoints and compared the results.
+Note that we did not need any additional training, as every run already saves the last checkpoint as well as the best one.  We simply run the inference and evaluation for both checkpoints and compared the results.
 
 \subsection{Largest Connected Component}
 The first one, as suggested by \textcite{isenseeNnUNetSelfconfiguringMethod2021}, we empirically tested whether removing all but the largest connected component of different labels or combinations of labels would improve the results.
@@ -568,7 +568,7 @@ The short answer why averaging several models is almost always better than picki
 \begin{enumerate}
     \item Each fold is trained on a different subset of 66 cases, with a different random initialisation and a different stream of augmented patches. The part of the prediction that is driven by the anatomical understanding should be mostly homogeneous between all of them, while the part that is driven by the particularities of each training subset (exposure to artifacts, more difficult boundaries...).
     \item About why using the individual probabilities instead of voting on the final masks. This way we preserve the confidence, if a member is completely sure about a voxel, it contributes much more than one that is uncertain. If we just voted we would lose that information.
-    \item In our particular case there is a more concrete reason. As we mentioned in the loss function section, we saw that much of the degradation in the boundary metrics like HD$_{95}$ comes from false positive islands far away from the real tumour, pancreas, etc. Those kinds of islands are likely to be part of the first discussed type of error: spurious rather than driven by anatomical understanding. so if one memeber invent an island, it will likely not be present in the other members predictions. In practice for our case the ensembling techniques acts as a ''false positive island filter'' just like the largest connected component postprocessing, but more sophisticated, without the risk of removing a real tumour that is disconnected from the pancreas.
+    \item In our particular case there is a more specific reason. As we mentioned in the loss function section, we saw that much of the degradation in the boundary metrics like HD$_{95}$ comes from false positive islands far away from the real tumour, pancreas, etc. Those kinds of islands are likely to be part of the first discussed type of error: spurious rather than driven by anatomical understanding. so if one memeber invent an island, it will likely not be present in the other members predictions. In practice for our case the ensembling techniques acts as a ''false positive island filter'' just like the largest connected component postprocessing, but more sophisticated, without the risk of removing a real tumour that is disconnected from the pancreas.
 \end{enumerate}
 
 It is worth noting that using ensembles increases linearly the inference time (4 ensembles, 4x the inference time), and if we combine that with test time augmentation, it grows even more. In fact the PANTHER winners had to ''sacrifice'' test time augmentation in their final submission because of the challenge's 5 minute inference limit \cite{durugolMultiStageFineTuningEnsembling2025}. So is something worth considering if the inference time is a constraint, although it is always going to be considerably faster than a human expert.
@@ -580,7 +580,7 @@ One interesting upgrade to the average same model folds ensemble is the mix of e
 
 The best successful example of this is the Panther winner: \textcite{durugolMultiStageFineTuningEnsembling2025} (which indeed highlighted this as one of their key contributions). They found an interesting trade-off between two families of metrics: the models trained with the heavily regularising DA5ord0 scheme (nearest neighbour interpolation) obtained by far the best boundary precision, while the models trained with the standard DA5 and DA5Segord0 schemes obtained the best volumetric overlap (Dice and surface Dice) and average boundary results.
 
-In order to get benefits from both of them, they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble, summarised in Figure~\ref{fig:ensembles}, was composed by:
+To get benefits from both of them, they built an \textit{heterogeneous} ensemble composed by the best individual folds of each of their models (according obviously to what each one was good at)  and combined both the boundarie focused and volumetric focused models. The final ensemble, summarised in Figure~\ref{fig:ensembles}, was composed by:
 \begin{itemize}
     \item Three folds of their \textbf{all-rounder} model (1000 epochs), the one with the most balanced overall performance.
     \item Two folds of their \textbf{volume} model.
@@ -588,7 +588,7 @@ In order to get benefits from both of them, they built an \textit{heterogeneous}
 \end{itemize}
 And with this combination they won the challenge, obtaining the best results in both volumetric and boundary metrics.
 
-The underlying idea is that a homogeneous ensemble mostly reduces variance, because all its members share the same systematic biases and averaging cannot remove a bias that everybody has but does not really \textit{combine the knowledge}. A heterogeneous ensemble of complementary specialists solve this and, on top of reducing the variance, combine the knowledge of each model. Specially if one of the types is uncertain in certain areas while the other is not, the average can end up better than any of its members in \textit{both} families of metrics at once.
+The underlying idea is that a homogeneous ensemble mostly reduces variance, because all its members share the same systematic biases and averaging cannot remove a bias that everybody has but does not really \textit{combine the knowledge}. A heterogeneous ensemble of complementary specialists solve this and, on top of reducing the variance, combine the knowledge of each model. Especially if one of the types is uncertain in certain areas while the other is not, the average can end up better than any of its members in \textit{both} families of metrics at once.
 
 One caveat worth noticing is that selecting which folds enter the ensemble by looking at the cross-validation metrics is itself a form of fitting to the validation set, so it is to expect a drop in performance when evaluated on the test set.
 
@@ -602,7 +602,7 @@ All the ensembles were built averaging the probabilities and using the best chec
     \item \textbf{A heterogeneous ensemble of eight folds}, combining the four folds of the median spacing with default augmentation and polynomial decay with the four folds of the isotropic spacing with DA5 and warmup.
 \end{enumerate}
 
-It is worth noting that actually, the two folds experiments were not intentional to answer a specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles in order to see whether the benefit of adding more members keeps growing or not.
+It is worth noting that the two folds experiments were not intentional to answer a specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles to see whether the benefit of adding more members keeps growing or not.
 
 Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not find models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even though both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
 
@@ -673,14 +673,14 @@ Finally, an important methodological note. These ensembles are not evaluated lik
 \subsection{Test Time Augmentation}
 Another common practice in deep learning is to use test time augmentation (TTA) to improve the results. The idea is to apply some of the data augmentation transformations (usually the simplest ones that do not produce artifacts) that were applied during training, but now at inference time, and then average the results. This way, we can get a more robust prediction that is less sensitive to the input orientation and appearance.
 
-In our case, in order to test whether using test time augmentation was actually beneficial, we tested the following configurations:
+In our case, to test whether using test time augmentation was actually beneficial, we tested the following configurations:
 \begin{enumerate}
     \item Baseline, inference without any test time augmentation.
     \item Basic Test Time Augmentation: We just use mirroring augmentation (all axis or just in-plane axis depending on the isotropic or anisotropic nature of the dataset as we did in the data augmentation), then we average the results of the different orientations.
 \end{enumerate}
 \subsection{Selection of configuration depending on the data}
 \subsubsection{Background}
-While analysing the dataset case by case in order to try to answer from a theoretical standpoint which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while others were clearly anisotropic.
+While analysing the dataset case by case to try to answer from a theoretical standpoint which spacing was better (isotropic or median), we found that the dataset presented an interesting property: There were plenty of cases that were almost or completely isotropic, while others were clearly anisotropic.
 
 Ideally we would use isotropic spacing, but the problem is that, as we already discussed, using isotropic spacing in an anisotropic volume leads to catastrophic results.
 
@@ -734,10 +734,10 @@ We deliberately used a distribution plot of the ratio instead of counting isotro
 \subsubsection{Hypothesis}
 After seeing the dataset characteristic, we hypothesised that maybe, instead of using a single type of model (isotropic or median spacing) why instead why train both and then, during inference, we select the most appropriate model depending on the input volume spacing and therefore we benefit from the most appropriate model in each case.
 
-That is not an information leak, is something that can be easily be known before the inference without knowing nothing about the ground truth, and is something quite fast to compute, so it is a reasonable approach.
+That is not an information leak, is something that can be easily be known before the inference without knowing anything about the ground truth, and is something quite fast to compute, so it is a reasonable approach.
 
 \subsubsection{Experiment}
-In order to test this hypothesis, we compared the results of the following configurations:
+To test this hypothesis, we compared the results of the following configurations:
 \begin{itemize}
     \item Baseline, median and iso spacing model runs in all the test cases independently, just like we did in the spacing experiments.
     \item Spacing selection, before running inference, we check the ratio between the in-plane spacing and the slice thickness, and check whether it is below or above a threshold (see above). If it is below, we run the median spacing model, if it is above we run the isotropic spacing model.
@@ -770,7 +770,7 @@ Because these are several related experiments rather than a single one, this sec
 is organised differently from the previous ones. We first give the common
 background (what uncertainty means and how it can be estimated), then explain how an
 uncertainty map is even \emph{evaluated} (which is far less obvious than evaluating a
-segmentation), and only then describe the concrete experiments, each one building on
+segmentation), and only then describe the specific experiments, each one building on
 what the previous one taught us. Table~\ref{tab:uq_experiments} summarises the whole
 progression.
 
@@ -1066,7 +1066,7 @@ would overlay.
 
 The main questions this experiment answered were: (i) does any perturbation-based
 signal track the model's errors at all, and (ii) which perturbation axis does it
-best. A few concrete design decisions are worth recording:
+best. A few specific design decisions are worth recording:
 \begin{itemize}
     \item The variances are kept \emph{per class} rather than collapsed, so that the
         uncertainty of the tumour can later be analysed separately from that of the

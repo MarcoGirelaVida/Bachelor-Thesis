@@ -639,7 +639,7 @@ Hardware             & $2 \times$ Nvidia Quadro RTX 8000 (48\,GB)\footnote{Note 
 \end{table}
 
 \subsubsection{Intensity Normalisation}
-CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing a proper HU window (which, at the end, is a way of normalising).
+CT intensities are already expressed in a physical and comparable unit (Hounsfield Units), so we do not need to normalise each volume independently. Nevertheless, we can still benefit considerably from choosing an appropriate HU window (which, at the end, is a way of normalising).
 
 In our case we use the proposed normalisation technique proposed by nn-unet \cite{isenseeNnUNetSelfconfiguringMethod2021} for CT images. It involves normalising over the whole dataset (rather than per case) as follows:
 \begin{enumerate}
@@ -709,7 +709,7 @@ Spacing routing     & Threshold sweep, oracle                                & D
 \label{sec:computational_resources}
 The ultimate question we are trying to answer is ''which is the best deep learning pipeline configuration for improving the efficiency of Hospital San Cecilio's radiology department segmentations of pancreatic cancer cases?''.
 
-To answer this question, it is crucial to be able to compare the results of \textcite{lopezAnalisisAvanzadoImagenes} with ours in order to have a broader and more precise answer. This requirement leads to a series of restrictions during the experimentation methodology in order to ensure a fair comparison, one of them being the equitable use of computational resources.
+To answer this question, it is crucial to be able to compare the results of \textcite{lopezAnalisisAvanzadoImagenes} with ours to have a broader and more precise answer. This requirement leads to a series of restrictions during the experimentation methodology to ensure a fair comparison, one of them being the equitable use of computational resources.
 
 Having faster (higher FLOPS) GPUs does not provide better results, any difference can be compensated by longer run time. However, having a GPU with more V-RAM can provide better results for the following reasons:
 
@@ -731,9 +731,9 @@ Due to the continuist nature of the project, the codebase was never developed fr
 
 \paragraph{nn-Unet plus Alvaro's hybrid} After the progressive understanding of the state of the art, using nn-Unet framework as the configurations starting point seemed like the only sensible approach. This is due to the empirically and theoretically proved superiority of nn-Unet heuristic-based decisions over manual ones. In consequence, I tried to merge the nn-unet codebase with our personal pipeline.
 
-This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally set parameters very difficult without breaking or corrupting the heuristic decisions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10 thousand lines of complex code.
+This merge was an absolute disaster. Nn-Unet's automatic nature made integrating externally set parameters very difficult without breaking or corrupting the heuristic decisions. Add to that the already hard to understand and manage nn-Unet's codebase, which contains more than 10,000 lines of complex code.
 
-\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return of the investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically designed for that and on the other side, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
+\paragraph{Panther Challenge Winner Nn-unet Fork} The hybrid approach was quickly aborted. Not only because of the technical challenge but mostly because the return on investment was minimal: being able to use the results and preprocessing management pipeline provided by the previous codebase. Those were features to which nn-unet codebase already provided equally if not better alternatives. To manually set certain parameters, you could use the plans and configs yaml files which are specifically designed for that and, on the other hand, for results management, it provides multiple json files and artifacts after every run which can be easily integrated in dashboards like \textit{mlflow} or \textit{w\&b}.
 
 As an alternative, I opted for creating a fork of the MICCAI 2025 Panther challenge winner \textcite{MICDKFZPanther2026} for MRI pancreatic cancer segmentation, which is probably the best representation of the current state-of-the-art in pancreatic cancer segmentation.
 
@@ -753,8 +753,8 @@ The wrapper also features the following automations:
     \item Jobs dependencies through SLURM.
     \item Basic integrity checks for our specific datasets (resolution matching, count of test and train images and labels).
     \item In case of no manual input, establish a policy for the assignment of computational resources: prioritising the nodes with more CPU resources for data-augmentation intensive runs, limiting the usage of low v-ram nodes for training jobs, assigning less powerful nodes for inference and restricting GPU usage for validation jobs.
-    \item The logging of job outputs, mainly for troubleshooting and ensure replicability in case of accidental erase of the config files.
-    \item Integration with mlflow, specially ensuring that resumed runs are merged properly.
+    \item The logging of job outputs, mainly for troubleshooting and ensure replicability in case of accidental deletion of the config files.
+    \item Integration with mlflow, especially ensuring that resumed runs are merged properly.
 \end{itemize}
 
 These features might seem like a few quality-of-life add-ons, but some of them were methodologically crucial: Using the raw slurm's \textit{sbatch} command would send the job to the first available node, whose GPUs can range from a basic 8GB Nvidia RTX 2080 to an incredible 48GB Nvidia Quadro 8000. Nn-unet computes its heuristics using the computational resources as one of the input variables. Specifically the available V-RAM, which directly influences (among other things) the selection of patch size, decoder stages (depth) and batch size, all of which significantly influence the configuration's performance and hence introduce unacceptable noise in the results that would make any comparison pointless.
@@ -982,7 +982,7 @@ Chapter~\ref{chap:methodology} and explains why the ablations follow the order o
 processing pipeline (preprocessing, architecture, optimisation, post-processing).
 
 \subsection{AI Use Statement}
-During the development of the present work, large-language-model-based tools were extensively used and so recognises the author. Concretely both Gemini for the early-middle stages and Claude (via Claude Pro subscription) for the last stages.
+During the development of the present work, large-language-model-based tools were extensively used and so recognises the author. Specifically both Gemini for the early-middle stages and Claude (via Claude Pro subscription) for the last stages.
 
 The use methodology was strongly based on Neel Nanda's (Google DeepMind Mechanistic Interpretability Team Lead) blog LLM-use guidelines \parencite{nandaGuidelinesUsingLLMs2023}. Here I provide a concise overview of tasks in which LLMs were and were not used:
 
@@ -990,13 +990,13 @@ Where LLMs \textit{were} used:
 \begin{enumerate}
     \item \textit{Code development (the tedious part).} Code documentation, SLURM job scripts, preprocessing scripts, reorganising codebase, solving merge conflicts during codebase updates, among others. Roughly all the scripts under the \textit{scripts} folder of the codebase.
     \item \textit{Learning.} Probably the best use of it. We developed a prompt called ''socratic interlocutor'' for the LLMs that, when trying to learn a new topic, the LLM would act as a passive interlocutor that asks questions to the user to help him derive what he is trying to learn instead of actively providing the information directly. This was used during all the development process whenever the author wanted to learn a new topic, providing very satisfactory results: robust and long-lasting understanding.
-    \item \textit{Writing feedback and polishing.} The LLM was asked to read all the written material in order to find and correct spelling or grammatical errors. It was also used to find unidiomatic, repetitive, informal or overall ''poorly written'' sentences and rewrite those. Given that the author is not a native English speaker, this use was crucial, not only to provide a proper manuscript but also to diagnose recurrent errors and therefore improve the author's writing proficiency.
+    \item \textit{Writing feedback and polishing.} The LLM was asked to read all the written material to find and correct spelling or grammatical errors. It was also used to find unidiomatic, repetitive, informal or overall ''poorly written'' sentences and rewrite those. Given that the author is not a native English speaker, this use was crucial, not only to provide a well-written manuscript but also to diagnose recurrent errors and therefore improve the author's writing proficiency.
     \item \textit{Translating.} In some situations, the author would just write the desired content in Spanish and let the LLM translate it to English.
     \item \textit{Visualisations.} Roughly all the plots found in this manuscript are made by LLMs (although the designs are specified by the author).
 \end{enumerate}
 Note that experiment design, methodological decisions, results interpretations, and writing were all exclusively done by the author.
 
-In the case of code development, the crucial parts were also done exclusively by the author. That accounts for those experiments that had deep methodological implications and/or where the success was tightly related to the proper understanding of the method internals (roughly all the nn-unet codebase customisations like trainers).
+In the case of code development, the crucial parts were also done exclusively by the author. That accounts for those experiments that had deep methodological implications and/or where the success was tightly related to a correct understanding of the method internals (roughly all the nn-unet codebase customisations like trainers).
 
 
 \subsection{Temporal Planning}
