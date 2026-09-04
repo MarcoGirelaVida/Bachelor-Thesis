@@ -392,25 +392,25 @@ the arm where the checkpoint does not fully load).
 \textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
 \multicolumn{11}{l}{\emph{(a) median plan, checkpoint loads completely}} \\
-Default (3D anisotropic suite) & 2 & $21.8$ & 0.613 & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & \textbf{0.848} & --- & --- \\
-DA5                            & 2 & $21.5$ & \textbf{0.614} & \textbf{0.682} & 0.803 & 14.87 & 22.33 & 0.845 & $+0.001$ & 0.386 \\
-DA5Segord0                     & 2 & $21.8$ & 0.593 & 0.677 & 0.766 & 16.97 & 23.53 & 0.844 & $-0.020$ & 0.451 \\
-DA5ord0                        & 2 & $22.2$ & 0.581 & 0.658 & 0.751 & 29.37 & 35.38 & 0.845 & $-0.032$ & \textbf{0.026} \\
+Default (3D anisotropic suite) & 4 & $21.8$ & \textbf{0.620} & \textbf{0.674} & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & 0.846 & --- & --- \\
+DA5                            & 4 & $21.7$ & 0.616 & 0.674 & 0.803 & 14.01 & 20.84 & 0.845 & $-0.004$ & 0.814 \\
+DA5Segord0                     & 4 & $21.7$ & 0.597 & 0.663 & 0.777 & 11.43 & 17.95 & 0.845 & $-0.023$ & 0.202 \\
+DA5ord0                        & 4 & $22.0$ & 0.598 & 0.662 & 0.771 & 21.95 & 27.95 & \textbf{0.848} & $-0.022$ & \textbf{0.045} \\
 \midrule
 \multicolumn{11}{l}{\emph{(b) isotropic $7$-stage plan, one encoder stage random}} \\
 Default (3D anisotropic suite) & 1 & $31.9$ & 0.485 & 0.474 & \textbf{0.726} & \textbf{25.03} & \textbf{35.98} & 0.845 & --- & --- \\
 DA5                            & 1 & $26.6$ & \textbf{0.550} & \textbf{0.559} & 0.705 & 40.81 & 52.44 & \textbf{0.845} & $+0.065$ & 0.269 \\
 \bottomrule
 \end{tabular}
-\caption{Ablation of data augmentation suites under fine-tuning: (a) median plan ($k=2$), and (b) isotropic 7-stage plan ($k=1$).}
+\caption{Ablation of data augmentation suites under fine-tuning: (a) median plan ($k=4$), and (b) isotropic 7-stage plan ($k=1$).}
 \label{tab:aug}
 \end{table}
 
 No DA5 variant beats the default suite where the checkpoint loads completely. DA5
 itself is a wash ($-0.004$ on four folds, $p=0.81$, better on $12$ of $28$ cases),
 and the two interpolation variants lose: nearest-neighbour image resampling costs
-$-0.032$ Dice ($p=0.026$), with the intermediate \texttt{DA5Segord0} in between at
-$-0.020$.
+$-0.022$ Dice ($p=0.045$), with \texttt{DA5Segord0} indistinguishable from it at
+$-0.023$.
 
 The specific hypothesis taken from
 \textcite{durugolMultiStageFineTuningEnsembling2025} was that the \texttt{ord0}
@@ -444,8 +444,8 @@ PolyLR      & 2 & $21.5$ & \textbf{0.614} & \textbf{0.682} & \textbf{0.803} & \t
 $+$ warm-up & 2 & $22.2$ & 0.603 & 0.679 & 0.775 & 24.97 & 33.61 & 0.845 & $-0.011$ & 0.079 \\
 \midrule
 \multicolumn{11}{l}{\emph{(c) isotropic $7$-stage plan, default augmentation}} \\
-PolyLR      & 1 & $31.9$ & 0.485 & 0.474 & 0.726 & 25.03 & \textbf{35.98} & 0.845 & --- & --- \\
-$+$ warm-up & 1 & $28.0$ & \textbf{0.566} & \textbf{0.652} & \textbf{0.767} & \textbf{24.51} & 36.66 & \textbf{0.847} & $+0.081$ & 0.124 \\
+PolyLR      & 2 & $27.6$ & 0.491 & 0.478 & 0.689 & 33.52 & 42.59 & 0.842 & --- & --- \\
+$+$ warm-up & 2 & $26.3$ & \textbf{0.517} & \textbf{0.560} & \textbf{0.712} & \textbf{25.14} & \textbf{35.12} & \textbf{0.842} & $+0.026$ & 0.144 \\
 \midrule
 \multicolumn{11}{l}{\emph{(d) isotropic $7$-stage plan, DA5}} \\
 PolyLR      & 1 & $26.6$ & 0.550 & 0.559 & 0.705 & 40.81 & 52.44 & \textbf{0.845} & --- & --- \\
@@ -471,7 +471,7 @@ consistent. It is not, and the sign is set entirely by the plan:
         the default augmentation ($p=0.012$, worse on $19$ of $28$ cases) and
         $-0.011$ with DA5.
     \item \textbf{Isotropic seven-stage plan} (one encoder stage random):
-        $+0.081$ and $+0.073$.
+        $+0.026$ and $+0.073$.
 \end{itemize}
 
 Pooling the four cells would give roughly zero and would mean nothing.
@@ -480,7 +480,7 @@ The median column says where the damage is. On the median plan with the default
 augmentation the warm-up costs $0.067$ of mean Dice but only $0.021$ of median
 Dice ($0.676\to0.655$): it does not make the typical case worse; it makes four
 more cases fail outright. On the isotropic plan the opposite holds (the median
-gains as much as the mean), which is consistent with the warm-up repairing a
+gains at least as much as the mean), which is consistent with the warm-up repairing a
 systematic problem there rather than perturbing a few cases.
 
 The mechanism is the one the design was built to detect. A warm-up protects
@@ -538,31 +538,31 @@ test.
 \textbf{Setting} & $k$ & \textbf{h}$\downarrow$ & \textbf{Dice}$\uparrow$ & \textbf{Dice}$_{\text{med}}\uparrow$ & \textbf{NSD}$_5\uparrow$ & \textbf{MASD}$\downarrow$ & \textbf{HD}$_{95}\downarrow$ & \textbf{Dice}$_{\text{p/v/a}}\uparrow$ & $\Delta$ & $p$ \\
 \midrule
 \multicolumn{11}{l}{\emph{(a) median plan}} \\
-Default sampling  & 2 & $21.8$ & \textbf{0.613} & 0.676 & \textbf{0.827} & \textbf{3.29} & \textbf{11.34} & 0.848 & --- & --- \\
-Tumour $\times3$  & 2 & $21.6$ & 0.597 & \textbf{0.689} & 0.779 & 7.65 & 14.07 & \textbf{0.848} & $-0.016$ & 0.797 \\
+Default sampling  & 4 & $21.8$ & \textbf{0.620} & 0.674 & \textbf{0.818} & \textbf{3.34} & \textbf{11.43} & 0.846 & --- & --- \\
+Tumour $\times3$  & 4 & $21.6$ & 0.601 & \textbf{0.685} & 0.771 & 15.08 & 21.23 & \textbf{0.846} & $-0.019$ & 0.465 \\
 \midrule
 \multicolumn{11}{l}{\emph{(b) isotropic $7$-stage plan}} \\
 Default sampling  & 2 & $31.9$ & \textbf{0.567} & \textbf{0.666} & \textbf{0.750} & \textbf{16.68} & \textbf{28.74} & 0.844 & --- & --- \\
 Tumour $\times3$  & 2 & $23.6$ & 0.539 & 0.599 & 0.717 & 24.21 & 31.52 & \textbf{0.845} & $-0.028$ & 0.249 \\
 \bottomrule
 \end{tabular}
-\caption{Effect of tumour foreground oversampling ($12.5\%$ vs.\ $25\%$) on median and isotropic plans ($k=2$).}
+\caption{Effect of tumour foreground oversampling ($12.5\%$ vs.\ $25\%$) on median and isotropic plans ($k=4$ and $k=2$).}
 \label{tab:sampling}
 \end{table}
 
 Oversampling the tumour does not help the test set on either plan (in the mean).
-On the median plan the two columns disagree: the mean falls by $0.016$ while the
-\emph{median} rises by $0.013$ ($0.676\to0.689$, the best median of any
-configuration in this chapter). The intervention makes the typical case slightly
+On the median plan the two columns disagree: the mean falls by $0.019$ while the
+\emph{median} rises by $0.011$ ($0.674\to0.685$, among the highest medians of
+any configuration in this chapter). The intervention makes the typical case slightly
 better and the bad cases worse, which is what the boundary metrics also show
-(MASD $3.29\to7.65$\,mm). Since the aggregate we report is the mean, and since the
+(MASD $3.34\to15.08$\,mm). Since the aggregate we report is the mean, and since the
 difference is far inside the resolution of the design either way, the conclusion
 does not change, but it is a cleaner description of what the change actually
 does.
 
 The way it fails is the interesting half. It does exactly what it was designed to
 do \emph{in distribution}, raising validation tumour Dice from $0.701$ to $0.713$,
-and then loses $-0.016$ on the held-out cases.
+and then loses $-0.019$ on the held-out cases.
 
 This is the clearest single instance in the thesis of a change that would have
 been adopted had the decision been taken on validation alone;
@@ -987,14 +987,14 @@ ResEnc-M, median & 4 & 36.9 & \cellcolor{mybrown!29}0.419 & \cellcolor{mybrown!3
 ResEnc-L median, default (selected) & 4 & 21.8 & \cellcolor{DarkBlue!29}0.620 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!29}0.818 & \cellcolor{DarkBlue!32}3.34 & \cellcolor{DarkBlue!29}11.43 & 0.846 \\
 \quad no mirroring TTA & 4 & --- & \cellcolor{DarkBlue!25}0.604 & \cellcolor{DarkBlue!26}0.685 & \cellcolor{DarkBlue!20}0.782 & \cellcolor{DarkBlue!7}13.06 & \cellcolor{DarkBlue!16}19.06 & 0.842 \\
 ResEnc-L median $+$ DA5 & 4 & 21.7 & \cellcolor{DarkBlue!28}0.616 & \cellcolor{DarkBlue!23}0.674 & \cellcolor{DarkBlue!25}0.803 & \cellcolor{DarkBlue!6}14.01 & \cellcolor{DarkBlue!14}20.84 & 0.845 \\
-ResEnc-L median $+$ DA5Segord0 & 2 & 21.8 & \cellcolor{DarkBlue!21}0.593 & \cellcolor{DarkBlue!23}0.677 & \cellcolor{DarkBlue!16}0.766 & \cellcolor{DarkBlue!2}16.97 & \cellcolor{DarkBlue!10}23.53 & 0.844 \\
-ResEnc-L median $+$ DA5ord0 & 2 & 22.2 & \cellcolor{DarkBlue!18}0.581 & \cellcolor{DarkBlue!19}0.658 & \cellcolor{DarkBlue!12}0.751 & \cellcolor{mybrown!8}29.37 & 35.38 & 0.845 \\
+ResEnc-L median $+$ DA5Segord0 & 4 & 21.7 & \cellcolor{DarkBlue!22}0.597 & \cellcolor{DarkBlue!20}0.663 & \cellcolor{DarkBlue!18}0.777 & \cellcolor{DarkBlue!10}11.43 & \cellcolor{DarkBlue!18}17.95 & 0.845 \\
+ResEnc-L median $+$ DA5ord0 & 4 & 22.0 & \cellcolor{DarkBlue!23}0.598 & \cellcolor{DarkBlue!20}0.662 & \cellcolor{DarkBlue!17}0.771 & \cellcolor{mybrown!3}21.95 & \cellcolor{DarkBlue!6}27.95 & 0.848 \\
 ResEnc-L median $+$ warm-up & 2 & 22.7 & \cellcolor{DarkBlue!7}0.546 & \cellcolor{DarkBlue!18}0.655 & \cellcolor{DarkBlue!3}0.718 & \cellcolor{mybrown!15}42.01 & \cellcolor{mybrown!9}48.48 & 0.844 \\
 ResEnc-L median $+$ DA5 $+$ warm-up & 2 & 22.2 & \cellcolor{DarkBlue!24}0.603 & \cellcolor{DarkBlue!24}0.679 & \cellcolor{DarkBlue!18}0.775 & \cellcolor{mybrown!5}24.97 & \cellcolor{DarkBlue!1}33.61 & 0.845 \\
-ResEnc-L median $+$ tumour $\times3$ & 2 & 21.6 & \cellcolor{DarkBlue!22}0.597 & \cellcolor{DarkBlue!27}0.689 & \cellcolor{DarkBlue!19}0.779 & \cellcolor{DarkBlue!17}7.65 & \cellcolor{DarkBlue!24}14.07 & 0.848 \\
+ResEnc-L median $+$ tumour $\times3$ & 4 & 21.6 & \cellcolor{DarkBlue!24}0.601 & \cellcolor{DarkBlue!26}0.685 & \cellcolor{DarkBlue!17}0.771 & \cellcolor{DarkBlue!4}15.08 & \cellcolor{DarkBlue!13}21.23 & 0.846 \\
 ResEnc-L iso 7-stage, default & 4 & 25.4 & \cellcolor{DarkBlue!3}0.530 & \cellcolor{mybrown!5}0.566 & \cellcolor{DarkBlue!6}0.729 & \cellcolor{mybrown!7}27.41 & 35.00 & 0.842 \\
 ResEnc-L iso 7-stage $+$ DA5 & 1 & 26.6 & \cellcolor{DarkBlue!9}0.550 & \cellcolor{mybrown!6}0.559 & 0.705 & \cellcolor{mybrown!14}40.81 & \cellcolor{mybrown!11}52.44 & 0.845 \\
-ResEnc-L iso 7-stage $+$ warm-up & 1 & 28.0 & \cellcolor{DarkBlue!13}0.566 & \cellcolor{DarkBlue!17}0.652 & \cellcolor{DarkBlue!16}0.767 & \cellcolor{mybrown!5}24.51 & \cellcolor{mybrown!1}36.66 & 0.847 \\
+ResEnc-L iso 7-stage $+$ warm-up & 2 & 26.3 & \cellcolor{mybrown!1}0.517 & \cellcolor{mybrown!6}0.560 & \cellcolor{DarkBlue!2}0.712 & \cellcolor{mybrown!5}25.14 & 35.12 & 0.842 \\
 ResEnc-L iso 7-stage $+$ DA5 $+$ warm-up & 4 & 35.4 & \cellcolor{DarkBlue!20}0.587 & \cellcolor{DarkBlue!21}0.667 & \cellcolor{DarkBlue!16}0.768 & \cellcolor{DarkBlue!11}10.87 & \cellcolor{DarkBlue!12}21.83 & 0.845 \\
 \quad $+$ tumour $\times3$ & 2 & 23.6 & \cellcolor{DarkBlue!5}0.539 & \cellcolor{DarkBlue!4}0.599 & \cellcolor{DarkBlue!3}0.717 & \cellcolor{mybrown!4}24.21 & \cellcolor{DarkBlue!3}31.52 & 0.845 \\
 \quad $+$ Focal Tversky & 2 & 34.4 & \cellcolor{DarkBlue!3}0.531 & \cellcolor{DarkBlue!4}0.602 & \cellcolor{DarkBlue!2}0.715 & \cellcolor{mybrown!5}25.16 & 34.39 & 0.832 \\
