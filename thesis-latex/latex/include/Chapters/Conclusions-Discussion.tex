@@ -15,7 +15,7 @@ We also achieved improvements in the remaining labels, although Alvaro's results
 
 These Dice results might seem mediocre (usually our intuition considers ''good'' results values above $0.8$ or $0.9$) but that is actually not true due to multiple reasons:
 \begin{enumerate}
-    \item The DICE metric does not behave like more familiar metrics (e.g precision). DICE is very demanding, it regards slightly the right voxels and penalises heavily the errors, specifically in small structures. Note that, while this is precisely the behaviour we are searching for, this can lead to cases where a segmentation with most of the voxels correctly segmented but a tiny tumour slightly oversegmented can lead to catastrophic results near 0.
+    \item The DICE metric does not behave like more familiar metrics (e.g precision). DICE is very demanding: it rewards the right voxels only slightly and penalises errors heavily, specifically in small structures. Note that, while this is precisely the behaviour we are searching for, this can lead to cases where a segmentation with most of the voxels correctly segmented but a tiny tumour slightly oversegmented can lead to catastrophic results near 0.
     \item As we saw in Section~\ref{ssec:sota_readers}, tumour boundaries are extremely ambiguous and even expert radiologists differ significantly from each other: the PANTHER challenge report measured a mean inter-radiologist tumour Dice of $0.699$ \cite{betancourttarifaPANTHERChallengeReport2026}. If we take that value as the ''maximum learnable'' (as higher values would mean fitting into one dataset or radiologist style), then we have achieved almost the best possible result.
     \item Another consequence of this tendency of DICE for lower results is that averages are quite biased by these extreme values; if we look at the median value we got a result of $0.722$, much more representative.
     \item This ''upper bound'' theory is backed by the top performers on the Medical Segmentation Decathlon's pancreas task (Task~07, CT), whose live leaderboard ranks entries by \emph{tumour} Dice: the top three reach $0.67$, $0.62$ and $0.54$, with nn-U-Net's own baseline entry \cite{isenseeNnUNetSelfconfiguringMethod2021} at $0.53$, eighth of the tracked submissions. On the MRI side, the strongest published result on this exact structure, the PANTHER challenge winner, reaches a tumour Dice of $0.727$ \cite{durugolMultiStageFineTuningEnsembling2025} (although the result is less comparable for being a different modality). Seeing values above this range is an anomaly, and indeed, a reason to suspect.
@@ -36,7 +36,7 @@ These refer to new knowledge produced, regardless of whether it improves the res
     \item Cropping the field of view of CT scans does improve the training results (plus, the original proposed cropping strategy).
     \item Using the Residual Encoder Architecture improves the result.
     \item Forcing isotropic spacing does not necessarily improve the results.
-    \item Using more aggressive data augmentation results does not necessarily improve the results.
+    \item Using more aggressive data augmentation does not necessarily improve the results.
     \item Weight transfer and fine-tuning significantly improve the results.
     \item A learning-rate warm-up is only useful when we start with some randomly initialised weights in the decoder, and hurts otherwise.
     \item Neither a class-balancing loss (Top-K) nor a boundary-focused one (Focal Tversky) beats plain Dice $+$ cross-entropy.
@@ -52,7 +52,7 @@ In the case of the uncertainty quantification part, the main epistemic findings 
 \begin{enumerate}
     \item Geometric perturbations are strong error detectors, but context-perturbations disagreement (via sliding-window predictions) is useless.
     \item The intra-ensemble's consensus is roughly as good as the geometric perturbations consensus as error detector. Using both does not produce better results.
-    \item Inter-ensemble's consensus (ensembles of differently-configured models, median- vs.\ isotropic-spacing in our case) is the worst-among-the-best predictor, but the predictions overlap less with inter-ensemble results than geometric perturbations do, so combining both inter and intra predictions is positive.
+    \item Inter-ensemble's consensus (ensembles of differently-configured models, median- vs.\ isotropic-spacing in our case) is the worst-among-the-best predictor, but the predictions overlap less with intra-ensemble results than geometric perturbations do, so combining both inter and intra predictions is positive.
     \item In practice, combining all the ''proper'' uncertainty predictors produces marginally better results than just using the best one, so using just the best one is an easier option without any significant drawbacks.
     \item Splitting the uncertainty channels does not provide better results. The uncertainty is closely related between labels (especially tumour and pancreas, where if a voxel is not one, it is the other) so separate channels do not carry separate information.
 \end{enumerate}
