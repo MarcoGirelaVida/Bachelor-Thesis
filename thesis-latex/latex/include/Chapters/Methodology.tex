@@ -604,7 +604,7 @@ All the ensembles were built averaging the probabilities and using the best chec
 
 It is worth noting that the two folds experiments were not intentional to answer a specific question but rather a result of using two folds for some experiments with low expectations of success so we could save time. But after creating them, we thought that it was interesting to compare them with the four folds ensembles to see whether the benefit of adding more members keeps growing or not.
 
-Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not find models that were better on certain metrics. Instead, we decided to combine our two groups based on spacing, given that, even though both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
+Note that our heterogeneous ensemble probes the mix of experts idea along a different axis than the one used by \textcite{durugolMultiStageFineTuningEnsembling2025}. This is due to the fact that, even after using the same interpolation variants they used, we did not find a variant that was better than our default suite on any metric, and therefore no pair of complementary specialists to combine (Section~\ref{ssec:res_aug}). Instead, we decided to combine our two groups based on spacing, given that, even though both get similar overall results independently, using a different spacing provides a different view of the data and therefore a different understanding of the problem, which is what we are looking for in a heterogeneous ensemble.
 
 \begin{figure}[!htb]
 \centering
@@ -740,8 +740,8 @@ That is not an information leak, is something that can be easily be known before
 To test this hypothesis, we compared the results of the following configurations:
 \begin{itemize}
     \item Baseline, median and iso spacing model runs in all the test cases independently, just like we did in the spacing experiments.
-    \item Spacing selection, before running inference, we check the ratio between the in-plane spacing and the slice thickness, and check whether it is below or above a threshold (see above). If it is below, we run the median spacing model, if it is above we run the isotropic spacing model.
-    \[\text{spacing ratio} = \frac{2s_{out}}{s_{in1}s_{in2}} \]
+    \item Spacing selection, before running inference, we compute the anisotropy ratio of the volume (its slice spacing over the mean of its two in-plane spacings) and check whether it is below or above a threshold (see above). If it is below, the volume is close to isotropic and we run the isotropic spacing model; if it is above we run the median spacing model.
+    \[\text{anisotropy ratio} = \frac{2s_{out}}{s_{in1}+s_{in2}} \]
     \item Oracle selection. We also wanted to know how much performance gain we could get at most if we always selected the best model for each case. Therefore, we also computed the results of an ''oracle'' selector that always picks the best model for each case. This is obviously not realistic, but it gives us an upper bound of how much we could improve if we had a perfect selection method.
 \end{itemize}
 About the isotropic threshold, given that it is a fast experiment, we iterated over multiple values to see which one behaves the best: 1.15, 1.2, 1.3, 1.5 

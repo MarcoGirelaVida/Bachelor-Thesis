@@ -300,7 +300,7 @@ One of the main challenges of this thesis has been the test set, which is proof 
 
 The test set was previously set by \textcite{lopezAnalisisAvanzadoImagenes}. The criterion to use it as a test set was mostly fortuitous: the Hospital provided a batch of 28 cases when the project was already pretty advanced, consequently, using it in the training set would have required re-training most of the models.
 
-The 28 extra cases, unlike the original 89 cases, did not include any annotations about the characteristics of the cases (difficulty, type of tumour or contrast phase). Thus, we could not verify whether this test set is representative of the clinical reality nor of the training set, and with a somewhat reduced cohort of 28 cases, that worry was not negligible.
+The 28 extra cases, unlike the original 88 cases, did not include any annotations about the characteristics of the cases (difficulty, type of tumour or contrast phase). Thus, we could not verify whether this test set is representative of the clinical reality nor of the training set, and with a somewhat reduced cohort of 28 cases, that worry was not negligible.
 
 % Probablemente poner en discusion y analisis, no lo sé bien
 Indeed, the results already discussed above confirm that this concern was justified:
@@ -308,16 +308,13 @@ Indeed, the results already discussed above confirm that this concern was justif
     \item There is significantly less variance between inter-folds results\footnote{To make the validation against test results comparisons we used last checkpoint instead of the best one, as it would have been obviously biased.} versus fold-test results, the results are almost systematically worse in the test set.
     \item In the test set, some settings that are mostly empirically proven to be better by the state of the art (tested on multiple competitions, huge and heterogeneous datasets, etc.) performed worse than expected while in the validation set they performed as expected.
     \item A case by case analysis showed that most of the performance differences in the test set were explained by some particularly difficult cases. Failing miserably or slightly on those cases (i.e. classifying some far-away region as tumour vs. just not seeing the tumour) could drive most of the metrics differences rather than a general trend. This is probably due to the tumour's relevance to the metrics plus limited cohort size.
-    \item To find whether the cohort properties match expectations, I analysed case by case the voxel HU values of the tumour and parenchyma. I found that there was a lower than average contrast between parenchyma and tumour, which contributes to making these cases considerably harder to segment compared to the training set.\footnote{Note that the conclusions are only indicative, as contrast is heavily influenced by acquisition timing and contrast-phase variations.}
+    \item To find whether the cohort properties match expectations, I analysed case by case the voxel HU values of the tumour and parenchyma (Figure~\ref{fig:hypoenhancing}). The two cohorts do not share an enhancement distribution: the test tumours are \textit{more} hypoenhancing (median tumour minus parenchyma of $-17.9$\,HU against $-11.1$ in the training set), and most of that shift comes from a brighter parenchyma ($97.3$ against $82.9$\,HU) rather than from a darker tumour. That points to a contrast-phase difference between the two batches, which is precisely the annotation the test cases do not carry.\footnote{Note that the conclusions are only indicative, as contrast is heavily influenced by acquisition timing and contrast-phase variations.}
 \end{itemize}
 % specify which empirically proven of the state of the art and show a chart or something
-% NOTE: the hypoenhancing comparison is now Figure~\ref{fig:hypoenhancing} below, but it
-% MEASURES THE OPPOSITE of what the bullet above claims: the test cohort has MORE
-% hypoenhancing tumours (71%) than the training one (62%), not fewer. Most of that shift
-% is explained by brighter parenchyma (a contrast-phase effect), not by darker tumours.
-% The bullet above needs rewriting to match. The third column ("clinical reality") is not
-% included because no reference for the expected proportion of hypoattenuating PDAC is
-% currently in the bibliography.  % TODO cite
+% NOTE: the bullet above now matches Figure~\ref{fig:hypoenhancing} (test cohort is MORE
+% hypoenhancing, 71% vs 62%, mostly via brighter parenchyma). Still missing: a third
+% column for "clinical reality", left out because no reference for the expected
+% proportion of hypoattenuating PDAC is currently in the bibliography.  % TODO cite
 
 \begin{figure}[h]
 \centering
@@ -362,7 +359,7 @@ Indeed, the results already discussed above confirm that this concern was justif
 \label{fig:hypoenhancing}
 \end{figure}
 
-\subsection{Why not change it?} Given this set of problems anyone would recommend using another test set. Probably the ideal alternative would have been doing a homogeneous train and test set using the original 89 cases plus the extra 28, and stratifying with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another alternative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that made me refrain from those options, at least as \textit{alternatives} rather than additions:
+\subsection{Why not change it?} Given this set of problems anyone would recommend using another test set. Probably the ideal alternative would have been doing a homogeneous train and test set using the original 88 cases plus the extra 28, and stratifying with the ''uncertainty'' property of the 28 extra cases as one of the parameters. Another alternative could be using a public and independent pancreatic cancer CT scans dataset. But there were some reasons that made me refrain from those options, at least as \textit{alternatives} rather than additions:
 \begin{enumerate}
     \item In response to the independent-dataset option: the goal of this thesis is obtaining a model that achieves the best possible performance for the hospital that provided the data. \textit{We are not seeking generalisation}, at least not in the broadest sense. The distribution that we are trying to model is not the general ''pancreatic cancer CT scan segmentation'' but ''Hospital San Cecilio radiologists segmentations of the CT scans produced by their machines''. Note that they are mutually exclusive since, for us, a model that performs well on scans produced by \textit{any} machine is worse than one that performs flawlessly on \textit{our} machine but horribly on any other. Therefore, the evaluation methodology \textit{should reflect this preference} and an external independent dataset does not.
     \item In response to the re-distributed train-test split. It would have been technically ideal, but doing so would not have let us compare Alvaro's results. That comparison is an essential part of this thesis as we are building on his work and he did a significant number of valuable experiments \textit{on the exact same problem}. Modifying a significant part of the evaluation without re-doing the experiments would invalidate almost any performance difference claim. This is especially true if we take into account that the performance gains between models are usually very small (<5\%) when comparing already state-of-the-art settings and given the high variability characteristic of the original test set.
@@ -646,11 +643,12 @@ findings, and it only partly reproduces.
 
 The two works agree that the multi-stage pretrained cascade is the dominant factor
 and that the default and aggressive augmentation suites are within noise of each
-other on Dice. They disagree on the trade-off that motivates the mix of experts:
-in their data the \texttt{ord0} variants buy boundary accuracy at the cost of
-volumetric overlap, whereas here they are worse on Dice, NSD$_5$, MASD and
-HD$_{95}$ simultaneously (Section~\ref{ssec:res_aug}). That is why our
-heterogeneous ensemble interpolates between its parents instead of beating them.
+other on Dice. They only partly agree on the trade-off that motivates the
+mix of experts. The trade itself does appear in our data, between
+\texttt{DA5Segord0} and plain DA5, but neither variant is better than the default
+suite on any metric (Section~\ref{ssec:res_aug}), so we never obtained two
+families that were each best at something. That is why our heterogeneous ensemble
+interpolates between its parents instead of beating them.
 
 \subsubsection{What is missing.} Two factors of
 Table~\ref{tab:experiment_summary} are not resolved above and remain open:

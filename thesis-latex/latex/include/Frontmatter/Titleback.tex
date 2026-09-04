@@ -16,7 +16,7 @@ Building upon nn-unet framework, we explored multiple domain specific improvemen
 
 In parallel, we formulated voxel-level uncertainty quantificator, evaluating two families of estimators: perturbation-based (geometric and context transformations) and model-based (intra-ensemble and inter-model disagreement). Furthermore, we explore the effectiveness of signal combinations and channels separation.
 
-We obtained a model that significantly improved previous work results, achieving a mean tumour Dice of 0.64 in the test set (+0.23 from the previous work), a result on par with inter-radiologist agreement (0.69) and top performers in adjacent competitions (0.62--0.67). We also obtained strong results in the easier structures: 0.86 in pancreas, 0.84 in arteries, and 0.85 in veins.
+We obtained a model that significantly improved previous work results, achieving a mean tumour Dice of 0.64 in the test set (+0.23 from the previous work, of which roughly a third is the change of framework alone and the rest transfer learning and ensembling), a result on par with inter-radiologist agreement (0.69) and top performers in adjacent competitions (0.62--0.67). We also obtained strong results in the easier structures: 0.86 in pancreas, 0.84 in arteries, and 0.85 in veins.
 
-In the case of the uncertainty quantification system, our best predictor obtains 0.946 AUROC (0.974 for tumour error). In practice, we found that correcting only the top 5\% most uncertain voxels leads to an almost perfect segmentation, which can potentially reduce significantly the time consumed by the radiologist in the correction phase.
+In the case of the uncertainty quantification system, our best predictor obtains 0.946 AUROC (0.974 for tumour error). In practice, we found that correcting just the top 5\% most uncertain voxels recovers almost all of the segmentation error, which suggests that the radiologist's correction time could be reduced significantly.
 %\end{abstract}

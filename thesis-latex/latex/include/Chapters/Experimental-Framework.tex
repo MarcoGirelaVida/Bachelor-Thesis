@@ -656,7 +656,7 @@ Note that doing this normalisation implies a prior knowledge of the foreground l
 \subsubsection{Patch Sampling and Inference}
 During training, patches are not sampled uniformly. nn-unet forces at least one of the patches of the batch to be from the foreground, with the remaining ones sampled at random with the desired distribution.
 
-That distribution is $33\%$ forced foreground and $77\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
+That distribution is $33\%$ forced foreground and $67\%$ random (not necessarily background) by default. The issue is that, since it is rounded over a batch of size 2, in practice one of the two patches of every batch is always a forced foreground patch, so the effective proportion is $50\%$ or even a bit more.
 
 At inference time the volume is processed with a sliding window using the same patch size as in training. Those patches are sampled with a $50\%$ overlap between consecutive windows, and the predictions of the overlapped windows are combined with a Gaussian weighting. This way we give more relevance to the predictions that are closer to the center, where the network has more context available and therefore makes better predictions.
 
@@ -1098,7 +1098,14 @@ and the most frequent one in practice. Its board power is $260$\,W; the two card
 that could be queried directly report their factory power limit unchanged
 ($250$\,W each), so no site-wide cap is applied. Adding datacentre overhead
 through a power usage effectiveness of $1.6$, typical of an academic facility,
-gives the figures of Table~\ref{tab:planification_energy}.
+gives the figures of Table~\ref{tab:planification_energy}. Every assumption in
+that chain is deliberately pessimistic: the Quadro RTX 8000 is the most
+power-hungry of the five cards jobs actually landed on, its full board power is
+charged for every hour regardless of the utilisation actually reached, and the
+GPU time it is multiplied by is the gross one, failed and cancelled jobs
+included. The numbers below are therefore orientative and almost certainly an
+overestimate; they should be read as a worst-case upper bound rather than as a
+measurement.
 
 \begin{table}[htbp]
 \centering
@@ -1122,13 +1129,18 @@ Electricity cost        & 190--210\,\texteuro   & at $0.14$--$0.15$\,\texteuro/k
 \label{tab:planification_energy}
 \end{table}
 
-Two hundred kilograms of CO$_2$eq is roughly what an average petrol car emits over
-$1\,700$\,km. It is a modest footprint for a deep-learning project (the scale
-that makes headlines belongs to foundation-model pretraining, three or four orders
-of magnitude above this), but it is not nothing, and the largest single lever on
-it turned out to be the same one that improved the results: fine-tuning from a
-published checkpoint needs $250$ epochs where training from scratch needs $1\,000$
-(Section~\ref{sec:experimental_setup}).
+At most two hundred kilograms of CO$_2$eq is roughly what an average petrol car
+emits over $1\,700$\,km. It is a bit over the expected footprint for a deep-learning project of this size.
+
+\paragraph{Alignment with the Sustainable Development Goals.} Two of the goals of
+the United Nations' 2030 Agenda \parencite{unSDG2015} are relevant to this work.
+It is primarily aligned with \textbf{SDG~3} (good health and well-being), and
+specifically with its target on reducing premature mortality from
+non-communicable diseases: the whole clinical motivation of
+Chapter~\ref{chap:background} is that pancreatic cancer is lethal mostly because
+it is found late, and a faster and reliable segmentation lowers the cost of every
+study a radiologist reviews, which is what makes earlier detection affordable at
+scale. 
 
 \paragraph{Economic cost.} Table~\ref{tab:planification_cost} estimates what the
 project would have cost if it had been carried out under a commercial contract.

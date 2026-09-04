@@ -415,10 +415,18 @@ $-0.023$.
 The specific hypothesis taken from
 \textcite{durugolMultiStageFineTuningEnsembling2025} was that the \texttt{ord0}
 variants trade volumetric overlap for boundary accuracy, which would make them
-useful \emph{specialists} inside a heterogeneous ensemble. It is not reproduced
-here: they are worse on Dice \emph{and} NSD$_5$ \emph{and} MASD \emph{and}
-HD$_{95}$. That is why the heterogeneous ensemble of
-Section~\ref{ssec:res_ens} had to be built along the spacing axis instead.
+useful \emph{specialists} inside a heterogeneous ensemble. It reproduces only in part. Against the default
+suite, which is the baseline of this block, neither variant is better at
+anything: both lose on Dice \emph{and} NSD$_5$ \emph{and} MASD \emph{and}
+HD$_{95}$ at once. The predicted trade does appear one comparison over, between
+the two DA5 variants themselves: \texttt{DA5Segord0} beats plain DA5 on both
+distance metrics (MASD $11.43$ against $14.01$, HD$_{95}$ $17.95$ against
+$20.84$) while losing on both overlap metrics ($0.597$ against $0.616$ Dice,
+$0.777$ against $0.803$ NSD$_5$), which is the shape the hypothesis predicts.
+What does not reproduce is the useful part of it: no variant is a specialist
+relative to the suite we actually ship, so there was no pair of complementary
+families to combine, and the heterogeneous ensemble of
+Section~\ref{ssec:res_ens} was built along the spacing axis instead.
 
 Block~(b) is the one place aggressive augmentation clearly helps: $+0.065$ Dice on
 the plan where a whole encoder stage is training from scratch. This is the first
@@ -922,11 +930,14 @@ pretraining) the selected configuration gains $+0.109$; against the plain nnU-Ne
 default trained for $1000$ epochs ($0.481$), $+0.159$; and against its own
 from-scratch counterpart in block~(b) below ($0.487$), $+0.153$. The three adjacent
 structures moved by less than $0.01$ throughout, which is the same statement in
-another form. In absolute terms the ensemble's $0.640$ mean and $0.722$ median sit
-just under the $0.699$ at which three radiologists agree with each other on this
-structure (Section~\ref{ssec:sota_readers}), and the pancreas' $0.862$ well under
-the $0.94$ reachable with thousands of annotated cases, so the two classes are
-at very different distances from their respective ceilings.
+another form. In absolute terms the ensemble straddles the $0.699$ at which
+three radiologists agree with each other on this structure
+(Section~\ref{ssec:sota_readers}): $0.640$ on the mean, which a handful of failed
+cases pull down, and $0.722$ on the typical case. The like-for-like comparison is
+the first of the two, since $0.699$ is itself a mean over reader pairs. The
+pancreas' $0.862$ sits well under the $0.94$ reachable with thousands of annotated
+cases, so the two classes are at very different distances from their respective
+ceilings.
 
 One fold costs $314$ seconds per epoch and $21.8$ GPU hours, so the four-fold
 ensemble costs about $87$ GPU hours to train. The from-scratch alternative it
