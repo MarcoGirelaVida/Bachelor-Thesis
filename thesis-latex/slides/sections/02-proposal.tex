@@ -7,68 +7,77 @@
 \section[Proposal]{What we propose}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Two prongs, and why the second one is the interesting one}
-  \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
+\begin{frame}{The proposals}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
       \metroset{block=fill}
-      \begin{block}{1. A better first draft}
-        An automatic pipeline as accurate as possible, so the radiologist
-        starts from a segmentation instead of a blank volume.
-      \end{block}
-      \vspace{0.3em}
-      {\small
-      Crowded field. Best methods rarely beat a competent baseline by more
-      than $\sim$10\,\%. Effort here has \alert{diminishing returns}.}
+      \begin{alertblock}{Time Consuming}
+        Segmenting \textbf{one} volume by hand takes\\[0.3em]
+        \centering{\Large $\sim$\,\textbf{3 hours}}
+      \end{alertblock}
     \end{column}
-    \begin{column}{0.47\textwidth}
-      \begin{block}{2. A faster correction}
-        Tell the radiologist \alert{where the model is probably wrong}, so
-        the review effort goes where it matters.
+    \begin{column}{0.08\textwidth}
+      \centering {\Huge $\Longrightarrow$}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Benefits of faster segmentation}
+        \begin{itemize}
+          \item More frequent screening\\
+                $\Rightarrow$ \alert{earlier detection}
+          \item More time spent on the hard cases\\
+                $\Rightarrow$ \alert{more accurate segmentations}
+        \end{itemize}
       \end{block}
-      \vspace{0.3em}
-      {\small
-      Nearly unexplored. These models are \emph{never} deployed alone --- the
-      output is always revised by an expert. Speeding up \emph{that} phase has
-      the higher expected return.}
     \end{column}
   \end{columns}
-  \vspace{0.8em}
-  \begin{center}
-    \small Improving a 0.64 Dice to 0.66 changes little.\quad
-    Turning 3 hours of review into 20 minutes changes the workflow.
-  \end{center}
+  \vspace{3em}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{block}{1. Automatic first draft}
+        Provide an automatic segmentation as accurate as possible.
+
+        Better initial draft $\Rightarrow$ less correction.
+      \end{block}
+    \end{column} 
+    \begin{column}{0.47\textwidth}
+      \begin{block}{2. Faster correction}
+        Tell the radiologist \alert{where the model is probably wrong}, to speed up the correction.
+
+        Faster error detection $\Rightarrow$ less correction
+      \end{block}
+    \end{column}
+  \end{columns}
   \note{This is the thesis's actual thesis. Say it slowly.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{The data, and the starting point}
+\begin{frame}{Project Context}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \textbf{Hospital Universitario Clínico San Cecilio} (Granada) provided a
-      \alert{private} cohort:
-      \begin{itemize}
-        \item \textbf{116} abdominal CT volumes.
-        \item \textbf{88} train / \textbf{28} test.
-        \item \textbf{4} labels (pancreas, tumour, veins, arteries),
-              annotated by expert radiologists.
-      \end{itemize}
-      \vspace{0.5em}
+      \begin{block}{Private Dataset}
+        \begin{itemize}
+          \item Provided by Hospital Universitario Clínico San Cecilio (Granada).
+          \item \textbf{116} abdominal CT volumes. (88 train / 28 test).
+          \item \textbf{4} labels (pancreas, tumour, veins, arteries),
+                annotated by expert radiologists.
+        \end{itemize}
+      \end{block}
+      \vspace{0.3em}
       \centering
-      \includegraphics[width=0.82\textwidth]{hospital_san_cecilio.jpg}
+      \includegraphics[width=\textwidth,height=0.4\textheight,keepaspectratio]{hospital_san_cecilio.jpg}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Previous work} on this same data
-      (Á.\ López, 2025) --- this thesis is its direct follow-up:
-      \begin{itemize}
-        \item Strong results on the easy structures:
-              pancreas 0.79, veins 0.80, arteries 0.81 Dice.
-        \item \alert{Tumour stayed at 0.415 Dice.}
-        \item Focus: comparing \emph{architectures} under a mostly
-              hand-set configuration.
-      \end{itemize}
-      \vspace{0.4em}
+      \begin{block}{Work Continuation}
+        Álvaro López, started this project in 2025 with his thesis:
+        \begin{itemize}
+          \item Strong results on the easy structures:
+                pancreas 0.79, veins 0.80, arteries 0.81 Dice.
+          \item \alert{Tumour stayed at 0.415 Dice.}
+        \end{itemize}
+      \end{block}
+      \vspace{0.3em}
       \centering
-      \includegraphics[height=0.34\textheight]{lopez_thesis_cover.png}
+      \includegraphics[height=0.5\textheight,keepaspectratio]{lopez_thesis_cover.png}
     \end{column}
   \end{columns}
   \note{Credit Alvaro explicitly here. The point is not that the previous work

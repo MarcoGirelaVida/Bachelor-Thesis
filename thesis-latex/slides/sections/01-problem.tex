@@ -7,18 +7,17 @@
 \section[Problem]{The problem}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Pancreatic cancer: 7th in incidence, 1st in mortality}
+\begin{frame}{Pancreatic cancer}
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \begin{itemize}
-        \item PDAC is \alert{not} a frequent cancer --- 7th in Spain
-              (10\,248 cases in 2024, vs.\ 44\,294 colorectal).
-        \item But it is \alert{first in 5-year mortality}: a
-              \textbf{7.2\,\%} survival rate. Effectively a 1:1
-              diagnosis-to-death ratio.
-        \item It is the \alert{only} cancer whose mortality \emph{rose} in
-              Europe between 2012 and 2022 --- and it gets \emph{worse}, not
-              better, as countries develop (diabetes, obesity, ageing).
+        \item PDAC is \alert{not} a frequent cancer: 7th in Spain.
+        \item It is \alert{first in 5-year mortality}: a
+              \textbf{7.2\,\%} survival.  ($\sim$1:1
+              diagnosis-to-death ratio).
+        \item The \alert{only} cancer whose mortality \emph{rose} in
+              Europe.
+        \item It gets \alert{worse}, as countries develop (diabetes, obesity, ageing).
       \end{itemize}
     \end{column}
     \begin{column}{0.44\textwidth}
@@ -32,37 +31,32 @@
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{The treatment is not the problem. The timing is.}
+\begin{frame}{The late detection problem.}
   \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
+    \begin{column}{0.45\textwidth}
       \metroset{block=fill}
       \begin{block}{When surgery is possible}
         5-year survival rises to \up{\textbf{43\,\%}} \\
         {\small (surgery + modern chemotherapy)}
       \end{block}
-      \begin{block}{But it usually is not}
-        \down{\textbf{76.6\,\%}} of 16\,412 diagnosed patients were already
-        too advanced to operate.
+      \vspace{3em}
+      \begin{block}{In most cases it is not}
+        \down{\textbf{76.6\,\%}} diagnosis are already
+        too advanced.
       \end{block}
     \end{column}
-    \begin{column}{0.5\textwidth}
-      \textbf{And there is essentially one way to find it:}
-      \vspace{0.2em}
+    \begin{column}{0.45\textwidth}
+      \textbf{CT scans are effectively the only diagnostic tool.}
+      \vspace{1.5em}
 
-      \alert{the contrast-enhanced CT scan}. No blood test, no screening
-      programme, no physical sign catches it early --- the diagnosis is made
-      by looking at the image.
-      \vspace{0.5em}
-
-      \textbf{Which is hard:}
+      \textbf{Why they fail:}
       \begin{itemize}\small
-        \item Anatomically complex, deep retroperitoneal location.
-        \item Lesions are small at the stage where they still matter.
-        \item \alert{Very low contrast} against the surrounding gland.
+        \item Anatomically complexity.
+        \item Tumours are tiny.
+        \item \alert{Very low contrast}.
       \end{itemize}
-      \vspace{0.2em}
-      Radiologists miss up to \down{\textbf{40\,\%}} of early-stage tumours on
-      standard imaging.
+      \vspace{1.5em}
+      Radiologists miss up to \down{\textbf{40\,\%}} of early-stage tumours.
     \end{column}
   \end{columns}
   \note{The point to land: this is an *imaging* problem, not a
@@ -70,25 +64,25 @@
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Two definitions}
+\begin{frame}{Computarize Tomography and Segmentation definitions.}
   \begin{columns}[T]
     \begin{column}{0.42\textwidth}
+      \vspace{1.5em}
       \begin{block}{A CT scan}
-        A \textbf{3-D grid} of X-ray measurements.\\[0.3em]
-        Each voxel is the \textbf{density} of the tissue at that point,
-        in \alert{Hounsfield units}:\\[0.2em]
-        {\footnotesize air $-1000$ \quad water $0$ \quad bone $>700$}
+        Is a \textbf{stack} of X-rays.\\[0.3em]
+        Each voxel is the \textbf{density} of the tissue (\alert{Hounsfield units})\\[0.2em]
       \end{block}
-      \vspace{0.8em}
+      \vspace{2em}
       \begin{block}{Segmentation}
-        Assigning \textbf{every voxel} to a structure:\\[0.3em]
-        {\footnotesize pancreas $\cdot$ tumour $\cdot$ veins $\cdot$ arteries}
-        \\[0.3em]
-        It is a \alert{3-D} job, done one 2-D slice at a time.
+        Assign \textbf{every voxel} to a structure:\\[0.3em]
+        {pancreas $\cdot$ tumour $\cdot$ veins $\cdot$ arteries}
+        \\[1em]
+        \alert{The image has no intrisic meaning.}
       \end{block}
     \end{column}
     \begin{column}{0.56\textwidth}
       \centering
+      \vspace{1.5em}
       \begin{columns}[T]
         \begin{column}{0.48\textwidth}
           \includegraphics[width=\textwidth]{rtum006-womask.png}
@@ -110,8 +104,9 @@
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Segmentation gates every therapeutic decision}
+\begin{frame}{The role of segmentation}
   \begin{columns}[c]
+      \vspace{1.5em}
     \begin{column}{0.50\textwidth}
       \centering
       \resizebox{!}{0.80\textheight}{%
@@ -127,14 +122,13 @@
         \node[stage] (d) at (0, 0)    {\textbf{1. Detect \& stage}\\[1pt]
                                        \scriptsize no boundary, no assessment};
         \node[stage] (r) at (0,-2.05) {\textbf{2. Decide the route}\\[1pt]
-                                       \scriptsize does the tumour touch the vessels?};
-        \node[stage] (e) at (0,-4.10) {\textbf{3. Execute it}\\[1pt]
-                                       \scriptsize the exact geometry is the input};
+                                       \scriptsize Can we do surgery? Do we need chemo first?};
+        \node[stage] (e) at (0,-4.10) {\textbf{3. Execute it}};
         \draw[flow] (d) -- (r);
         \draw[flow] (r) -- (e);
-        \node[leafbox] (s1) at (-2.15,-5.75) {surgery};
-        \node[leafbox] (s2) at ( 0.00,-5.75) {chemo};
-        \node[leafbox] (s3) at ( 2.15,-5.75) {radiotherapy};
+        \node[leafbox] (s1) at (-2.15,-5.75) {\textbf{surgery}\\[1pt] \scriptsize plannification};
+        \node[leafbox] (s2) at ( 0.00,-5.75) {\textbf{chemo}\\[1pt] \scriptsize dose};
+        \node[leafbox] (s3) at ( 2.15,-5.75) {\textbf{radiotherapy}\\[1pt] \scriptsize aim beams};
         \draw[flow] (e.south) -- ++(0,-0.35) -| (s1);
         \draw[flow] (e.south) -- ++(0,-0.35) -| (s2);
         \draw[flow] (e.south) -- ++(0,-0.35) -| (s3);
@@ -155,48 +149,14 @@
         \end{column}
       \end{columns}
       \vspace{0.2em}
-      {\scriptsize \textbf{Step 2} --- the tumour (yellow) is clear of the
-       vessels in \textbf{a)}, up against them in \textbf{b)}.}
-      \\[0.7em]
+      {\scriptsize \textbf{Step 2} --- tumour (yellow) is clear of the
+       vessels in \textbf{a)}, cover them \textbf{b)}.}
+      \\[1.5em]
       \includegraphics[height=0.245\textheight]{radiotherapy_beams.png}
-      \\{\scriptsize \textbf{Step 3} --- the beams converge on the target;
-       aiming them needs the boundary.}
+      \\{\scriptsize \textbf{Step 3} --- Radiotherapy beams converge in a precise point.}
     \end{column}
   \end{columns}
   \note{Three uses, one geometry. The two renders are the same structures in
         two different patients -- that single distinction is most of the
         prognosis.}
-\end{frame}
-
-% ---------------------------------------------------------------------------
-\begin{frame}{And it is the bottleneck}
-  \vspace{0.6em}
-  \begin{columns}[c]
-    \begin{column}{0.40\textwidth}
-      \begin{alertblock}{Cost today}
-        Segmenting \textbf{one} volume by hand takes a radiologist\\[0.3em]
-        \centering{\Large $\sim$\,\textbf{3 hours}}
-      \end{alertblock}
-    \end{column}
-    \begin{column}{0.08\textwidth}
-      \centering {\Huge $\Longrightarrow$}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{What faster segmentation buys}
-        \begin{itemize}
-          \item More frequent screening\\
-                $\Rightarrow$ \alert{earlier detection}
-          \item[]
-          \item Expert time spent on the hard cases\\
-                $\Rightarrow$ \alert{more accurate segmentations}
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{0.8em}
-  {\footnotesize \centering This is the whole opportunity: the limit is not
-   what medicine can do with a segmentation, it is how many segmentations
-   there are.\par}
-  \note{The pivot into the proposal. Say it slowly -- everything after this
-        slide is an attempt to move this number.}
 \end{frame}
