@@ -1,0 +1,148 @@
+% =============================================================================
+%  ACT 3 -- CONFIGURATION vs ARCHITECTURE                        ~3 min / 3 fr.
+%  Narrative: the previous work searched over architectures. The literature
+%  says that is the wrong axis. nnU-Net is not a network -- it is an automatic
+%  configuration method, and it keeps winning. So: search over configuration.
+% =============================================================================
+\section[Where to look]{Where to look for the performance}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The dilemma: a better network, or a better configuration?}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{minipage}[t][1.6em][t]{\textwidth}
+        \textbf{Architecture approach}
+      \end{minipage}
+      \begin{itemize}
+        \item \textbf{Alvaro's work}: Configuration fixed by hand, comparare architectures.
+        \item Transformers vs. CNNs vs. Mamba vs. attention mechanisms, etc.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{minipage}[t][1.6em][t]{\textwidth}
+        \textbf{Configuration approach}
+      \end{minipage}
+      \begin{itemize}
+        \item Fix the architecture.
+        \item Adjust the configuration: spacing, patch size, normalization, post-processing, \dots.
+        \item Optimize for \textbf{your problem}: dataset, hardware, time budget.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \begin{alertblock}{Hypothesis of this thesis}
+    On an 88-case cohort, \emph{configuration} $>$ \emph{architecture}.
+  \end{alertblock}
+  \note{State the hypothesis, then say the next slide is the evidence for it.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% Direct visual answer to the dilemma on the previous slide.
+\begin{frame}{The evidence: one plain U-Net, automatically configured}
+  \begin{columns}[T]
+    \begin{column}{0.72\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.86\textheight,keepaspectratio]{winning-nnunet.png}
+    \end{column}
+    \begin{column}{0.26\textwidth}
+      \vspace{1.5em}
+      {\small
+      \begin{itemize}
+        \item \textbf{53} tasks
+        \item \textbf{23} public datasets
+        \item \textbf{1st place in 33/53} competitions
+      \end{itemize}
+      \vspace{0.7em}
+      \textcolor{red}{Red} = nnU-Net\\ \textcolor{blue}{Blue} = every
+      competing method
+      \vspace{0.7em}
+
+      Using the \textbf{2015 U-Net} architecture.}
+    \end{column}
+  \end{columns}
+  \note{Do not read the panels. Say: every panel is a competition, red is the
+        same method in all of them, and it is a 2015 architecture. Then move
+        on -- the picture does the work.}
+\end{frame}
+
+
+% ---------------------------------------------------------------------------
+\begin{frame}{nnU-Net: not an architecture, a way of configuring one}
+  \centering
+  \includegraphics[width=\textwidth,height=0.95\textheight,keepaspectratio]{nnU-Net_overview.png}
+  \note{All by voice. From a dataset fingerprint -- image sizes, spacings,
+        intensity distribution, class ratios -- it derives by rule the target
+        spacing, patch and batch size, network depth and normalisation; keeps
+        fixed the loss, optimiser, LR schedule and augmentation; and settles
+        empirically which configuration to use and whether post-processing
+        helps. The network itself is a plain U-Net from 2015, essentially
+        unchanged: an encoder-decoder with skip connections. Emphasise
+        "automatic configuration", not "deep learning" -- this audience will
+        recognise it as hyper-parameter selection driven by dataset
+        statistics, which is exactly what it is.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Is that still true, six years later?}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \textbf{In our own problem:}
+      \begin{itemize}\scriptsize
+        \item \textbf{PANTHER (2025)}: nnU-Net was used by \textbf{10 of the 13} entries, \alert{including the winner}.
+        \item \textbf{PANORAMA (2024)}: nnU-Net \emph{is} the baseline. \textbf{Only 3 teams} beat it (using nnU-Net modifications).
+      \end{itemize}
+      \vspace{0.4em}
+      \textbf{Under matched conditions:}
+      \begin{itemize}\scriptsize
+        \item A 2024 study replicated top challengers on 6 datasets.
+        \item Only one was better, with $2$--$7\times$ more training time.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.67\textwidth}
+      \centering
+      {\tiny
+      \setlength{\tabcolsep}{2.2pt}
+      \renewcommand{\arraystretch}{1.06}
+      \begin{tabular}{lcccccc|ccc}
+        \toprule
+         & \textbf{BTCV} & \textbf{ACDC} & \textbf{LiTS} & \textbf{BraTS} & \textbf{KiTS} & \textbf{AMOS} & \textbf{VRAM} & \textbf{RT} & \textbf{Arch.} \\
+         & & & & & & & [GB] & [h] & \\
+        \midrule
+        \rowcolor{DarkBlue!16} nnU-Net (org.) & 83.08 & 91.54 & 80.09 & 91.24 & 86.04 & 88.64 & 7.7 & 9 & CNN \\
+        \rowcolor{DarkBlue!16} nnU-Net ResEnc M & 83.31 & 91.99 & 80.75 & 91.26 & 86.79 & 88.77 & 9.1 & 12 & CNN \\
+        \rowcolor{DarkBlue!16} \textbf{nnU-Net ResEnc L} & 83.35 & 91.69 & 81.60 & 91.13 & 88.17 & 89.41 & 22.7 & 35 & CNN \\
+        \rowcolor{DarkBlue!16} nnU-Net ResEnc XL & 83.28 & 91.48 & 81.19 & 91.18 & \textbf{88.67} & 89.68 & 36.6 & 66 & CNN \\
+        \midrule
+        \rowcolor{bad!13} MedNeXt L k3 & 84.70 & \textbf{92.65} & 82.14 & 91.35 & 88.25 & 89.62 & 17.3 & 68 & CNN \\
+        \rowcolor{mygreen!22} MedNeXt L k5 & \textbf{85.04} & 92.62 & \textbf{82.34} & \textbf{91.50} & 87.74 & \textbf{89.73} & 18.0 & \down{233} & CNN \\
+        \midrule
+        \rowcolor{bad!13} STU-Net S & 82.92 & 91.04 & 78.50 & 90.55 & 84.93 & 88.08 & 5.2 & 10 & CNN \\
+        \rowcolor{bad!13} STU-Net B & 83.05 & 91.30 & 79.19 & 90.85 & 86.32 & 88.46 & 8.8 & 15 & CNN \\
+        \rowcolor{bad!13} STU-Net L & 83.36 & 91.31 & 80.31 & 91.26 & 85.84 & 89.34 & 26.5 & 51 & CNN \\
+        \rowcolor{bad!13} SwinUNETR & 78.89 & 91.29 & 76.50 & 90.68 & 81.27 & 83.81 & 13.1 & 15 & TF \\
+        \rowcolor{bad!13} SwinUNETRV2 & 80.85 & 92.01 & 77.85 & 90.74 & 84.14 & 86.24 & 13.4 & 15 & TF \\
+        \rowcolor{bad!13} nnFormer & 80.86 & 92.40 & 77.40 & 90.22 & 75.85 & 81.55 & 5.7 & 8 & TF \\
+        \rowcolor{bad!13} CoTr & 81.95 & 90.56 & 79.10 & 90.73 & 84.59 & 88.02 & 8.2 & 18 & TF \\
+        \rowcolor{bad!13} No-Mamba Base & 83.69 & 91.89 & 80.57 & 91.26 & 85.98 & 89.04 & 12.0 & 24 & CNN \\
+        \rowcolor{bad!13} U-Mamba Bot & 83.51 & 91.79 & 80.40 & 91.26 & 86.22 & 89.13 & 12.4 & 24 & Mam \\
+        \rowcolor{bad!13} U-Mamba Enc & 82.41 & 91.22 & 80.27 & 90.91 & 86.34 & 88.38 & 24.9 & 47 & Mam \\
+        \rowcolor{bad!13} A3DS SegResNet & 80.69 & 90.69 & 79.28 & 90.79 & 81.11 & 87.27 & 20.0 & 22 & CNN \\
+        \rowcolor{bad!13} A3DS DiNTS & 78.18 & 82.97 & 69.05 & 87.75 & 65.28 & 82.35 & 29.2 & 16 & CNN \\
+        \rowcolor{bad!13} A3DS SwinUNETR & 76.54 & 82.68 & 68.59 & 89.90 & 52.82 & 85.05 & 34.5 & 9 & TF \\
+        \bottomrule
+      \end{tabular}}
+      \\[0.4em]
+      {\tiny
+      \textcolor{DarkBlue!70!black}{$\blacksquare$}~nnU-Net \quad
+      \textcolor{mygreen!60!black}{$\blacksquare$}~beats it \quad
+      \textcolor{bad!85!black}{$\blacksquare$}~loses to it
+      \;\\
+      Excerpt of Isensee et al.\ (2024), CC BY 4.0.}
+    \end{column}
+  \end{columns}
+  \note{Note the last row: SegResNet, the architecture the previous work
+        picked, is mid-table here. Not a criticism of that work -- it is the
+        evidence that the architecture axis was the wrong one to search.}
+\end{frame}

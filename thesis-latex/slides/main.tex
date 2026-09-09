@@ -1,0 +1,132 @@
+% =============================================================================
+%  TFG DEFENSE SLIDES  --  Marco Girela Vida
+%  Deep Learning Pipeline and Uncertainty Quantification for Multi-Label
+%  Pancreatic Segmentation in Abdominal CT
+%
+%  BUILD:  latexmk -xelatex main.tex        (metropolis needs xelatex/lualatex)
+%  CLEAN:  latexmk -C
+%
+%  STRUCTURE: one file per "act" of the narrative, in sections/.
+%  Cut or reorder whole acts there to hit the 20 min limit.
+%  Everything after \appendix is BACKUP for the questions turn: it does not
+%  count in the progress bar and is not meant to be shown.
+% =============================================================================
+% \NOTESMODE is set by notes.tex / handout.tex; 0 = the deck you project.
+\providecommand{\NOTESMODE}{0}
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{colortbl}   % \cellcolor in the benchmark table lifted from the thesis
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,decorations.pathreplacing,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{appendixnumberbeamer}   % appendix frames excluded from the count
+
+% ---- figures are shared with the thesis; no duplication -------------------
+\graphicspath{%
+  {../latex/figure/Chapter1/}%
+  {../latex/figure/Chapter2/}%
+  {../latex/figure/Chapter3/}%
+  {../latex/figure/Chapter4/}%
+  {../latex/figure/Frontmatter/}%
+  {figure/}%
+}
+
+% ---- palette --------------------------------------------------------------
+% Thesis palette, copied from ../latex/include/Settings/settings.tex so the
+% TikZ figures lifted from the manuscript render identically here.
+\definecolor{mybrown}{RGB}{200,102,37}
+\definecolor{mygreen}{rgb}{0,0.6,0}
+\definecolor{DarkBlue}{HTML}{2E5AAC}
+
+\definecolor{good}{HTML}{2E7D32}
+\definecolor{bad}{HTML}{C62828}
+\definecolor{neutralgrey}{HTML}{757575}
+\definecolor{accent}{HTML}{EB811B}   % metropolis alerted colour
+\definecolor{accentdark}{HTML}{8F4200} % legible on the pale alert-block fill
+\newcommand{\up}[1]{\textcolor{good}{#1}}
+\newcommand{\down}[1]{\textcolor{bad}{#1}}
+\newcommand{\dsc}{Dice}
+\setbeamercolor{alerted text}{fg=accent}
+% The bright accent is unreadable as a block *title* on the pale fill.
+\setbeamercolor{block title alerted}{fg=accentdark}
+
+% Tighten the frame body a little: metropolis is generous by default and this
+% deck is dense. Raise these back up if slides start to feel cramped.
+\setbeamersize{text margin left=1.4em, text margin right=1.4em}
+\metroset{block=fill}
+\setlength{\leftmargini}{1.1em}
+\setlength{\leftmarginii}{1.0em}
+
+% ---- no section breadcrumb -------------------------------------------------
+% A six-name breadcrumb cannot sit inside the frame-title bar without crowding
+% the title, and above it costs a row of vertical space this deck cannot spare.
+% The progress bar under each frame title still shows overall position.
+% To bring it back: restore the `section in head/foot` colours/templates and a
+% \setbeamertemplate{headline} using \insertsectionnavigationhorizontal.
+
+% ---- speaker notes --------------------------------------------------------
+% Driven by notes.tex, which sets \NOTESMODE before \input-ing this file, so
+% the projected deck and the notes build are two separate PDFs:
+%     make          -> main.pdf   (project this)
+%     make notes    -> notes.pdf  (slide left, notes right; for you)
+%     make handout  -> handout.pdf (notes only, printable)
+% See README.md.
+% NOTESMODE 0 (the default, main.pdf): the pdfpc package turns every \note{}
+% into a native PDF annotation, invisible when projected but rendered by
+% pdfpc as real, resizable, Markdown-formatted text. This is the intended
+% workflow -- `pdfpc main.pdf` -- and needs no second PDF at all.
+\ifnum\NOTESMODE=0 \usepackage[overridenote]{pdfpc}\fi
+% NOTESMODE 3 (deck.pdf): same slides, notes compiled away entirely. Use it if
+% you ever have to project from a viewer you do not control.
+\ifnum\NOTESMODE=3 \usepackage[overridenote,hidenotes]{pdfpc}\fi
+% The two fallbacks, for when pdfpc is not available:
+\ifnum\NOTESMODE=1 \setbeameroption{show notes on second screen=right}\fi
+\ifnum\NOTESMODE=2 \setbeameroption{show only notes}\fi
+\setbeamerfont{note page}{size=\small}
+
+% ---- title ----------------------------------------------------------------
+\setbeamerfont{title}{size=\large,series=\bfseries}
+\setbeamerfont{author}{size=\normalsize}
+\setbeamerfont{institute}{size=\small}
+\title{Deep Learning Pipeline and Uncertainty Quantification for Multi-Label
+       Pancreatic Segmentation in Abdominal CT}
+\author{Marco Girela Vida}
+\institute{Trabajo de Fin de Grado --- Ingeniería Informática, Universidad de Granada\\[0.3em]
+           Advisor: Francisco Herrera Triguero}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% -- optional: uncomment if you want a roadmap slide (costs ~30 s) ----------
+% \begin{frame}{Outline}
+%   \tableofcontents
+% \end{frame}
+
+\input{sections/01-problem}
+\input{sections/02-proposal}
+\input{sections/03-approach}
+\input{sections/04-segmentation}
+\input{sections/05-uncertainty}
+\input{sections/06-closing}
+
+\appendix
+% metropolis' section progress bar divides by the frame count of the current
+% section; after \appendix that count restarts and overflows. Turn it off here.
+% Both of these divide by the frame count of the current section, which
+% restarts (and can hit zero) after \appendix -- and does so in the notes
+% build even when it does not in the main one.  Turn both off here.
+\metroset{progressbar=none, sectionpage=simple}
+\input{sections/99-backup}
+
+\end{document}

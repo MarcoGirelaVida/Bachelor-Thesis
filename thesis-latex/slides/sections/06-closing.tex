@@ -1,0 +1,46 @@
+% =============================================================================
+%  ACT 6 -- CLOSING                                              ~2 min / 2 fr.
+%  Own the OB1 shortfall on the slide, in the thesis's own words. A tribunal
+%  member WILL check the stated objective against the result.
+% =============================================================================
+\section[Conclusions]{Conclusions}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Contributions}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{OB1: Beat the previous work.\\Tumour Dice $\geq 0.7$}
+        \small
+        \up{$0.640$ mean}, \up{$0.722$ median}, vs.\ $0.415$ inherited.
+        \vspace{0.4em}
+
+        \alert{The 0.7 target was not met.}
+        Because we saw is effectively perfect accuracy (radiologists agree with each other at 0.699).
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{OB2: Speed up Correction.\\ $+\geq 10\,\%$ accuracy, $-\leq 20\,\%$ of the time}
+        \small
+        \alert{We can't make time gain claims}, as it is not
+        proportional to voxel count.
+        \vspace{0.4em}
+
+        But with the $0.61 \rightarrow 0.96$ Dice gain with 5\,\% correction, is likely.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \note{Say the shortfall out loud before anyone asks. The 0.7 was written at
+        the annotation ceiling, and we only learned that during the work.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% metropolis' [standout] does not accept beamer's `plain`, so the headline is
+% cleared in a group instead -- otherwise the breadcrumb strip sits above the
+% full-bleed dark background.
+{\setbeamertemplate{headline}{}
+\begin{frame}[standout]
+  Thank you\\[0.5em]
+  {\normalsize Questions?}
+\end{frame}
+}

@@ -1,0 +1,422 @@
+% =============================================================================
+%  ACT 5 -- UNCERTAINTY QUANTIFICATION                           ~6 min / 6 fr.
+%  Narrative: the model will be wrong; can it tell us WHERE, without the
+%  ground truth? Intuition -> what the softmax does and does not say ->
+%  the four voxel regimes (incl. the blind spot) -> what we perturb and how we
+%  score a map -> results -> the payoff curve.
+% =============================================================================
+\section[Uncertainty]{Uncertainty quantification}
+
+% ---- helper: a tiny softmax bar chart -------------------------------------
+% \softmax{title}{p_bg/p_panc/p_tum}  -- edit heights freely.
+\newcommand{\softmax}[4]{%
+  \begin{tikzpicture}[scale=0.85]
+    \draw[black!35] (-0.15,0) -- (3.1,0);
+    \foreach \h/\x/\lab in {#2/0/bg, #3/1/panc, #4/2/tum} {
+      \fill[accent!85] (\x+0.1,0) rectangle (\x+0.85, 2.0*\h);
+      \node[font=\tiny, black!60] at (\x+0.475,-0.28) {\lab};
+    }
+    \draw[black!35] (-0.15,0) -- (-0.15,2.05);
+    \node[font=\tiny, black!60, anchor=east] at (-0.2,2.0) {1};
+    \node[font=\scriptsize, anchor=north, text width=3.1cm, align=center]
+      at (1.5,-0.55) {#1};
+  \end{tikzpicture}}\normalcolor
+
+
+% ---- helpers for the perturbation illustration ----------------------------
+% Schematic axial slice: #1 x, #2 y, #3 horizontal flip (1 or -1).
+\newcommand{\ctslice}[3]{%
+  \begin{scope}[shift={(#1,#2)}, xscale=#3]
+    \draw[rounded corners=1.5pt, fill=black!12, draw=black!30]
+      (-0.62,-0.46) rectangle (0.62,0.46);
+    \fill[black!22] (-0.30,-0.28) circle [radius=0.10];
+    \fill[black!22] ( 0.34,-0.30) circle [radius=0.09];
+    \begin{scope}[rotate=-14]
+      \fill[mygreen!45] (0,0.06) ellipse [x radius=0.33, y radius=0.11];
+    \end{scope}
+    \fill[mybrown!65] (0.20,0.15) circle [radius=0.10];
+  \end{scope}}
+% Predicted contours: #1 x, #2 y, #3 flip, #4 tumour radius, #5 tumour x-offset.
+\newcommand{\ctpred}[5]{%
+  \begin{scope}[shift={(#1,#2)}, xscale=#3]
+    \draw[rounded corners=1.5pt, fill=white, draw=black!30]
+      (-0.62,-0.46) rectangle (0.62,0.46);
+    \begin{scope}[rotate=-14]
+      \draw[mygreen!60!black, fill=mygreen!20, line width=0.5pt]
+        (0,0.06) ellipse [x radius=0.33, y radius=0.11];
+    \end{scope}
+    \draw[mybrown!75!black, fill=mybrown!35, line width=0.5pt]
+      (#5,0.15) circle [radius=#4];
+  \end{scope}}
+% Overlap-region prediction chip: #1 x, #2 y, #3 contour bulge.
+\newcommand{\ovchip}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[rounded corners=1.5pt, fill=white, draw=black!30]
+      (-0.34,-0.34) rectangle (0.34,0.34);
+    \draw[mybrown!75!black, fill=mybrown!35, line width=0.6pt]
+      (-0.20,-0.12) .. controls (-0.10,#3) and (0.10,#3) .. (0.20,-0.12)
+      .. controls (0.08,-0.26) and (-0.08,-0.26) .. (-0.20,-0.12);
+  \end{scope}}
+
+\tikzset{
+  mdl/.style={draw=DarkBlue!70!black, fill=DarkBlue!10, rounded corners=2pt,
+              align=center, font=\scriptsize, text=black!80,
+              minimum width=1.15cm, minimum height=0.6cm},
+  parr/.style={->, draw=black!50, line width=0.5pt},
+  plab/.style={font=\scriptsize, text=black!70, align=center}}
+
+
+% ---- softmax bars used inside the four-regime diagram ---------------------
+% Model A = saturated fills + solid border; model B = pale fills + dashed
+% border. Two bars only -- pancreas (green) and tumour (orange); the
+% background probability is always low here and only adds noise.
+% args: #1 x  #2 y  #3 p(pancreas)  #4 p(tumour)
+\newcommand{\rsmA}[4]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[rounded corners=1.5pt, draw=black!45, line width=0.5pt]
+      (-0.05,-0.34) rectangle (1.30,1.24);
+    \node[font=\scriptsize, text=black!55, anchor=north west, inner sep=1.5pt]
+      at (-0.03,1.22) {model A};
+    \draw[black!30, line width=0.3pt] (0.10,0) -- (1.22,0);
+    \fill[mygreen!85](0.18,0) rectangle (0.62,0.92*#3);
+    \fill[mybrown!95](0.70,0) rectangle (1.14,0.92*#4);
+  \end{scope}}
+\newcommand{\rsmB}[4]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[rounded corners=1.5pt, draw=black!45, dashed, line width=0.5pt]
+      (-0.05,-0.34) rectangle (1.30,1.24);
+    \node[font=\scriptsize, text=black!55, anchor=north west, inner sep=1.5pt]
+      at (-0.03,1.22) {model B};
+    \draw[black!30, line width=0.3pt] (0.10,0) -- (1.22,0);
+    \fill[mygreen!50](0.18,0) rectangle (0.62,0.92*#3);
+    \fill[mybrown!55](0.70,0) rectangle (1.14,0.92*#4);
+  \end{scope}}
+% Ground-truth swatch. #1 x  #2 y  #3 fill  #4 text  #5 verdict mark colour
+% #6 verdict mark
+\newcommand{\gtruth}[6]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \node[font=\scriptsize, text=black!60, anchor=east] at (0.30,0) {truth:};
+    \fill[#3] (0.42,-0.14) rectangle (0.78,0.16);
+    \draw[black!40, line width=0.3pt] (0.42,-0.14) rectangle (0.78,0.16);
+    \node[font=\scriptsize, text=black!70, anchor=west] at (0.86,0) {#4};
+    \node[font=\normalsize, text=#5, anchor=west] at (1.95,0) {#6};
+  \end{scope}}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Part 2: Can we know where is the model wrong?}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item No matter how good they are, models require revision.
+        \item The automatic segmentation is a \textbf{draft} a radiologist reviews.
+        \item Without help, experts will check \textbf{the entire volume equally, even if most of it is correct}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \textbf{Goal:} a per-voxel map, on top of the segmentation, estimating confidence. Why:
+      \vspace{0.6em}
+      \begin{itemize}
+        \item Expert can skip confident regions $\Rightarrow$ \textbf{faster review}.
+        \item More effort goes where errors are $\Rightarrow$ \textbf{better quality}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+      \begin{alertblock}{The question}
+        Can we find \emph{where} the model is likely to be wrong?
+      \end{alertblock}
+  \note{Slow down here -- this is the half of the thesis that is not a
+        segmentation-accuracy contribution, and it is the more novel one.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% Four voxel regimes (from Methodology.tex, fig:uq_regimes) with the softmax
+% of two independently trained models drawn underneath each one, so the
+% aleatoric / epistemic / blind-spot distinction is readable off the shapes.
+\begin{frame}{Types of uncertainty: aleatoric vs epistemic}
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      font=\small,
+      cell/.style={draw=black!45, rounded corners=2pt, align=center,
+                   minimum width=3.9cm, minimum height=3.0cm, inner sep=5pt,
+                   text width=3.7cm, anchor=north}]
+    % ---------------- the four cards ----------------
+    \node[cell] (c1) at (0,0) {\textbf{Confident \& agree}\\[3pt]
+      \scriptsize both put their mass on the same class\\[6pt]
+      \footnotesize \textcolor{black!45}{Total low}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{black!45}{Epistemic low}};
+    \node[cell] (c2) at (4.6,0) {\textbf{Ambiguous, but agree}\\[3pt]
+      \scriptsize both hover near $0.5$ on the same boundary\\[6pt]
+      \footnotesize \textcolor{accent!85!black}{Total high}\\\textcolor{accent!85!black}{Aleatoric high}\\\textcolor{black!45}{Epistemic low}};
+    \node[cell] (c3) at (9.2,0) {\textbf{They disagree}\\[3pt]
+      \scriptsize one says pancreas, the other says tumour\\[6pt]
+      \footnotesize \textcolor{accent!85!black}{Total high}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{accent!85!black}{Epistemic high}};
+    \node[cell, draw=bad, line width=1pt] (c4) at (13.8,0) {\textbf{Confidently wrong}\\[3pt]
+      \scriptsize both put their mass on the \emph{same wrong} class\\[6pt]
+      \footnotesize \textcolor{black!45}{Total low}\\\textcolor{black!45}{Aleatoric low}\\\textcolor{black!45}{Epistemic low}};
+
+    % ---------------- the softmaxes, well clear of the cards ----------------
+    \rsmA{-1.55}{-4.60}{0.03}{0.95}   \rsmB{0.25}{-4.60}{0.05}{0.92}
+    \rsmA{ 3.05}{-4.60}{0.48}{0.48}   \rsmB{4.85}{-4.60}{0.46}{0.48}
+    \rsmA{ 7.65}{-4.60}{0.92}{0.05}   \rsmB{9.45}{-4.60}{0.05}{0.92}
+    \rsmA{12.25}{-4.60}{0.04}{0.94}   \rsmB{14.05}{-4.60}{0.06}{0.91}
+
+    % ---------------- ground truth, where it matters ----------------
+    \gtruth{-0.95}{-5.55}{mybrown!95}{tumour}{good}{\checkmark}
+    \gtruth{12.85}{-5.55}{mygreen!85}{pancreas}{bad}{$\times$}
+
+    \node[align=center, text=bad, font=\scriptsize\itshape, text width=3.7cm,
+          anchor=north] at (13.8,-6.05)
+          {the blind spot: a real error that carries \emph{no} uncertainty};
+  \end{tikzpicture}}\normalcolor
+  \vspace{0.3em}
+
+  {\footnotesize \textcolor{mygreen!60!black}{$\blacksquare$}~pancreas \quad
+   \textcolor{mybrown!85!black}{$\blacksquare$}~tumour \quad\quad
+   \textbf{Aleatoric} = ambiguity in the \emph{data}. \quad
+   \textbf{Epistemic} = ambiguity in the \emph{model}. \quad
+   \alert{Disagreement is information a single softmax cannot carry.}}
+  \note{Walk the four columns left to right, reading only the bar shapes.
+        Column 3 is the point: both models are individually confident, and
+        only comparing them reveals the doubt.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% ---------------------------------------------------------------------------
+% Hand-drawn schematic: the two perturbation families that are hardest to
+% picture from a list. Macros \ctslice / \ctpred / \ovchip are at the top of
+% this file (they take #-arguments, so they cannot live inside a frame).
+\begin{frame}{Where the $K$ predictions come from}
+  \begin{columns}[T]
+    % ---------------- (a) geometric --------------------------------------
+    \begin{column}{0.42\textwidth}
+      \centering
+      {\small\textbf{(a) Geometric: mirror the input}}\\[0.4em]
+      \resizebox{\textwidth}{!}{%
+      \begin{tikzpicture}
+        % row 1 -- original
+        \ctslice{0}{0}{1}
+        \node[plab, anchor=north] at (0,-0.55) {original};
+        \draw[parr] (0.75,0) -- (1.15,0);
+        \node[mdl] at (1.75,0) {same\\model};
+        \draw[parr] (2.35,0) -- (2.75,0);
+        \ctpred{3.5}{0}{1}{0.10}{0.20}
+        % row 2 -- mirrored in, un-mirrored out
+        \ctslice{0}{-1.7}{-1}
+        \node[plab, anchor=north] at (0,-2.25) {mirrored};
+        \draw[parr] (0.75,-1.7) -- (1.15,-1.7);
+        \node[mdl] at (1.75,-1.7) {same\\model};
+        \draw[parr] (2.35,-1.7) -- (2.75,-1.7);
+        \ctpred{3.5}{-1.7}{1}{0.17}{0.25}
+        \node[plab, anchor=north, text=black!55] at (3.5,-2.25) {un-mirrored};
+        % they disagree
+        \node[font=\Large, text=bad] at (4.45,-0.85) {$\neq$};
+        \draw[decorate, decoration={brace, amplitude=4pt}, draw=black!40]
+          (4.15,0.5) -- (4.15,-2.2);
+        % dots
+        \node[font=\large, text=black!45] at (0,-2.95) {$\vdots$};
+        \node[plab] at (1.75,-2.95) {$8$ orientations};
+        \node[font=\large, text=black!45] at (3.5,-2.95) {$\vdots$};
+      \end{tikzpicture}}\normalcolor
+      \\[0.4em]
+      {\footnotesize Mirror, predict, \emph{un}-mirror. Same model, same
+       voxels --- the spread across the eight outputs is pure uncertainty.}
+    \end{column}
+    % ---------------- (b) context ----------------------------------------
+    \begin{column}{0.55\textwidth}
+      \centering
+      {\small\textbf{(b) Context: slide the window}}\\[0.4em]
+      \resizebox{0.94\textwidth}{!}{%
+      \begin{tikzpicture}
+        % the volume
+        \draw[rounded corners=2pt, fill=black!10, draw=black!30]
+          (0,0) rectangle (5.6,2.1);
+        \begin{scope}[shift={(2.55,1.20)}, rotate=-8]
+          \fill[mygreen!45] (0,0) ellipse [x radius=1.00, y radius=0.27];
+        \end{scope}
+        \fill[mybrown!65] (2.42,1.24) circle [radius=0.20];
+        % overlap
+        \fill[black!40, opacity=0.40] (1.95,0.30) rectangle (2.95,1.80);
+        % two windows
+        \draw[DarkBlue!75!black, line width=1pt] (0.75,0.30) rectangle (2.95,1.80);
+        \node[plab, text=DarkBlue!70!black, anchor=south west] at (0.75,2.16)
+          {window 1};
+        \draw[mybrown!80!black, line width=1pt, dashed] (1.95,0.30) rectangle (4.15,1.80);
+        \node[plab, text=mybrown!80!black, anchor=south east] at (4.15,2.16)
+          {window 2};
+        % slide arrow, sitting between the two window labels so the row reads
+        % "window 1  -->  window 2"
+        \draw[parr, line width=0.8pt] (2.15,2.30) -- (2.90,2.30);
+        \node[plab, anchor=south] at (2.5,2.52) {the window slides};
+        % callout on the overlap
+        \draw[draw=black!45, line width=0.5pt] (2.45,0.30) -- (2.45,-0.35);
+        \node[plab, anchor=north, text width=2.9cm] at (2.45,-0.37)
+          {\textbf{overlap} --- the same voxels, seen with two different
+           surroundings};
+        % the two predictions of the overlap
+        \ovchip{4.45}{-0.75}{0.34}
+        \node[plab, anchor=south, text=DarkBlue!70!black] at (4.45,-0.33)
+          {from w.\,1};
+        \ovchip{5.85}{-0.75}{0.66}
+        \node[plab, anchor=south, text=mybrown!80!black] at (5.85,-0.33)
+          {from w.\,2};
+        \node[font=\Large, text=bad] at (5.15,-0.75) {$\neq$};
+        \draw[parr] (2.95,1.00) .. controls (4.0,1.00) and (4.45,0.4) .. (4.45,-0.30);
+        \draw[parr] (4.15,1.00) .. controls (5.3,1.00) and (5.85,0.4) .. (5.85,-0.30);
+      \end{tikzpicture}}\normalcolor
+      \\[0.4em]
+      {\footnotesize The same voxels get predicted again with a different
+       surrounding. \alert{Does the answer change?}}
+    \end{column}
+  \end{columns}
+  \note{(a) is the intuition for all four "perturb the input" families.
+        (b) is the one that turned out useless -- worth showing here so the
+        negative result two slides later lands.}
+\end{frame}
+
+% TikZ lifted from Methodology.tex (fig:uq_pipeline).
+\begin{frame}{How to estimate it, and how to score it}
+  \centering
+  \resizebox{0.88\textwidth}{!}{%
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw=DarkBlue!70!black, fill=DarkBlue!8, rounded corners=2pt,
+                  align=center, inner sep=5pt, minimum height=0.9cm},
+      evbox/.style={draw=mybrown!75!black, fill=mybrown!12, rounded corners=2pt,
+                    align=center, inner sep=5pt, minimum height=0.9cm},
+      pfarr/.style={->, draw=black!55, line width=0.6pt}]
+    \node[box] (in) at (0,0) {Input\\CT volume};
+    \node[box, text width=3.1cm] (pert) at (3.4,0)
+         {\textbf{Perturb $K$ ways}\\[2pt]
+          \scriptsize mirror $\cdot$ appearance $\cdot$ context $\cdot$ folds $\cdot$ spacing};
+    \node[box, text width=2.3cm] (soft) at (7.0,0) {$K$ softmax\\maps};
+    \node[box, text width=3.0cm] (mean) at (10.7,0.95)
+         {mean $\rightarrow$ \textbf{entropy}\\[1pt]\scriptsize total (aleatoric)};
+    \node[box, text width=3.0cm] (var) at (10.7,-0.95)
+         {spread $\rightarrow$ \textbf{disagreement}\\[1pt]\scriptsize epistemic};
+    \node[box, text width=2.5cm] (map) at (15.2,0) {per-voxel\\uncertainty map};
+    \node[evbox, text width=4.2cm] (ev) at (15.2,-2.2)
+         {\textbf{Evaluation vs.\ the error}};
+    \draw[pfarr] (in) -- (pert);   \draw[pfarr] (pert) -- (soft);
+    \draw[pfarr] (soft) -- (mean); \draw[pfarr] (soft) -- (var);
+    \draw[pfarr] (mean) -- (map);  \draw[pfarr] (var)  -- (map);
+    \draw[pfarr] (map)  -- (ev);
+  \end{tikzpicture}}\normalcolor
+  \vspace{0.2em}
+
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      {\footnotesize
+      What we perturb:
+      \begin{enumerate}
+        \item \textbf{Geometric}: 8 mirrorings.
+        \item \textbf{Appearance}: contrast, noise, resolution round-trip.
+        \item \textbf{Context}: same voxel in different patches.
+        \item \textbf{Ensemble members}: the $k$ CV folds.
+        \item \textbf{Different models}: median- vs.\ isotropic
+              folds.
+      \end{enumerate}}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\footnotesize
+      \textbf{How to evaluate a map} as an \alert{error detector}:
+      \begin{itemize}
+        \item \textbf{AUROC}: ''ranking quality''.
+        \item \textbf{AUPRC lift}: precision vs. prevalence. ''detector quality''.
+        \item \textbf{Sparsification / AUSE}: does ignoring the most
+              uncertain voxels in loss computation improve the score?
+        \item \textbf{Referral curve} --- \emph{the one that matters}: how much does fixing the most uncertain voxels improve loss? 
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+  \note{Do not read the five families; the diagram lists them. Spend the time on
+        the right column: why AUROC alone is misleading when errors are 1-2 percent
+        of the volume.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Which signals work}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      {\footnotesize
+      \textbf{Perturbation-based (single model)}\\[0.3em]
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Signal & AUROC & AUPRC lift \\
+        \midrule
+        geometric (mirroring) & \textbf{0.929} & 25.2$\times$ \\
+        least confidence      & 0.920 & \textbf{34.0}$\times$ \\
+        consensus entropy     & 0.920 & 29.3$\times$ \\
+        appearance            & 0.875 & 14.1$\times$ \\
+        \down{context (patches)} & \down{0.626} & 6.1$\times$ \\
+        \bottomrule
+      \end{tabular}}
+      \vspace{2em}
+
+      {\footnotesize
+      \textbf{Ensemble-based}\\[0.3em]
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Signal & AUROC & AUPRC lift \\
+        \midrule
+        4-fold ens., least conf.\ & \textbf{0.945} & 24.4$\times$ \\
+        4-fold ens., entropy      & 0.941 & 24.5$\times$ \\
+        epistemic (8-member)      & 0.941 & 23.3$\times$ \\
+        between-model (spacing)   & 0.927 & 21.3$\times$ \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{block}{What we learned}
+        \footnotesize
+        \begin{itemize}
+          \item Context disagreement is useless (0.626). Identifies \emph{confident interiors}.
+          \item Homogeneous ensemble's uncertainty is the best \emph{ranker}.
+          \item Model least confidence is the best \emph{detector}.
+          \item Not worth combining, signals correlate at $r\approx0.8$--$0.97$.
+          \item Per-channel do not help: pancreas-tumour competition is lost.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \note{The interesting rows are the two negative ones: context disagreement at
+        0.626, and the learned combination gaining only 0.005 over the best
+        single signal.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Does the uncertainty land where the errors are?}
+  \centering
+  \includegraphics[width=\textwidth]{uq_heatmap_worst.png}
+  \\[0.4em]
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      {\footnotesize \texttt{rtum101}, one of the worst slices: tumour Dice $0.0$.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\footnotesize The entropy \alert{glows exactly in the
+       false-negative regions}.}
+    \end{column}
+  \end{columns}
+  \note{Walk left to right: the CT the radiologist sees, what the truth was,
+        where we got it wrong, and -- computed without the truth -- where we
+        said we were unsure. Panels 3 and 4 are the whole argument.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{What that buys: the payoff}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{fig_referral.png}
+      \\{\footnotesize Dice gained per unit of correction budget.}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{alertblock}{Correcting the top 5\,\% of voxels}
+        Mean foreground Dice:\\ $0.79 \rightarrow$ \up{$\mathbf{0.96}$}\\[0.5em]
+        Mean tumour Dice:\\ $0.61 \rightarrow$ \up{$\mathbf{>0.95}$}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \note{The money slide. 5 percent of the voxels, and the tumour goes from
+        0.61 to effectively perfect.}
+\end{frame}

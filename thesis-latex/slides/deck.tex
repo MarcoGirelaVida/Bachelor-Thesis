@@ -1,0 +1,6 @@
+% Notes-free build: identical slides, every \note{} compiled away, so the PDF
+% contains zero annotations.  Produces deck.pdf.
+%   latexmk -xelatex deck.tex        (or: make deck)
+% Use this if you have to present from a viewer you do not control.
+\def\NOTESMODE{3}
+\input{main.tex}
