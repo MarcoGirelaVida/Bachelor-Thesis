@@ -4,10 +4,10 @@
 %  says that is the wrong axis. nnU-Net is not a network -- it is an automatic
 %  configuration method, and it keeps winning. So: search over configuration.
 % =============================================================================
-\section[Where to look]{Where to look for the performance}
+\section[State of the Art]{Where to look for the performance}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{The dilemma: a better network, or a better configuration?}
+\begin{frame}{The dilemma: better network vs. better configuration}
   \begin{columns}[T]
     \begin{column}{0.47\textwidth}
       \begin{minipage}[t][1.6em][t]{\textwidth}
@@ -33,12 +33,15 @@
   \begin{alertblock}{Hypothesis of this thesis}
     On an 88-case cohort, \emph{configuration} $>$ \emph{architecture}.
   \end{alertblock}
-  \note{State the hypothesis, then say the next slide is the evidence for it.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
 % Direct visual answer to the dilemma on the previous slide.
-\begin{frame}{The evidence: one plain U-Net, automatically configured}
+\begin{frame}{nnU-Net: A self-configuring pipeline}
+  \centering
+  \includegraphics[width=\textwidth,height=0.95\textheight,keepaspectratio]{nnU-Net_overview.png}
+\end{frame}
+\begin{frame}{nnU-Net disruption}
   \begin{columns}[T]
     \begin{column}{0.72\textwidth}
       \centering
@@ -60,27 +63,10 @@
       Using the \textbf{2015 U-Net} architecture.}
     \end{column}
   \end{columns}
-  \note{Do not read the panels. Say: every panel is a competition, red is the
-        same method in all of them, and it is a 2015 architecture. Then move
-        on -- the picture does the work.}
 \end{frame}
 
 
 % ---------------------------------------------------------------------------
-\begin{frame}{nnU-Net: not an architecture, a way of configuring one}
-  \centering
-  \includegraphics[width=\textwidth,height=0.95\textheight,keepaspectratio]{nnU-Net_overview.png}
-  \note{All by voice. From a dataset fingerprint -- image sizes, spacings,
-        intensity distribution, class ratios -- it derives by rule the target
-        spacing, patch and batch size, network depth and normalisation; keeps
-        fixed the loss, optimiser, LR schedule and augmentation; and settles
-        empirically which configuration to use and whether post-processing
-        helps. The network itself is a plain U-Net from 2015, essentially
-        unchanged: an encoder-decoder with skip connections. Emphasise
-        "automatic configuration", not "deep learning" -- this audience will
-        recognise it as hyper-parameter selection driven by dataset
-        statistics, which is exactly what it is.}
-\end{frame}
 
 % ---------------------------------------------------------------------------
 
@@ -142,7 +128,4 @@
       Excerpt of Isensee et al.\ (2024), CC BY 4.0.}
     \end{column}
   \end{columns}
-  \note{Note the last row: SegResNet, the architecture the previous work
-        picked, is mid-table here. Not a criticism of that work -- it is the
-        evidence that the architecture axis was the wrong one to search.}
 \end{frame}

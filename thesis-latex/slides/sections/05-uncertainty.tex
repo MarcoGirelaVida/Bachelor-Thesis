@@ -5,7 +5,7 @@
 %  the four voxel regimes (incl. the blind spot) -> what we perturb and how we
 %  score a map -> results -> the payoff curve.
 % =============================================================================
-\section[Uncertainty]{Uncertainty quantification}
+\section[Part 2: Uncertainty]{Uncertainty quantification}
 
 % ---- helper: a tiny softmax bar chart -------------------------------------
 % \softmax{title}{p_bg/p_panc/p_tum}  -- edit heights freely.
@@ -103,36 +103,12 @@
   \end{scope}}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Part 2: Can we know where is the model wrong?}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \begin{itemize}
-        \item No matter how good they are, models require revision.
-        \item The automatic segmentation is a \textbf{draft} a radiologist reviews.
-        \item Without help, experts will check \textbf{the entire volume equally, even if most of it is correct}.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \textbf{Goal:} a per-voxel map, on top of the segmentation, estimating confidence. Why:
-      \vspace{0.6em}
-      \begin{itemize}
-        \item Expert can skip confident regions $\Rightarrow$ \textbf{faster review}.
-        \item More effort goes where errors are $\Rightarrow$ \textbf{better quality}.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-      \begin{alertblock}{The question}
-        Can we find \emph{where} the model is likely to be wrong?
-      \end{alertblock}
-  \note{Slow down here -- this is the half of the thesis that is not a
-        segmentation-accuracy contribution, and it is the more novel one.}
-\end{frame}
 
 % ---------------------------------------------------------------------------
 % Four voxel regimes (from Methodology.tex, fig:uq_regimes) with the softmax
 % of two independently trained models drawn underneath each one, so the
 % aleatoric / epistemic / blind-spot distinction is readable off the shapes.
-\begin{frame}{Types of uncertainty: aleatoric vs epistemic}
+\begin{frame}{Can we know where is the model wrong?}
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
@@ -175,12 +151,66 @@
    \textbf{Aleatoric} = ambiguity in the \emph{data}. \quad
    \textbf{Epistemic} = ambiguity in the \emph{model}. \quad
    \alert{Disagreement is information a single softmax cannot carry.}}
-  \note{Walk the four columns left to right, reading only the bar shapes.
-        Column 3 is the point: both models are individually confident, and
-        only comparing them reveals the doubt.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
+% TikZ lifted from Methodology.tex (fig:uq_pipeline).
+\begin{frame}{How to estimate \& evaluate uncertainty}
+  \centering
+  \resizebox{0.88\textwidth}{!}{%
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw=DarkBlue!70!black, fill=DarkBlue!8, rounded corners=2pt,
+                  align=center, inner sep=5pt, minimum height=0.9cm},
+      evbox/.style={draw=mybrown!75!black, fill=mybrown!12, rounded corners=2pt,
+                    align=center, inner sep=5pt, minimum height=0.9cm},
+      pfarr/.style={->, draw=black!55, line width=0.6pt}]
+    \node[box] (in) at (0,0) {Input\\CT volume};
+    \node[box, text width=3.1cm] (pert) at (3.4,0)
+         {\textbf{Perturb $K$ ways}\\[2pt]
+          \scriptsize mirror $\cdot$ appearance $\cdot$ context $\cdot$ folds $\cdot$ spacing};
+    \node[box, text width=2.3cm] (soft) at (7.0,0) {$K$ softmax\\maps};
+    \node[box, text width=3.0cm] (mean) at (10.7,0.95)
+         {mean $\rightarrow$ \textbf{entropy}\\[1pt]\scriptsize total (aleatoric)};
+    \node[box, text width=3.0cm] (var) at (10.7,-0.95)
+         {spread $\rightarrow$ \textbf{disagreement}\\[1pt]\scriptsize epistemic};
+    \node[box, text width=2.5cm] (map) at (15.2,0) {per-voxel\\uncertainty map};
+    \node[evbox, text width=4.2cm] (ev) at (15.2,-2.2)
+         {\textbf{Evaluation vs.\ the error}};
+    \draw[pfarr] (in) -- (pert);   \draw[pfarr] (pert) -- (soft);
+    \draw[pfarr] (soft) -- (mean); \draw[pfarr] (soft) -- (var);
+    \draw[pfarr] (mean) -- (map);  \draw[pfarr] (var)  -- (map);
+    \draw[pfarr] (map)  -- (ev);
+  \end{tikzpicture}}\normalcolor
+  \vspace{0.2em}
+
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      {\footnotesize
+      What we perturb:
+      \begin{enumerate}
+        \item \textbf{Geometric}: 8 mirrorings.
+        \item \textbf{Appearance}: contrast, noise, resolution round-trip.
+        \item \textbf{Context}: same voxel in different patches.
+        \item \textbf{Ensemble members}: the $k$ CV folds.
+        \item \textbf{Different models}: median- vs.\ isotropic
+              folds.
+      \end{enumerate}}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\footnotesize
+      \textbf{How to evaluate a map} as an \alert{error detector}:
+      \begin{itemize}
+        \item \textbf{AUROC}: ''ranking quality''.
+        \item \textbf{AUPRC lift}: precision vs. prevalence. ''detector quality''.
+        \item \textbf{Sparsification / AUSE}: does ignoring the most
+              uncertain voxels in loss computation improve the score?
+        \item \textbf{Referral curve} --- \emph{the one that matters}: how much does fixing the most uncertain voxels improve loss? 
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % ---------------------------------------------------------------------------
 % Hand-drawn schematic: the two perturbation families that are hardest to
 % picture from a list. Macros \ctslice / \ctpred / \ovchip are at the top of
@@ -268,75 +298,12 @@
        surrounding. \alert{Does the answer change?}}
     \end{column}
   \end{columns}
-  \note{(a) is the intuition for all four "perturb the input" families.
-        (b) is the one that turned out useless -- worth showing here so the
-        negative result two slides later lands.}
-\end{frame}
-
-% TikZ lifted from Methodology.tex (fig:uq_pipeline).
-\begin{frame}{How to estimate it, and how to score it}
-  \centering
-  \resizebox{0.88\textwidth}{!}{%
-  \begin{tikzpicture}[
-      font=\small,
-      box/.style={draw=DarkBlue!70!black, fill=DarkBlue!8, rounded corners=2pt,
-                  align=center, inner sep=5pt, minimum height=0.9cm},
-      evbox/.style={draw=mybrown!75!black, fill=mybrown!12, rounded corners=2pt,
-                    align=center, inner sep=5pt, minimum height=0.9cm},
-      pfarr/.style={->, draw=black!55, line width=0.6pt}]
-    \node[box] (in) at (0,0) {Input\\CT volume};
-    \node[box, text width=3.1cm] (pert) at (3.4,0)
-         {\textbf{Perturb $K$ ways}\\[2pt]
-          \scriptsize mirror $\cdot$ appearance $\cdot$ context $\cdot$ folds $\cdot$ spacing};
-    \node[box, text width=2.3cm] (soft) at (7.0,0) {$K$ softmax\\maps};
-    \node[box, text width=3.0cm] (mean) at (10.7,0.95)
-         {mean $\rightarrow$ \textbf{entropy}\\[1pt]\scriptsize total (aleatoric)};
-    \node[box, text width=3.0cm] (var) at (10.7,-0.95)
-         {spread $\rightarrow$ \textbf{disagreement}\\[1pt]\scriptsize epistemic};
-    \node[box, text width=2.5cm] (map) at (15.2,0) {per-voxel\\uncertainty map};
-    \node[evbox, text width=4.2cm] (ev) at (15.2,-2.2)
-         {\textbf{Evaluation vs.\ the error}};
-    \draw[pfarr] (in) -- (pert);   \draw[pfarr] (pert) -- (soft);
-    \draw[pfarr] (soft) -- (mean); \draw[pfarr] (soft) -- (var);
-    \draw[pfarr] (mean) -- (map);  \draw[pfarr] (var)  -- (map);
-    \draw[pfarr] (map)  -- (ev);
-  \end{tikzpicture}}\normalcolor
-  \vspace{0.2em}
-
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      {\footnotesize
-      What we perturb:
-      \begin{enumerate}
-        \item \textbf{Geometric}: 8 mirrorings.
-        \item \textbf{Appearance}: contrast, noise, resolution round-trip.
-        \item \textbf{Context}: same voxel in different patches.
-        \item \textbf{Ensemble members}: the $k$ CV folds.
-        \item \textbf{Different models}: median- vs.\ isotropic
-              folds.
-      \end{enumerate}}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      {\footnotesize
-      \textbf{How to evaluate a map} as an \alert{error detector}:
-      \begin{itemize}
-        \item \textbf{AUROC}: ''ranking quality''.
-        \item \textbf{AUPRC lift}: precision vs. prevalence. ''detector quality''.
-        \item \textbf{Sparsification / AUSE}: does ignoring the most
-              uncertain voxels in loss computation improve the score?
-        \item \textbf{Referral curve} --- \emph{the one that matters}: how much does fixing the most uncertain voxels improve loss? 
-      \end{itemize}}
-    \end{column}
-  \end{columns}
-  \note{Do not read the five families; the diagram lists them. Spend the time on
-        the right column: why AUROC alone is misleading when errors are 1-2 percent
-        of the volume.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Which signals work}
+\begin{frame}{Results}
   \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
+    \begin{column}{0.48\textwidth}
       {\footnotesize
       \textbf{Perturbation-based (single model)}\\[0.3em]
       \begin{tabular}{@{}lcc@{}}
@@ -350,7 +317,7 @@
         \down{context (patches)} & \down{0.626} & 6.1$\times$ \\
         \bottomrule
       \end{tabular}}
-      \vspace{2em}
+      \vspace{0.8em}
 
       {\footnotesize
       \textbf{Ensemble-based}\\[0.3em]
@@ -365,26 +332,22 @@
         \bottomrule
       \end{tabular}}
     \end{column}
-    \begin{column}{0.5\textwidth}
-      \begin{block}{What we learned}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{fig_referral.png}
+      \\{\scriptsize Dice gained per unit of correction budget.}
+      \vspace{0.3em}
+      \begin{alertblock}{Correcting the top 5\,\% of voxels}
         \footnotesize
-        \begin{itemize}
-          \item Context disagreement is useless (0.626). Identifies \emph{confident interiors}.
-          \item Homogeneous ensemble's uncertainty is the best \emph{ranker}.
-          \item Model least confidence is the best \emph{detector}.
-          \item Not worth combining, signals correlate at $r\approx0.8$--$0.97$.
-          \item Per-channel do not help: pancreas-tumour competition is lost.
-        \end{itemize}
-      \end{block}
+        Mean foreground Dice:\\ $0.79 \rightarrow$ \up{$\mathbf{0.96}$}\\[0.3em]
+        Mean tumour Dice:\\ $0.61 \rightarrow$ \up{$\mathbf{>0.95}$}
+      \end{alertblock}
     \end{column}
   \end{columns}
-  \note{The interesting rows are the two negative ones: context disagreement at
-        0.626, and the learned combination gaining only 0.005 over the best
-        single signal.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Does the uncertainty land where the errors are?}
+\begin{frame}{Qualitative example}
   \centering
   \includegraphics[width=\textwidth]{uq_heatmap_worst.png}
   \\[0.4em]
@@ -397,26 +360,4 @@
        false-negative regions}.}
     \end{column}
   \end{columns}
-  \note{Walk left to right: the CT the radiologist sees, what the truth was,
-        where we got it wrong, and -- computed without the truth -- where we
-        said we were unsure. Panels 3 and 4 are the whole argument.}
-\end{frame}
-
-% ---------------------------------------------------------------------------
-\begin{frame}{What that buys: the payoff}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \centering
-      \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{fig_referral.png}
-      \\{\footnotesize Dice gained per unit of correction budget.}
-    \end{column}
-    \begin{column}{0.38\textwidth}
-      \begin{alertblock}{Correcting the top 5\,\% of voxels}
-        Mean foreground Dice:\\ $0.79 \rightarrow$ \up{$\mathbf{0.96}$}\\[0.5em]
-        Mean tumour Dice:\\ $0.61 \rightarrow$ \up{$\mathbf{>0.95}$}
-      \end{alertblock}
-    \end{column}
-  \end{columns}
-  \note{The money slide. 5 percent of the voxels, and the tumour goes from
-        0.61 to effectively perfect.}
 \end{frame}

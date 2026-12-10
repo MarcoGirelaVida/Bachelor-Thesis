@@ -26,8 +26,6 @@
       {\tiny 5-year net survival by cancer type. PDAC sits at the bottom.}
     \end{column}
   \end{columns}
-  \note{Open here. The hook is the ranking mismatch: 7th in how often it
-        happens, 1st in how often it kills.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
@@ -59,57 +57,33 @@
       Radiologists miss up to \down{\textbf{40\,\%}} of early-stage tumours.
     \end{column}
   \end{columns}
-  \note{The point to land: this is an *imaging* problem, not a
-        pharmacology problem. That is why a CS thesis can contribute.}
 \end{frame}
 
 % ---------------------------------------------------------------------------
-\begin{frame}{Computarize Tomography and Segmentation definitions.}
-  \begin{columns}[T]
-    \begin{column}{0.42\textwidth}
-      \vspace{1.5em}
-      \begin{block}{A CT scan}
-        Is a \textbf{stack} of X-rays.\\[0.3em]
-        Each voxel is the \textbf{density} of the tissue (\alert{Hounsfield units})\\[0.2em]
-      \end{block}
-      \vspace{2em}
+\begin{frame}{Segmentation: Definition and Role}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
       \begin{block}{Segmentation}
         Assign \textbf{every voxel} to a structure:\\[0.3em]
         {pancreas $\cdot$ tumour $\cdot$ veins $\cdot$ arteries}
-        \\[1em]
+        \\[0.5em]
         \alert{The image has no intrisic meaning.}
       \end{block}
-    \end{column}
-    \begin{column}{0.56\textwidth}
-      \centering
-      \vspace{1.5em}
+      \vspace{0.8em}
       \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-          \includegraphics[width=\textwidth]{rtum006-womask.png}
-          \\{\tiny one axial slice}
+        \begin{column}{0.48\linewidth}
+          \centering
+          \includegraphics[height=0.35\textheight]{rtum006-wmask.png}
         \end{column}
-        \begin{column}{0.48\textwidth}
-          \includegraphics[width=\textwidth]{rtum006-wmask.png}
-          \\{\tiny the same slice, segmented}
+        \begin{column}{0.48\linewidth}
+          \centering
+          \includegraphics[height=0.3\textheight]{rtum0013d.png}
         \end{column}
       \end{columns}
-      \vspace{0.4em}
-      \includegraphics[height=0.36\textheight]{rtum0013d.png}
-      \\{\tiny stacking every slice gives the 3-D anatomy}
     \end{column}
-  \end{columns}
-  \note{Keep this short and concrete: the only slide where the audience needs
-        to learn what the task literally is. Point at the tumour in the
-        segmented slice, then at the 3-D render.}
-\end{frame}
-
-% ---------------------------------------------------------------------------
-\begin{frame}{The role of segmentation}
-  \begin{columns}[c]
-      \vspace{1.5em}
-    \begin{column}{0.50\textwidth}
+    \begin{column}{0.48\textwidth}
       \centering
-      \resizebox{!}{0.80\textheight}{%
+      \resizebox{!}{0.75\textheight}{%
       \begin{tikzpicture}[
           font=\small,
           stage/.style={draw=DarkBlue!70!black, fill=DarkBlue!10,
@@ -134,29 +108,5 @@
         \draw[flow] (e.south) -- ++(0,-0.35) -| (s3);
       \end{tikzpicture}}\normalcolor
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \centering
-      \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-          \centering
-          \includegraphics[height=0.245\textheight]{rtum0053d-resectable.png}
-          \\{\footnotesize \textbf{a)} resectable}
-        \end{column}
-        \begin{column}{0.48\textwidth}
-          \centering
-          \includegraphics[height=0.245\textheight]{rtum0813d.png}
-          \\{\footnotesize \textbf{b)} borderline}
-        \end{column}
-      \end{columns}
-      \vspace{0.2em}
-      {\scriptsize \textbf{Step 2} --- tumour (yellow) is clear of the
-       vessels in \textbf{a)}, cover them \textbf{b)}.}
-      \\[1.5em]
-      \includegraphics[height=0.245\textheight]{radiotherapy_beams.png}
-      \\{\scriptsize \textbf{Step 3} --- Radiotherapy beams converge in a precise point.}
-    \end{column}
   \end{columns}
-  \note{Three uses, one geometry. The two renders are the same structures in
-        two different patients -- that single distinction is most of the
-        prognosis.}
 \end{frame}
